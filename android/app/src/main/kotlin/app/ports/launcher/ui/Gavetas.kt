@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import app.ports.core.Estado
 import app.ports.core.Nota
 import app.ports.launcher.R
+import app.ports.launcher.dados.Som
 import kotlinx.coroutines.launch
 
 /** Guarda a última gaveta enquanto ela sai, pra o conteúdo não sumir antes da animação. */
@@ -206,7 +207,7 @@ private fun Licencas() {
 private fun Visor(g: Gaveta.Imagem, abre: Float) {
     val nav = LocalNav.current
     val n = g.urls.size
-    fun mudar(i: Int) { nav.gaveta = g.copy(indice = (i + n) % n) }
+    fun mudar(i: Int) { nav.som(Som.MOVER); nav.gaveta = g.copy(indice = (i + n) % n) }
     Box(
         Modifier.fillMaxSize().graphicsLayer { alpha = abre.coerceIn(0f, 1f); val k = .94f + .06f * abre; scaleX = k; scaleY = k }.background(Color(0xF2060B0C)).onPreviewKeyEvent { e ->
             if (e.key != Key.DirectionRight && e.key != Key.DirectionLeft) return@onPreviewKeyEvent false

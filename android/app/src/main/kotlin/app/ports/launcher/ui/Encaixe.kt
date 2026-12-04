@@ -45,6 +45,7 @@ import app.ports.core.Plataformas
 import app.ports.core.Port
 import app.ports.core.Titulo
 import app.ports.launcher.R
+import app.ports.launcher.dados.Som
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
@@ -76,9 +77,11 @@ fun Encaixe(p: Port, de: Rect, aoComecar: () -> Unit, aoEncaixar: () -> Unit) {
     val etiquetas by produceState<Map<String, Bitmap>?>(null, p.id) { value = etiquetasDe(ctx, repo, p, forma) }
     val tempo = remember { Animatable(0f) }
     var pronto by remember { mutableStateOf(false) }
+    val sons = LocalSons.current
     LaunchedEffect(pronto) {
         if (!pronto) return@LaunchedEffect
         aoComecar()
+        sons?.pedir(Som.ENCAIXE)
         tempo.animateTo(ENCAIXA, tween((ENCAIXA * 1000).toInt(), easing = LinearEasing))
         if (repo.ajustes.vibrar) ctx.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
         tempo.animateTo(FIM, tween(((FIM - ENCAIXA) * 1000).toInt(), easing = LinearEasing))

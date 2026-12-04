@@ -34,5 +34,8 @@ class Ajustes(contexto: Context) {
     private var _botoes by mutableStateOf(BotoesNaTela.entries.find { it.name == prefs.getString("botoes", null) } ?: BotoesNaTela.AUTOMATICO)
     var botoes: BotoesNaTela get() = _botoes; set(v) { _botoes = v; prefs.edit().putString("botoes", v.name).apply() }
 
+    private var _sons by mutableStateOf(ConjuntoDeSons.entries.find { it.name == prefs.getString("sons", null) } ?: ConjuntoDeSons.CRISTAL)
+    var sons: ConjuntoDeSons get() = _sons; set(v) { _sons = v; prefs.edit().putString("sons", v.name).apply() }
+
     private fun gravar(chave: String, v: Boolean) = prefs.edit().putBoolean(chave, v).apply()
 }

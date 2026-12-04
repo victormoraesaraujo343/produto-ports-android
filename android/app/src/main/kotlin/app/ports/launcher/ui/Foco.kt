@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -45,6 +46,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.ports.launcher.dados.Som
+import app.ports.launcher.dados.Sons
 import kotlinx.coroutines.delay
 
 /* FOCO — controle primeiro, toque de igual pra igual.
@@ -70,6 +73,7 @@ val LocalCamada = compositionLocalOf { Camada() }
 val LocalCamadaAtiva = compositionLocalOf { true }
 val LocalNavOpcional = compositionLocalOf<Navegacao?> { null }
 val LocalVibrar = compositionLocalOf { false }
+val LocalSons = staticCompositionLocalOf<Sons?> { null }
 
 /** Se o item lembrado não existe mais (desinstalou, filtrou), o foco cai no inicial da tela. */
 @Composable
@@ -103,6 +107,7 @@ fun Modifier.apertavel(
     cresce: Float = 1.025f,
     anelado: Boolean = true,
     reserva: String? = null,
+    som: Som = Som.CONFIRMAR,
     aoFocar: () -> Unit = {},
     aoSegurar: (() -> Unit)? = null,
     aoApertar: () -> Unit,
@@ -111,6 +116,7 @@ fun Modifier.apertavel(
     val ativa = LocalCamadaAtiva.current
     val toque = !comControle
     val vibrar = LocalVibrar.current
+    val sons = LocalSons.current
     val vista = LocalView.current
     val c = cores
     val nav = LocalNavOpcional.current
@@ -121,7 +127,7 @@ fun Modifier.apertavel(
     var tecla by remember { mutableStateOf(false) }
     val escala by animateFloatAsState(if (dedo || tecla) .965f else if (focado && !toque) cresce else 1f, spring(.55f, 700f), label = "aperto")
     val anel by animateFloatAsState(if (focado && !toque) 1f else 0f, if (focado) spring(.7f, 900f) else tween(90), label = "anel")
-    val apertar by rememberUpdatedState { if (vibrar) vista.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); aoApertar() }
+    val apertar by rememberUpdatedState { if (vibrar) vista.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); sons?.pedir(som); aoApertar() }
     val segurar by rememberUpdatedState(aoSegurar)
 
     LaunchedEffect(camada, camada.pedido, ativa, foco) {
@@ -159,7 +165,7 @@ fun Modifier.apertavel(
         .focusRequester(pedir)
         .focusProperties { canFocus = ativa && ligado; if (acima != null) up = acima }
         .onFocusChanged {
-            if (it.isFocused && !focado) { if (lembrar) camada.ultimo = foco; nav?.foco = foco; aoFocar() }
+            if (it.isFocused && !focado) { if (lembrar) camada.ultimo = foco; nav?.foco = foco; sons?.focou(); aoFocar() }
             focado = it.isFocused
             if (!focado) tecla = false
         }

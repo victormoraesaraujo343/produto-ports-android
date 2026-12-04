@@ -11,6 +11,8 @@ import app.ports.core.Quando
 import app.ports.launcher.BuildConfig
 import app.ports.launcher.R
 import app.ports.launcher.dados.BotoesNaTela
+import app.ports.launcher.dados.ConjuntoDeSons
+import app.ports.launcher.dados.Som
 import java.time.ZoneId
 
 class GrupoDeAjustes(val nome: String, val icone: Int, val itens: List<@Composable () -> Unit>)
@@ -21,12 +23,17 @@ fun gruposDeAjustes(d: Dados?): List<GrupoDeAjustes> {
     val nav = LocalNav.current
     val acoes = LocalAcoes.current
     val a = repo.ajustes
+    val sons = LocalSons.current
     return listOf(
         GrupoDeAjustes("Aparência", R.drawable.ph_image_duotone, listOf(
             { Row(Modifier.padding(14.dp, 6.dp, 8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) { Texto("Tema", Tipo.forte, Modifier.weight(1f)); Segmentos("tema", listOf(Opcao(false, "Claro"), Opcao(true, "Escuro")), a.escuro, Modifier.width(200.dp)) { a.escuro = it } } },
             { Chave("Capas dos jogos", "capas", a.capas) { a.capas = it } },
             { Chave("Animação ao jogar", "encaixe", a.encaixe) { a.encaixe = it } },
             { Linha("Chave do SteamGridDB", "chave", sub = if (repo.chaveSteamGridDb.isEmpty()) "Capas que faltam" else "Configurada", aoApertar = { nav.mostrar(Gaveta.ChaveCapas) }) { Icone(R.drawable.ph_caret_right, 18.dp, cores.texto2) } },
+        )),
+        // trocar já toca uma amostra do conjunto novo
+        GrupoDeAjustes("Sons", R.drawable.ph_speaker_high_duotone, listOf(
+            { Box(Modifier.padding(8.dp, 8.dp)) { Segmentos("sons", ConjuntoDeSons.entries.map { Opcao(it, it.nome) }, a.sons, Modifier.fillMaxWidth()) { a.sons = it; sons?.usar(it); sons?.pedir(Som.CONFIRMAR) } } },
         )),
         GrupoDeAjustes("Controle", R.drawable.ph_game_controller_duotone, listOf(
             { Column(Modifier.padding(8.dp, 4.dp)) { Texto("Botões na tela", Tipo.forte, Modifier.padding(6.dp, 4.dp, 0.dp, 9.dp)); Segmentos("botoes", listOf(Opcao(BotoesNaTela.AUTOMATICO, "Auto"), Opcao(BotoesNaTela.XBOX, "Xbox"), Opcao(BotoesNaTela.PLAYSTATION, "PlayStation"), Opcao(BotoesNaTela.NINTENDO, "Nintendo")), a.botoes, Modifier.fillMaxWidth()) { a.botoes = it } } },

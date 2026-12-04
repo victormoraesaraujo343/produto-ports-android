@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/duotone/speaker-high-duotone.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.2"
+        android:pathData="M80 88 v80 H32 a8 8 0 0 1 -8 -8 V96 a8 8 0 0 1 8 -8 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M155.51 24.81 a8 8 0 0 0 -8.42 0.88 L77.25 80 H32 A16 16 0 0 0 16 96 v64 a16 16 0 0 0 16 16 H77.25 l69.84 54.31 A8 8 0 0 0 160 224 V32 A8 8 0 0 0 155.51 24.81 Z M32 96 H72 v64 H32 Z M144 207.64 L88 164.09 V91.91 l56 -43.55 Z m54 -106.08 a40 40 0 0 1 0 52.88 a8 8 0 0 1 -12 -10.58 a24 24 0 0 0 0 -31.72 a8 8 0 0 1 12 -10.58 Z M248 128 a79.9 79.9 0 0 1 -20.37 53.34 a8 8 0 0 1 -11.92 -10.67 a64 64 0 0 0 0 -85.33 a8 8 0 1 1 11.92 -10.67 A79.83 79.83 0 0 1 248 128 Z" />
+</vector>

@@ -30,6 +30,7 @@ Precisa do JDK 17. Se o caminho em `gradle.properties` não existir no seu PC, a
 |---|---|
 | Ícones e botões do controle (`res/drawable/ph_*`, `bt_*`) | `npm install && node ferramentas/icones.mjs` |
 | Peças 3D (`assets/3d`, `res/drawable-nodpi/peca_*`) | `ferramentas/3d/gerar.sh` (Blender por flatpak e ImageMagick) |
+| Sons (`assets/sons`) | `laboratorio/sons/para-o-app.sh` (numpy e ffmpeg); página pra ouvir: `laboratorio/sons/montar.sh saida.html` |
 | Lista embutida (`assets/ports-catalogue.json`, `assets/android.json`) | copiar do [`ports-catalogue`](https://github.com/victormoraesaraujo343/ports-catalogue) |
 
 ## Lab

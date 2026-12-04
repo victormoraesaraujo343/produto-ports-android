@@ -36,7 +36,7 @@ const COR = '#FFFFFFFF';
 const PHOSPHOR_ICONES = {
   regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'thumbs-up', 'thumbs-down', 'hand-palm', 'swap', 'info', 'backspace', 'warning-circle'],
   fill: ['house', 'compass', 'books', 'gear-six', 'play', 'seal-check', 'warning-circle', 'hourglass-medium', 'prohibit', 'thumbs-up', 'thumbs-down', 'hand-palm', 'question', 'memory'],
-  duotone: ['image', 'arrows-clockwise', 'game-controller', 'pulse', 'stack', 'wrench', 'package', 'wifi-slash', 'magnifying-glass'],
+  duotone: ['speaker-high', 'image', 'arrows-clockwise', 'game-controller', 'pulse', 'stack', 'wrench', 'package', 'wifi-slash', 'magnifying-glass'],
 };
 const SUFIXO = { regular: '', fill: '-fill', duotone: '-duotone' };
 const CONTROLES = ['xbox', 'playstation', 'nintendo'];

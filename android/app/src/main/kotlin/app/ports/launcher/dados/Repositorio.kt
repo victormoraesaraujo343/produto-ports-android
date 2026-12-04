@@ -87,6 +87,9 @@ class Repositorio(contexto: Context) {
     /** Só o que a tela não mostra sozinha: falhas. */
     private val _avisos = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val avisos: SharedFlow<String> = _avisos.asSharedFlow()
+    private val _instalados = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    /** Uma instalação acabou bem. */
+    val instalados: SharedFlow<Unit> = _instalados.asSharedFlow()
 
     private val atualizacao = Mutex()
     private val lock = Any()
@@ -309,7 +312,7 @@ class Repositorio(contexto: Context) {
             pacotes.mudou()
             // resposta de uma tentativa antiga não mexe na que está em andamento
             if (sessoes[p.unidade] == null || sessoes[p.unidade] == sessao) { sessoes.remove(p.unidade); if (trabalhos[p.unidade] == null || erro == null) tirarProgresso(p.unidade) }
-            if (!erro.isNullOrEmpty()) _avisos.emit(erro)
+            if (erro == null) _instalados.emit(Unit) else if (erro.isNotEmpty()) _avisos.emit(erro)
         }
     }
 

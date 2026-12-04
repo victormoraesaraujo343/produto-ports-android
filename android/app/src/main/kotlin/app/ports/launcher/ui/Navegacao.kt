@@ -13,6 +13,7 @@ import app.ports.core.Plataformas
 import app.ports.core.PortNaTela
 import app.ports.launcher.R
 import app.ports.launcher.dados.AppNaTela
+import app.ports.launcher.dados.Som
 
 enum class Secao(val nome: String, val icone: Int, val iconeAtivo: Int) {
     INICIO("Início", R.drawable.ph_house, R.drawable.ph_house_fill),
@@ -93,6 +94,7 @@ class Navegacao {
     /** Analógico direito: gira a peça na página do jogo. */
     var giro by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
     var pular: (Int) -> Unit = {}
+    var som: (Som) -> Unit = {}
 
     val camadaAtual get() = camada(if (gaveta != null) "gaveta" else tela)
 
@@ -116,12 +118,13 @@ class Navegacao {
         b.getStringArrayList("escolhas").orEmpty().chunked(2).forEach { if (it.size == 2) escolhas[it[0]] = it[1] }
     }
 
-    fun ir(s: Secao) { rumo = if (s.ordinal >= secao.ordinal) 1 else -1; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
+    fun ir(s: Secao) { som(Som.SECAO); rumo = if (s.ordinal >= secao.ordinal) 1 else -1; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
     fun vizinha(n: Int) { if (gaveta == null) Secao.entries.let { ir(it[(secao.ordinal + n + it.size) % it.size]) } }
-    fun abrir(t: Tela) { gaveta = null; if (t == tela) return; rumo = 2; camadas[t.toString()] = Camada(); pilha.add(t) }
-    fun mostrar(g: Gaveta) { camadas["gaveta"] = Camada(); gaveta = g }
+    fun abrir(t: Tela) { gaveta = null; if (t == tela) return; som(Som.CONFIRMAR); rumo = 2; camadas[t.toString()] = Camada(); pilha.add(t) }
+    fun mostrar(g: Gaveta) { som(if (g is Gaveta.NaoAbriu) Som.ERRO else Som.CONFIRMAR); camadas["gaveta"] = Camada(); gaveta = g }
     val podeVoltar get() = gaveta != null || pilha.size > 1 || secao != Secao.INICIO
     fun voltar() {
+        som(Som.VOLTAR)
         when {
             gaveta != null -> { gaveta = null; camada(tela).refocar() }
             pilha.size > 1 -> { rumo = -2; pilha.removeAt(pilha.lastIndex); camada(tela).refocar() }

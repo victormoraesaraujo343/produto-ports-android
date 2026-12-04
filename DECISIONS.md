@@ -156,6 +156,18 @@
 
 **Decisão:** o robô descobre o ano de cada jogo (o que o projeto diz, Wikidata, época do console). Mesmo nome em anos diferentes são jogos separados, o ano aparece ao lado do console, e a capa só entra se o ano bater. Na dúvida, sem capa e com aviso. O que o projeto confirma e a regra não alcança se corrige em `cover-overrides.json`.
 
+## D-018 — Sons de interface, em três conjuntos
+
+**Status:** aceita (pedido do Victor) · **Data:** 2026-12-04
+
+**Decisão:** o app tem som ao andar, trocar de seção, escolher, voltar, chegar no fim da lista, encaixar, abrir, terminar uma instalação e falhar. Em Ajustes › Sons: Sem som, **Cristal** (jeito do PSP), **Onda** (macio) e **Enlace** (jeito do menu de Sword Art Online, primeira temporada).
+
+- Tudo é sintetizado em `laboratorio/sons/gerar.py`. Cristal e Enlace foram feitos medindo sons de referência; nenhum áudio da Sony ou da série entra no app nem no repositório.
+- Um aperto toca um som só: o mais importante do que aconteceu (`Som`, em ordem).
+- Volume de mídia, e nada toca com o launcher fora da tela.
+
+**Escolha da IA, a conferir:** Cristal vem ligado de fábrica.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

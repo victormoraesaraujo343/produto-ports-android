@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.ports.core.Busca
 import app.ports.launcher.R
+import app.ports.launcher.dados.Som
 
 private val TECLAS = listOf("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ1234", "567890")
 
@@ -57,7 +58,7 @@ private fun Teclado(modifier: Modifier) {
         TECLAS.forEach { fila ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 fila.forEach { l ->
-                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.buscar(nav.busca + l.lowercase()) }.placa(cores.plano, 10.dp, .3f), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
+                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp, som = Som.MOVER) { nav.buscar(nav.busca + l.lowercase()) }.placa(cores.plano, 10.dp, .3f), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
                 }
             }
         }

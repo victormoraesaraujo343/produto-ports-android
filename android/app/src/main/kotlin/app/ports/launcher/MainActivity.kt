@@ -4,6 +4,7 @@ import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -34,6 +35,8 @@ import app.ports.launcher.dados.BotoesNaTela
 import app.ports.launcher.dados.EstadoCatalogo
 import app.ports.launcher.dados.Repositorio
 import app.ports.launcher.dados.ResultadoInstalacao
+import app.ports.launcher.dados.Som
+import app.ports.launcher.dados.Sons
 import app.ports.launcher.ui.Acoes
 import app.ports.launcher.ui.Claro
 import app.ports.launcher.ui.Dados
@@ -45,6 +48,7 @@ import app.ports.launcher.ui.LocalAcoes
 import app.ports.launcher.ui.LocalCores
 import app.ports.launcher.ui.LocalEntrada
 import app.ports.launcher.ui.LocalRepositorio
+import app.ports.launcher.ui.LocalSons
 import app.ports.launcher.ui.LocalVibrar
 import app.ports.launcher.ui.Moldura
 import app.ports.launcher.ui.Navegacao
@@ -58,6 +62,7 @@ class MainActivity : ComponentActivity(), Acoes {
     private val entrada = EstadoEntrada()
     private val nav = Navegacao()
     private lateinit var repo: Repositorio
+    private lateinit var sons: Sons
     private var dados: Dados? = null
     private var aviso by mutableStateOf<String?>(null)
 
@@ -77,6 +82,9 @@ class MainActivity : ComponentActivity(), Acoes {
         esconderBarras()
         repo = Repositorio.obter(applicationContext)
         savedInstanceState?.let { b -> b.getBundle("nav")?.let(nav::restaurar); esperando = b.getString("esperando") }
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        sons = Sons(applicationContext).also { it.usar(repo.ajustes.sons); nav.som = it::pedir }
+        if (savedInstanceState == null) sons.pedir(Som.ABRIR)
         repo.limparSobras()
         semAnimacao = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
@@ -85,15 +93,16 @@ class MainActivity : ComponentActivity(), Acoes {
             // a cada volta: só vai à rede se a lista tem mais de 6 h
             LaunchedEffect(voltas) { repo.atualizar() }
             LaunchedEffect(Unit) { repo.avisos.collect { aviso = it } }
+            LaunchedEffect(Unit) { repo.instalados.collect { sons.pedir(Som.PRONTO) } }
             // o aviso espera o jogador voltar pra começar a contar
-            LaunchedEffect(aviso, naTela) { if (aviso != null && naTela) { delay(5000); aviso = null } }
+            LaunchedEffect(aviso, naTela) { if (aviso != null && naTela) { sons.pedir(Som.ERRO); delay(5000); aviso = null } }
             val pronto = estado as? EstadoCatalogo.Pronto
             val d = remember(pronto, repo.ajustes.mostrarIA, voltas) { pronto?.let(::preparar) }
             dados = d
             BackHandler(enabled = nav.podeVoltar) { nav.voltar() }
             CompositionLocalProvider(
                 LocalCores provides if (repo.ajustes.escuro) Escuro else Claro, LocalEntrada provides entrada, LocalRepositorio provides repo,
-                LocalAcoes provides this, LocalVibrar provides repo.ajustes.vibrar,
+                LocalAcoes provides this, LocalVibrar provides repo.ajustes.vibrar, LocalSons provides sons,
             ) { Moldura(nav, estado, d, aviso, semAnimacao) }
         }
     }
@@ -108,7 +117,7 @@ class MainActivity : ComponentActivity(), Acoes {
     override fun onResume() {
         super.onResume()
         voltas++
-        naTela = true
+        naTela = true; sons.naTela = true
         if (nav.encaixando != null && aberta != null) soltarPeca()
         repo.entrouNaTela()
         esperando?.let { id -> if (repo.podeInstalar()) { esperando = null; nav.gaveta = null; nav.camada(nav.tela).refocar(); if (id == TODAS) atualizarTodos() else pedirInstalacao(id.removePrefix(DO_APP), !id.startsWith(DO_APP)) } }
@@ -118,10 +127,12 @@ class MainActivity : ComponentActivity(), Acoes {
         }
     }
 
-    override fun onPause() { super.onPause(); naTela = false; repo.saiuDaTela() }
+    override fun onPause() { super.onPause(); naTela = false; sons.naTela = false; repo.saiuDaTela() }
 
     /** O jogo já cobriu a tela: a volta encontra o launcher como ele era, e não o fim escuro do encaixe. */
     override fun onStop() { super.onStop(); if (nav.encaixando != null && aberta != null) soltarPeca() }
+
+    override fun onDestroy() { super.onDestroy(); sons.soltar() }
 
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putBundle("nav", nav.guardar()); b.putString("esperando", esperando) }
 
@@ -137,7 +148,7 @@ class MainActivity : ComponentActivity(), Acoes {
         if (nav.encaixando != null) return
         val p = dados?.recomp(id)?.port
         // sem a peça na tela, ou com as animações do Android desligadas, abre direto
-        if (p == null || !repo.ajustes.encaixe || semAnimacao || nav.pecas.onde[id] == null) abrirAgora(id) else { nav.gaveta = null; nav.encaixando = p }
+        if (p == null || !repo.ajustes.encaixe || semAnimacao || nav.pecas.onde[id] == null) abrirAgora(id) else { sons.pedir(Som.CALADO); nav.gaveta = null; nav.encaixando = p }
     }
 
     override fun abrirAgora(id: String) {
@@ -177,8 +188,8 @@ class MainActivity : ComponentActivity(), Acoes {
         val atalho: (() -> Unit)? = when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> ({ nav.vizinha(-1) })
             KeyEvent.KEYCODE_BUTTON_R1 -> ({ nav.vizinha(1) })
-            KeyEvent.KEYCODE_BUTTON_L2 -> ({ nav.pular(-1) })
-            KeyEvent.KEYCODE_BUTTON_R2 -> ({ nav.pular(1) })
+            KeyEvent.KEYCODE_BUTTON_L2 -> ({ sons.andou(); nav.pular(-1) })
+            KeyEvent.KEYCODE_BUTTON_R2 -> ({ sons.andou(); nav.pular(1) })
             KeyEvent.KEYCODE_BUTTON_X -> ::teclaX
             KeyEvent.KEYCODE_BUTTON_Y -> ::teclaY
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> ::teclaMenu
@@ -193,6 +204,14 @@ class MainActivity : ComponentActivity(), Acoes {
         val trocado = when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_DPAD_CENTER
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> KeyEvent.KEYCODE_BACK
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                val desceu = e.action == KeyEvent.ACTION_DOWN
+                if (desceu) sons.andou()
+                val r = super.dispatchKeyEvent(e)
+                // ninguém quis a tecla: não há nada praquele lado
+                if (desceu && !r && e.repeatCount == 0) sons.pedir(Som.LIMITE)
+                return r
+            }
             else -> return super.dispatchKeyEvent(e)
         }
         return super.dispatchKeyEvent(KeyEvent(e.downTime, e.eventTime, e.action, trocado, e.repeatCount, e.metaState, e.deviceId, e.scanCode, e.flags, e.source))
@@ -218,10 +237,10 @@ class MainActivity : ComponentActivity(), Acoes {
         if (antes == Entrada.TOQUE) nav.camada(if (nav.gaveta != null) "gaveta" else nav.tela).refocar()
     }
 
-    private fun teclaX() { if (nav.gaveta != null) return; if (nav.tela == Tela.Busca) nav.buscar(nav.busca.dropLast(1)) else nav.abrir(Tela.Busca) }
+    private fun teclaX() { if (nav.gaveta != null) return; if (nav.tela == Tela.Busca) { sons.pedir(Som.MOVER); nav.buscar(nav.busca.dropLast(1)) } else nav.abrir(Tela.Busca) }
     private fun teclaY() {
         if (nav.gaveta != null) return
-        if (nav.tela == Tela.Busca) { nav.buscar(nav.busca + " "); return }
+        if (nav.tela == Tela.Busca) { sons.pedir(Som.MOVER); nav.buscar(nav.busca + " "); return }
         jogoEmFoco()?.let { nav.abrir(Tela.DoJogo(it)) }
     }
     private fun teclaMenu() {

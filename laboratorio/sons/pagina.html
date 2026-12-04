@@ -1,0 +1,214 @@
+<title>Sons do Ports</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@450..750&display=swap">
+<style>
+/* Um console que se usa, com o seletor de sons em cima e os nove momentos embaixo.
+   Cores e fonte do app (ui/Tema.kt, tema escuro). Um visual só, de propósito. */
+:root{
+  color-scheme:dark;
+  --fundo:oklch(.2 .022 205);--plano:oklch(.252 .024 205);--sobe:oklch(.318 .026 205);--afunda:oklch(.17 .02 205);
+  --texto:oklch(.965 .012 95);--texto2:oklch(.79 .018 200);--prim:oklch(.95 .024 95);--na-prim:oklch(.22 .03 205);--bom:oklch(.85 .13 168);
+  --letra:"Onest",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--fundo);color:var(--texto);font:500 15px/1.35 var(--letra);-webkit-tap-highlight-color:transparent}
+main{max-width:860px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+main>*{min-width:0}
+h1{font-size:28px;font-weight:700;letter-spacing:-.022em;line-height:1.1;margin:0}
+h2{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:16px 0 0}
+p{margin:0;color:var(--texto2);max-width:60ch}
+button{font:650 15px/1.2 var(--letra);color:var(--texto);background:var(--sobe);border:0;border-radius:14px;min-height:46px;padding:0 14px;cursor:pointer;touch-action:manipulation;transition:transform .12s}
+button:active{transform:scale(.965)}
+button:focus-visible{outline:3px solid var(--texto);outline-offset:3px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--afunda);border-radius:16px;padding:4px}
+.seg button{background:none;color:var(--texto2);border-radius:12px;padding:0 4px;min-width:0}
+.seg button[aria-pressed=true]{background:var(--prim);color:var(--na-prim)}
+#conjuntos button{min-height:52px;font-size:16px}
+
+#console{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(90% 80% at 50% 20%,var(--luz,oklch(.36 .05 205)),var(--plano) 75%);height:clamp(330px,52vw,400px);perspective:1100px;user-select:none;-webkit-user-select:none}
+#secoes{position:absolute;inset:16px 16px auto;display:flex;justify-content:center;gap:20px;font-weight:650;color:var(--texto2)}
+#secoes span[aria-current=true]{color:var(--texto)}
+#trilho{position:absolute;left:50%;top:64px;display:flex;gap:22px;transition:transform .24s cubic-bezier(.2,.9,.3,1)}
+.peca{position:relative;width:144px;height:180px;flex:none;padding:0;background:center/contain no-repeat;border-radius:16px;opacity:.5;transform:scale(.86);transition:transform .24s cubic-bezier(.2,.9,.3,1),opacity .2s}
+.peca.foco{opacity:1;transform:scale(1.08)}
+.peca i{position:absolute;font-style:normal;font-weight:700;font-size:14px;line-height:1.18;text-align:left;color:oklch(.24 .05 var(--h));background:oklch(.8 .085 var(--h));border-radius:5px;padding:8px;overflow:hidden;overflow-wrap:anywhere}
+.cartucho{background-image:url(%cartucho%)}.cartucho i{left:11%;right:11%;top:11.2%;bottom:33.2%}
+.cartao{background-image:url(%cartao%)}.cartao i{left:13.9%;right:13.9%;top:12.5%;bottom:15.5%}
+.capinha{background-image:url(%capinha%)}.capinha i{left:12%;right:20.2%;top:5.4%;bottom:5.4%}
+.cd{background-image:url(%cd%)}
+#nome{position:absolute;inset:auto 16px 20px;text-align:center;font-weight:700;font-size:20px;letter-spacing:-.01em}
+#nome small{display:block;font-size:13.5px;font-weight:450;letter-spacing:0;color:var(--texto2);margin-top:2px}
+#palco{position:absolute;inset:0;visibility:hidden;perspective:1100px}
+#palco.on{visibility:visible}
+#console:has(#palco.on) .foco{opacity:0;transition:none}
+#veu{position:absolute;inset:0;background:var(--fundo);opacity:0}
+#voa{position:absolute;left:50%;top:50%;margin:-90px 0 0 -72px;opacity:1;transform:none;transition:none;backface-visibility:visible}
+#boca{position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(var(--sobe),var(--afunda));transform:translateY(100%)}
+#boca::before{content:"";position:absolute;left:50%;top:-9px;width:150px;height:10px;margin-left:-75px;border-radius:6px 6px 0 0;background:oklch(.1 .01 205)}
+#boca::after{content:"";position:absolute;left:50%;top:0;width:320px;height:3px;margin-left:-160px;background:linear-gradient(90deg,transparent,var(--bom),transparent);opacity:var(--bate,0)}
+#preto{position:absolute;inset:0;background:#000;opacity:0}
+
+#botoes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#botoes button{padding:0 4px;min-width:0}
+#botoes .jogar{background:var(--prim);color:var(--na-prim)}
+#lista{display:grid;gap:18px;margin:0;padding:0;list-style:none}
+#lista li{display:grid;gap:8px;align-items:center}
+#lista b{font-weight:650;font-size:16px}
+#fim{display:grid;gap:12px;justify-items:start;margin-top:8px}
+#fim button{background:var(--prim);color:var(--na-prim);padding:0 22px}
+#resumo{color:var(--texto);user-select:all;-webkit-user-select:all}
+@media(min-width:640px){#lista li{grid-template-columns:1fr 400px}}
+@media(max-width:480px){#botoes{grid-template-columns:repeat(4,1fr)}#botoes .largo{grid-column:span 2}}
+@media(prefers-reduced-motion:reduce){#trilho,.peca,button{transition:none}}
+</style>
+
+<main>
+  <h1>Sons do Ports</h1>
+  <div class="seg" id="conjuntos" role="group" aria-label="Conjunto de sons"></div>
+  <p id="sobre" aria-live="polite"></p>
+  <section id="console" aria-label="Prateleira de teste">
+    <div id="secoes"></div><div id="trilho"></div><div id="nome"></div>
+    <div id="palco"><div id="veu"></div><div id="voa" class="peca"></div><div id="boca"></div><div id="preto"></div></div>
+  </section>
+  <div id="botoes">
+    <button id="b-l" aria-label="Seção anterior">L</button>
+    <button id="b-esq" aria-label="Jogo anterior">◀</button>
+    <button id="b-dir" aria-label="Próximo jogo">▶</button>
+    <button id="b-r" aria-label="Próxima seção">R</button>
+    <button id="b-voltar" class="largo">Voltar</button>
+    <button id="b-jogar" class="largo jogar">Jogar</button>
+  </div>
+  <h2>Um por um</h2>
+  <p>Toque para ouvir. O último que você tocar em cada linha fica valendo, e dá para misturar.</p>
+  <ul id="lista"></ul>
+  <div id="fim"><p id="resumo"></p><button id="b-copiar">Copiar minha escolha</button></div>
+</main>
+
+<script>
+const SONS = %sons%;
+const CONJ = { cristal: ["Cristal", "Clique seco e notas puras, no jeito do menu do PSP."], onda: ["Onda", "Redondo e macio, com notas que escorregam."], enlace: ["Enlace", "Toques limpos e agudos, no jeito do menu da primeira temporada de Sword Art Online."] };
+const MOM = { mover: "Andar entre os jogos", secao: "Trocar de seção", confirmar: "Escolher", voltar: "Voltar", limite: "Fim da lista", encaixe: "Encaixar e jogar", abrir: "Abrir o app", pronto: "Instalação pronta", erro: "Algo deu errado" };
+const J = (nome, console_, forma, h) => ({ nome, console: console_, forma, h });
+const SEC = [
+  ["Início", [J("Twilight Princess", "GameCube", "capinha", 95), J("AeroGauge", "Nintendo 64", "cartucho", 30), J("Link's Awakening", "Switch", "cartao", 160), J("Sonic 3 & Knuckles", "Mega Drive", "cartucho", 260), J("Symphony of the Night", "Xbox 360", "capinha", 10), J("Super Mario Odyssey", "Switch", "cartao", 60)]],
+  ["Descobrir", [J("Super Mario All-Stars", "Super Nintendo", "cartucho", 85), J("Metroid Prime Hunters", "Nintendo DS", "cartao", 50), J("Xenogears", "PlayStation", "capinha", 235), J("Automobili Lamborghini", "Nintendo 64", "cartucho", 20), J("Mario Kart Wii", "Wii", "capinha", 200)]],
+  ["Biblioteca", [J("Phantom Hourglass", "Nintendo DS", "cartao", 180), J("Animal Crossing", "GameCube", "capinha", 130), J("Eternal Sonata", "Xbox 360", "capinha", 310)]],
+];
+const $ = (id) => document.getElementById(id);
+const calmo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const escolha = Object.fromEntries(Object.keys(MOM).map((m) => [m, "cristal"]));
+try { const g = JSON.parse(localStorage.getItem("sons") || "{}"); for (const m in MOM) if (CONJ[g[m]]) escolha[m] = g[m]; } catch {}
+
+/* ---------- som */
+let ctx; const prontos = {};
+function ligar() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+    for (const k in SONS) prontos[k] = ctx.decodeAudioData(Uint8Array.from(atob(SONS[k]), (c) => c.charCodeAt(0)).buffer);
+  }
+  if (ctx.state !== "running") return ctx.resume();
+}
+let longo;
+async function tocar(m, c = escolha[m]) {
+  await ligar(); const b = await prontos[c + "-" + m];
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(ctx.destination);
+  // andar rápido não pode soar como metralhadora: cada toque varia um tico
+  if (m === "mover") s.playbackRate.value = 1 + (Math.random() - .5) * .03;
+  if (longo) { longo.gain.setTargetAtTime(0, ctx.currentTime, .03); longo = null; }
+  if (b.duration > 1.4) longo = g;
+  s.start();
+}
+
+/* ---------- prateleira */
+let sec = 0, foco = 0, jogando = null;
+const jogo = () => SEC[sec][1][foco];
+function montar() {
+  $("secoes").innerHTML = SEC.map(([n], i) => `<span aria-current="${i === sec}">${n}</span>`).join("");
+  $("trilho").innerHTML = SEC[sec][1].map((j) => `<div class="peca ${j.forma}" style="--h:${j.h}"><i>${j.nome}</i></div>`).join("");
+  [...$("trilho").children].forEach((e, i) => e.addEventListener("click", () => i === foco ? jogar() : ir(i)));
+  focar();
+}
+function focar() {
+  [...$("trilho").children].forEach((e, i) => e.classList.toggle("foco", i === foco));
+  $("trilho").style.transform = `translateX(${-(72 + foco * 166)}px)`;
+  $("nome").innerHTML = `${jogo().nome}<small>${jogo().console}</small>`;
+  $("console").style.setProperty("--luz", `oklch(.4 .06 ${jogo().h})`);
+}
+function ir(i) { if (jogando) return; if (i < 0 || i >= SEC[sec][1].length) return void tocar("limite"); foco = i; focar(); tocar("mover"); }
+function trocar(d) { if (jogando) return; sec = (sec + d + SEC.length) % SEC.length; foco = 0; montar(); tocar("secao"); }
+function voltar() { tocar("voltar"); if (jogando) return parar(); if (sec || foco) { sec = foco = 0; montar(); } }
+function parar() { jogando?.forEach((a) => a.cancel()); jogando = null; $("palco").classList.remove("on"); }
+
+/* os mesmos tempos do app: gira até 1,04 s, respira até 1,22, encaixa em 1,45, o jogo abre em 1,80 */
+async function jogar() {
+  if (jogando) return;
+  jogando = []; const j = jogo(), v = $("voa"), disco = j.forma === "capinha";
+  await ligar(); await prontos[escolha.encaixe + "-encaixe"];
+  v.className = "peca " + (disco ? "cd" : j.forma); v.style.setProperty("--h", j.h); v.innerHTML = disco ? "" : `<i>${j.nome}</i>`;
+  $("palco").classList.add("on"); tocar("encaixe");
+  const T = 1800, a = (e, q, d = T) => { const x = e.animate(q, { duration: d, fill: "both" }); jogando.push(x); return x; };
+  const desce = $("console").clientHeight / 2 + (disco ? 26 : 20);
+  a($("veu"), [{ opacity: 0 }, { opacity: .86, offset: .25 }, { opacity: .86 }]);
+  a($("boca"), [{ transform: "translateY(130%)" }, { transform: "translateY(130%)", offset: .35 }, { transform: "none", offset: .578, easing: "ease-out" }, { transform: "none" }]);
+  if (calmo) a(v, [{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0, offset: .806 }, { opacity: 0 }]);
+  else a(v, [
+    { transform: "translateY(-20px) scale(1.08) rotateY(0)", easing: "cubic-bezier(.2,.8,.3,1)" },
+    { transform: "translateY(-6px) scale(1.2) rotateY(60deg)", offset: .256, easing: "cubic-bezier(.3,.2,.4,1)" },
+    { transform: "translateY(-6px) scale(1.2) rotateY(360deg)", offset: .578, easing: "ease-out" },
+    { transform: "translateY(-16px) scale(1.2) rotateY(360deg)", offset: .678, easing: "cubic-bezier(.6,0,.9,.5)" },
+    { transform: `translateY(${desce}px) scale(1.2) rotateY(360deg)`, offset: .806 },
+    { transform: `translateY(${desce - 4}px) scale(1.2) rotateY(360deg)`, offset: .835 },
+    { transform: `translateY(${desce}px) scale(1.2) rotateY(360deg)`, offset: .865 },
+    { transform: `translateY(${desce}px) scale(1.2) rotateY(360deg)` }]);
+  a($("preto"), [{ opacity: 0 }, { opacity: 0, offset: .872 }, { opacity: 1 }]);
+  const luz = setTimeout(() => { if (jogando) $("boca").animate([{ "--bate": 1 }, { "--bate": 0 }], 300); }, 1450);
+  const fim = a($("palco"), [{ opacity: 1 }, { opacity: 1, offset: .88 }, { opacity: 0 }], 3100);
+  fim.onfinish = parar; fim.oncancel = () => clearTimeout(luz);
+}
+
+/* ---------- escolha */
+function pintar() {
+  const usados = new Set(Object.values(escolha)), um = usados.size === 1 ? [...usados][0] : null;
+  $("conjuntos").innerHTML = Object.entries(CONJ).map(([c, [n]]) => `<button id="c-${c}" data-c="${c}" aria-pressed="${c === um}">${n}</button>`).join("");
+  $("sobre").textContent = um ? CONJ[um][1] : "Sua mistura, feita na lista de baixo.";
+  $("lista").innerHTML = Object.entries(MOM).map(([m, n]) => `<li><b>${n}</b><div class="seg" role="group" aria-label="${n}">${Object.entries(CONJ).map(([c, [nc]]) => `<button id="s-${m}-${c}" data-m="${m}" data-c="${c}" aria-pressed="${escolha[m] === c}">${nc}</button>`).join("")}</div></li>`).join("");
+  const conta = Object.keys(CONJ).map((c) => [c, Object.values(escolha).filter((x) => x === c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const fora = Object.entries(escolha).filter(([, c]) => c !== conta).map(([m, c]) => `${MOM[m].toLowerCase()} (${CONJ[c][0]})`);
+  $("resumo").textContent = `Sons do Ports: ${CONJ[conta][0]}${fora.length ? ", menos " + fora.join(", ") : " em tudo"}.`;
+  try { localStorage.setItem("sons", JSON.stringify(escolha)); } catch {}
+}
+const refaz = (id) => { pintar(); $(id)?.focus({ preventScroll: true }); };
+$("conjuntos").onclick = (e) => { const c = e.target.dataset.c; if (!c) return; for (const m in MOM) escolha[m] = c; refaz(e.target.id); tocar("confirmar"); };
+$("lista").onclick = (e) => { const { m, c } = e.target.dataset; if (!m) return; escolha[m] = c; refaz(e.target.id); tocar(m); };
+$("b-copiar").onclick = async (e) => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText($("resumo").textContent); b.textContent = "Copiado"; }
+  catch { getSelection().selectAllChildren($("resumo")); b.textContent = "Selecionado, é só copiar"; }
+  setTimeout(() => b.textContent = "Copiar minha escolha", 1800);
+};
+
+/* ---------- toque, teclado e controle */
+const AC = { esq: () => ir(foco - 1), dir: () => ir(foco + 1), l: () => trocar(-1), r: () => trocar(1), voltar, jogar };
+for (const k in AC) $("b-" + k).onclick = AC[k];
+let x0 = null;
+$("console").addEventListener("pointerdown", (e) => x0 = e.clientX);
+$("console").addEventListener("pointerup", (e) => { const d = e.clientX - x0; if (x0 !== null && Math.abs(d) > 36) ir(foco + (d < 0 ? 1 : -1)); x0 = null; });
+$("console").style.touchAction = "pan-y";
+addEventListener("keydown", (e) => {
+  const k = { ArrowLeft: "esq", ArrowRight: "dir", q: "l", e: "r", Backspace: "voltar", Escape: "voltar" }[e.key] || (e.key === "Enter" && e.target === document.body ? "jogar" : null);
+  if (k && !e.ctrlKey && !e.metaKey) { e.preventDefault(); AC[k](); }
+});
+let antes = {}, vez = 0;
+function controle(agora) {
+  let p; try { p = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { return; }
+  if (p) {
+    const b = (i) => !!p.buttons[i]?.pressed, x = p.axes[0] || 0;
+    const ja = { esq: b(14) || x < -.6, dir: b(15) || x > .6, l: b(4), r: b(5), jogar: b(0), voltar: b(1) };
+    for (const k in ja) if (ja[k] && (!antes[k] || ((k === "esq" || k === "dir") && agora > vez))) { vez = agora + (antes[k] ? 110 : 380); AC[k](); }
+    antes = ja;
+  }
+  requestAnimationFrame(controle);
+}
+try { CSS.registerProperty({ name: "--bate", syntax: "<number>", inherits: true, initialValue: "0" }); } catch {}
+pintar(); montar(); requestAnimationFrame(controle);
+</script>
