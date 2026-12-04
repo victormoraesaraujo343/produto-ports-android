@@ -13,9 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -40,6 +42,10 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
     val app = p.port.appMulti?.let { m -> d.apps.find { it.id == m.id } }
     val galeria = p.port.capturas.ifEmpty { j.fontes.firstOrNull { it.port.capturas.isNotEmpty() }?.port?.capturas.orEmpty() }
     val camada = LocalCamada.current
+    val acoes = LocalAcoes.current
+    // de "Jogar" pra cima vem a última linha da coluna, e não o ícone que por acaso está em cima
+    val ultima = remember { FocusRequester() }
+    val variasLinhas = j.fontes.size > 1 || p.port.appMulti != null
     // o botão muda (Instalar, Cancelar, Jogar), mas o foco continua nele
     val fase = if (p.progresso != null) 1 else if (p.instalado) 2 else 0
     LaunchedEffect(fase) { if (camada.ultimo == "principal") camada.refocar("principal") }
@@ -53,19 +59,20 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
                 p.veredito?.takeIf { it.nivel == Nivel.PEDE_MAIS || it.nivel == Nivel.NAO_RODA || LocalRepositorio.current.notaDe(p.port.id) != null }?.let { Texto(it.motivo, Tipo.corpo, cor = cores.texto2) }
             }
             Fatos(p)
-            if (j.fontes.size > 1 || p.port.appMulti != null) j.fontes.forEachIndexed { i, f -> Recomp(f, f.port.id == p.port.id, i == 0 && j.fontes.size > 1) { nav.escolhas[j.chave] = f.port.id } }
-            if (galeria.isNotEmpty()) Galeria(galeria)
+            if (variasLinhas) j.fontes.forEachIndexed { i, f -> Recomp(f, f.port.id == p.port.id, i == 0 && j.fontes.size > 1, ultima.takeIf { galeria.isEmpty() && i == j.fontes.lastIndex }) { nav.escolhas[j.chave] = f.port.id } }
+            if (galeria.isNotEmpty()) Galeria(galeria, ultima)
             Spacer(Modifier.height(8.dp))
         }
     }
-    val principal: @Composable (Modifier) -> Unit = { m -> AcaoPrincipal(p, "principal", m, Botao.A.takeIf { nav.focoTela == null || nav.focoTela == "principal" }, inicial = true, app = app) }
+    val principal: @Composable (Modifier) -> Unit = { m -> AcaoPrincipal(p, "principal", m, Botao.A.takeIf { nav.focoTela == null || nav.focoTela == "principal" }, inicial = true, app = app, acima = ultima.takeIf { galeria.isNotEmpty() || variasLinhas }) }
+    val atualizar: @Composable () -> Unit = { if (p.port.appMulti == null && p.estado == Estado.ATUALIZAR) BotaoTexto("Atualizar", "atualizar", icone = R.drawable.ph_arrows_clockwise) { acoes.instalar(p.port.id) } }
     if (LocalEmPe.current) Column(Modifier.fillMaxSize().padding(18.dp, 18.dp, 18.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
             Objeto(p.port, 150.dp)
             BotaoIcone(R.drawable.ph_dots_three, "Opções", "mais") { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }
         }
-        corpo(Modifier.weight(1f)); principal(Modifier.fillMaxWidth())
+        corpo(Modifier.weight(1f)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { atualizar(); principal(Modifier.weight(1f)) }
     } else Column(Modifier.fillMaxSize().padding(start = 10.dp, top = 20.dp, end = 26.dp)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(Modifier.width(206.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -74,7 +81,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
             }
             corpo(Modifier.weight(1f))
         }
-        Row(Modifier.height(78.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Dicas(Botao.B to "Voltar", Botao.MENU to "Opções"); Spacer(Modifier.width(1.dp)); principal(Modifier.widthIn(min = 250.dp, max = 400.dp)) }
+        Row(Modifier.height(78.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Dicas(Botao.B to "Voltar", Botao.MENU to "Opções"); Spacer(Modifier.weight(1f)); atualizar(); Spacer(Modifier.width(10.dp)); principal(Modifier.widthIn(min = 230.dp, max = 400.dp)) }
     }
 }
 
@@ -86,7 +93,6 @@ private fun Fatos(p: PortNaTela) {
         estado?.let { Triple(R.drawable.ph_wrench_duotone, "Estado", it) },
         Quando.desde(p.port.atualizadoEm, agora, ZoneId.systemDefault())?.let { Triple(R.drawable.ph_pulse_duotone, "Última versão", it) },
         p.port.tamanho.takeIf { it.isNotEmpty() }?.let { Triple(R.drawable.ph_package_duotone, "Tamanho", it) },
-        if (p.estado == Estado.ATUALIZAR) Triple(R.drawable.ph_arrows_clockwise_duotone, "Atualização", p.port.versaoMaisNova.orEmpty()) else null,
     )
     if (fatos.isEmpty()) return
     val um: @Composable (Triple<Int, String, String>, Modifier) -> Unit = { (ic, nome, valor), m ->
@@ -98,12 +104,12 @@ private fun Fatos(p: PortNaTela) {
 }
 
 @Composable
-private fun Recomp(f: PortNaTela, escolhida: Boolean, indicada: Boolean, aoEscolher: () -> Unit) {
+private fun Recomp(f: PortNaTela, escolhida: Boolean, indicada: Boolean, chamada: FocusRequester?, aoEscolher: () -> Unit) {
     val acoes = LocalAcoes.current
     val c = cores
     Row(Modifier.fillMaxWidth().painel(if (escolhida) c.sobe else c.plano), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).heightIn(min = 64.dp).apertavel("r-${f.port.id}", raio = 20.dp, folga = (-4).dp, papel = Role.RadioButton, selecionado = escolhida, aoApertar = aoEscolher).padding(16.dp, 10.dp),
+            Modifier.weight(1f).heightIn(min = 64.dp).apertavel("r-${f.port.id}", raio = 20.dp, folga = (-4).dp, papel = Role.RadioButton, selecionado = escolhida, chamada = chamada, aoApertar = aoEscolher).padding(16.dp, 10.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(24.dp).clip(CircleShape).background(if (escolhida) c.texto else c.texto2).padding(if (escolhida) 7.dp else 2.dp).clip(CircleShape).background(if (escolhida) c.sobe else c.plano))
@@ -127,11 +133,11 @@ private fun Recomp(f: PortNaTela, escolhida: Boolean, indicada: Boolean, aoEscol
 }
 
 @Composable
-private fun Galeria(urls: List<String>) {
+private fun Galeria(urls: List<String>, chamada: FocusRequester) {
     val nav = LocalNav.current
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(6.dp), modifier = Modifier.offset(x = (-6).dp)) {
         itemsIndexed(urls, key = { _, u -> u }) { i, u ->
-            Box(Modifier.size(150.dp, 84.dp).apertavel("i-$i", raio = 12.dp, folga = 0.dp, rotulo = "Imagem ${i + 1}") { nav.mostrar(Gaveta.Imagem(urls, i)) }.clip(RoundedCornerShape(12.dp)).background(cores.plano)) { ImagemDaRede(u, 340, ContentScale.Crop, Modifier.fillMaxSize()) }
+            Box(Modifier.size(150.dp, 84.dp).apertavel("i-$i", raio = 12.dp, folga = 0.dp, rotulo = "Imagem ${i + 1}", chamada = chamada.takeIf { i == 0 }) { nav.mostrar(Gaveta.Imagem(urls, i)) }.clip(RoundedCornerShape(12.dp)).background(cores.plano)) { ImagemDaRede(u, 340, ContentScale.Crop, Modifier.fillMaxSize()) }
         }
     }
 }

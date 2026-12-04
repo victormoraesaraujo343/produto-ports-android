@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -81,13 +82,13 @@ enum class Estilo { PRIMARIO, COMUM, PERIGO }
 @Composable
 fun BotaoTexto(
     texto: String, foco: String, modifier: Modifier = Modifier, estilo: Estilo = Estilo.COMUM, icone: Int? = null,
-    tecla: Botao? = null, inicial: Boolean = false, aoApertar: () -> Unit,
+    tecla: Botao? = null, inicial: Boolean = false, acima: FocusRequester? = null, aoApertar: () -> Unit,
 ) {
     val c = cores
     val prim = estilo == Estilo.PRIMARIO
     val tinta = when (estilo) { Estilo.PRIMARIO -> c.naPrim; Estilo.PERIGO -> c.ruim; Estilo.COMUM -> c.texto }
     Row(
-        modifier.heightIn(min = 52.dp).apertavel(foco, inicial, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp))
+        modifier.heightIn(min = 52.dp).apertavel(foco, inicial, acima = acima, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp))
             .background(if (prim) c.prim else c.sobe)
             // o pé mais escuro dá corpo ao botão principal
             .drawBehind { if (prim) drawRect(c.primPe, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx())) else drawRect(c.brilho, size = size.copy(height = 1.dp.toPx())) }

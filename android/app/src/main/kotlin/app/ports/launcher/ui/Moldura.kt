@@ -36,7 +36,7 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, s
         val densidade = Density(base.density * k, base.fontScale.coerceAtMost(1.15f))
         CompositionLocalProvider(
             LocalDensity provides densidade, LocalEmPe provides emPe, LocalNav provides nav, LocalNavOpcional provides nav,
-            LocalBringIntoViewSpec provides remember(densidade) { RolagemComFolga(with(densidade) { 30.dp.toPx() }) },
+            LocalBringIntoViewSpec provides remember(densidade) { RolagemComFolga(with(densidade) { 30.dp.toPx() }, with(densidade) { 54.dp.toPx() }) },
         ) {
             val camada = nav.camada(nav.tela)
             CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (nav.gaveta == null)) {

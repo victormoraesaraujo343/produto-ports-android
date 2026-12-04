@@ -95,6 +95,8 @@ fun Modifier.apertavel(
     folga: Dp = 3.dp,
     ligado: Boolean = true,
     lembrar: Boolean = true,
+    chamada: FocusRequester? = null,
+    acima: FocusRequester? = null,
     aoFocar: () -> Unit = {},
     aoSegurar: (() -> Unit)? = null,
     aoApertar: () -> Unit,
@@ -106,7 +108,8 @@ fun Modifier.apertavel(
     val vista = LocalView.current
     val c = cores
     val nav = LocalNavOpcional.current
-    val pedir = remember { FocusRequester() }
+    val proprio = remember { FocusRequester() }
+    val pedir = chamada ?: proprio
     var focado by remember { mutableStateOf(false) }
     var dedo by remember { mutableStateOf(false) }
     var tecla by remember { mutableStateOf(false) }
@@ -140,7 +143,7 @@ fun Modifier.apertavel(
             onClick { apertar(); true }
         }
         .focusRequester(pedir)
-        .focusProperties { canFocus = ativa && ligado }
+        .focusProperties { canFocus = ativa && ligado; if (acima != null) up = acima }
         .onFocusChanged {
             if (it.isFocused && !focado) { if (lembrar) camada.ultimo = foco; nav?.foco = foco; aoFocar() }
             focado = it.isFocused
@@ -164,12 +167,14 @@ fun Modifier.apertavel(
 
 /** Ao andar com o direcional, sobra margem pro anel e pro próximo item aparecer. */
 @OptIn(ExperimentalFoundationApi::class)
-class RolagemComFolga(private val folga: Float) : BringIntoViewSpec {
+class RolagemComFolga(private val folga: Float, private val fim: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val f = minOf(folga, ((containerSize - size) / 2).coerceAtLeast(0f))
+        val sobra = ((containerSize - size) / 2).coerceAtLeast(0f)
+        val f = minOf(folga, sobra)
+        val b = minOf(fim, sobra)
         return when {
             offset < f -> offset - f
-            offset + size > containerSize - f -> offset + size - containerSize + f
+            offset + size > containerSize - b -> offset + size - containerSize + b
             else -> 0f
         }
     }
