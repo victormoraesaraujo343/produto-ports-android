@@ -18,7 +18,6 @@ import app.ports.core.Estado
 import app.ports.core.Fatos
 import app.ports.core.Nivel
 import app.ports.core.Nota
-import app.ports.core.Ordem
 import app.ports.core.Paleta
 import app.ports.core.Plataformas
 import app.ports.core.Port
@@ -113,7 +112,7 @@ class Repositorio(contexto: Context) {
         escopo.launch { capasSgdb.chaveInvalida.collect { if (it) _avisos.emit("O SteamGridDB recusou a chave.") } }
         // instalou ou removeu por fora: a lista acompanha
         val filtro = IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_REPLACED); addDataScheme("package") }
-        val ouvinte = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { escopo.launch { republicar() } } }
+        val ouvinte = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { pacotes.mudou(); escopo.launch { republicar() } } }
         if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(ouvinte, filtro, Context.RECEIVER_NOT_EXPORTED) else app.registerReceiver(ouvinte, filtro)
     }
 
@@ -139,7 +138,9 @@ class Repositorio(contexto: Context) {
                 val r = online.carregar(forcar)
                 val d = android.carregar(forcar)
                 val lista = r.ports.filterNot { Vr.ehVr(it.titulo) || Emulador.eh(it.descricao) }.map { enriquecer(it, d.ports[it.id]) } + d.apps.flatMap(::jogosDoApp)
-                synchronized(lock) { base = lista; dados = d; atualizadoEm = r.atualizadoEm; doCache = r.doCache }
+                val ordem = java.text.Collator.getInstance(java.util.Locale("pt", "BR"))
+                pacotes.mudou()
+                synchronized(lock) { base = lista.sortedWith(compareBy(ordem) { it.titulo }); dados = d; atualizadoEm = r.atualizadoEm; doCache = r.doCache }
                 republicar()
                 escopo.launch { conferirInstalados(); if (ajustes.sozinho && semCusto()) atualizarTodos() }
             } catch (_: IOException) {
@@ -260,6 +261,7 @@ class Repositorio(contexto: Context) {
                 if (port(p.idPedido)?.appMulti != null) meus.edit().putBoolean(p.idPedido, true).apply()
                 if (uso.getLong(p.idPedido, 0L) == 0L) uso.edit().putLong("instalado:${p.idPedido}", System.currentTimeMillis()).apply()
             }
+            pacotes.mudou()
             tirarProgresso(unidade)
             if (!erro.isNullOrEmpty()) _avisos.emit(erro)
         }
@@ -275,7 +277,7 @@ class Repositorio(contexto: Context) {
 
     fun removerApp(appId: String) { dados.apps.find { it.id == appId }?.info?.pacote?.let(instalador::desinstalar) }
 
-    internal fun aoTerminarRemocao(pacote: String, ok: Boolean) { if (ok) pacotes.esquecer(pacote); escopo.launch { republicar() } }
+    internal fun aoTerminarRemocao(pacote: String, ok: Boolean) { if (ok) pacotes.esquecer(pacote); pacotes.mudou(); escopo.launch { republicar() } }
 
     /* ------------------------------------------------------------ abrir, nota, uso */
 
@@ -355,7 +357,7 @@ class Repositorio(contexto: Context) {
             if (base.isEmpty()) return
             val agora = System.currentTimeMillis()
             val instalados = HashMap<String, Pacotes.Instalado?>()
-            val lista = base.map { p -> montar(p, instalados.getOrPut(p.unidade) { instaladoDe(p) }, agora) }.sortedWith(Ordem.alfabetica)
+            val lista = base.map { p -> montar(p, instalados.getOrPut(p.unidade) { instaladoDe(p) }, agora) }
             val apps = dados.apps.map { a ->
                 val i = instalados[a.id]
                 val r = releasesNovas[a.id] ?: a.info.release

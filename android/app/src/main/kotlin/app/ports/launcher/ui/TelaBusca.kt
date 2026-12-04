@@ -53,11 +53,11 @@ fun TelaBusca(d: Dados) {
 @Composable
 private fun Teclado(modifier: Modifier) {
     val nav = LocalNav.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         TECLAS.forEach { fila ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 fila.forEach { l ->
-                    Box(Modifier.weight(1f).height(46.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.busca += l.lowercase() }.clip(RoundedCornerShape(10.dp)).background(cores.plano), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
+                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.busca += l.lowercase() }.clip(RoundedCornerShape(10.dp)).background(cores.plano), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
                 }
             }
         }

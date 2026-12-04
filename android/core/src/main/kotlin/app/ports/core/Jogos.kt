@@ -15,7 +15,12 @@ object Jogos {
      * "&" e "e" entre palavras viram "and" (Nuts & Bolts = Nuts and Bolts) e um "The" inicial sai, pra
      * que "The Legend of Zelda" e "Legend of Zelda" caiam no mesmo jogo. Números romanos ficam como estão.
      */
-    fun chave(titulo: String): String {
+    fun chave(titulo: String): String = chaves.getOrPut(titulo) { calcularChave(titulo) }
+
+    /** Os títulos são sempre os mesmos e a lista se refaz a cada mudança. */
+    private val chaves = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun calcularChave(titulo: String): String {
         val juntado = Titulo.semParenteses(titulo).replace("&", " and ")
         val semAcento = diacriticos.replace(Normalizer.normalize(juntado, Normalizer.Form.NFD), "")
         val palavras = naoLetraNumero.replace(semAcento.lowercase(Locale.ROOT), " ").trim()

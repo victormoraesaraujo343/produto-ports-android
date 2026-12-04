@@ -41,7 +41,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
     val galeria = p.port.capturas.ifEmpty { j.fontes.firstOrNull { it.port.capturas.isNotEmpty() }?.port?.capturas.orEmpty() }
     val camada = LocalCamada.current
     // o botão muda (Instalar, Cancelar, Jogar), mas o foco continua nele
-    val fase = when { p.progresso == null -> if (p.instalado) 2 else 0; p.progresso!! < 100 -> 1; else -> 3 }
+    val fase = if (p.progresso != null) 1 else if (p.instalado) 2 else 0
     LaunchedEffect(fase) { if (camada.ultimo == "principal") camada.refocar("principal") }
 
     val corpo: @Composable (Modifier) -> Unit = { m ->

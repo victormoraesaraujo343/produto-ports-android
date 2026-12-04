@@ -20,7 +20,7 @@ fun AcaoPrincipal(p: PortNaTela, foco: String, modifier: Modifier = Modifier, gl
     when {
         p.progresso != null -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             BarraDownload(if (p.progresso!! < 100) "Baixando" else "Instalando", p.progresso!!, Modifier.weight(1f))
-            if (p.progresso!! < 100) BotaoIcone(R.drawable.ph_x, "Cancelar", foco, inicial = inicial) { acoes.cancelar(id) }
+            BotaoIcone(R.drawable.ph_x, "Cancelar", foco, inicial = inicial) { acoes.cancelar(id) }
         }
         p.instalado || app?.instalado == true -> BotaoTexto("Jogar", foco, modifier, Estilo.PRIMARIO, R.drawable.ph_play_fill, glifo, inicial) { acoes.jogar(id) }
         // fora do GitHub, ou Android antigo demais: não há o que instalar daqui

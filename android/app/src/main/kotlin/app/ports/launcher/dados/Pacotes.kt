@@ -26,7 +26,13 @@ class Pacotes(contexto: Context) {
 
     fun esquecer(pacote: String) = prefs.edit().remove("dono:$pacote").remove("tag:$pacote").apply()
 
-    fun instalado(pacote: String): Instalado? = try {
+    /** A lista inteira é redesenhada várias vezes por segundo num download: só pergunta ao sistema quando algo muda. */
+    private val memoria = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    fun mudou() = memoria.clear()
+
+    fun instalado(pacote: String): Instalado? = memoria.getOrPut(pacote) { consultar(pacote) ?: NADA } as? Instalado
+
+    private fun consultar(pacote: String): Instalado? = try {
         val i = pm.getPackageInfo(pacote, 0)
         val app = i.applicationInfo
         val arquivos = listOfNotNull(app?.sourceDir) + app?.splitSourceDirs.orEmpty()
@@ -34,4 +40,6 @@ class Pacotes(contexto: Context) {
     } catch (_: PackageManager.NameNotFoundException) {
         null
     }
+
+    private companion object { val NADA = Any() }
 }

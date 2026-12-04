@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity(), Acoes {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val controle = e.isFromSource(InputDevice.SOURCE_GAMEPAD) || e.isFromSource(InputDevice.SOURCE_JOYSTICK)
         // volume e afins não contam como "voltei pro controle"
-        if (e.action == KeyEvent.ACTION_DOWN && (controle || e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER) && !nav.digitando) usarControle(e.device)
+        if (e.action == KeyEvent.ACTION_DOWN && (controle || !nav.digitando && (e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER))) usarControle(e.device)
         val letra = !nav.digitando
         val atalho: (() -> Unit)? = when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> ({ nav.vizinha(-1) })
