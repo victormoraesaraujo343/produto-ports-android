@@ -14,9 +14,9 @@ object Casamento {
     private val marcas = Regex("\\p{Mn}+")
     private val espacos = Regex("\\s+")
 
-    /** Minúsculas, sem acento, sem pontuação e com espaços únicos. */
+    /** Minúsculas, sem acento, sem pontuação e com espaços únicos. "&" vira "and", como no título "Nuts & Bolts". */
     fun normalizar(texto: String): String {
-        val semAcento = marcas.replace(Normalizer.normalize(texto, Normalizer.Form.NFD), "")
+        val semAcento = marcas.replace(Normalizer.normalize(texto.replace("&", " and "), Normalizer.Form.NFD), "")
         return espacos.replace(pontuacao.replace(semAcento.lowercase(Locale.ROOT), " "), " ").trim()
     }
 
@@ -26,9 +26,11 @@ object Casamento {
      * "Pokemon Gold / Silver / Crystal" é, na prática, o Pokémon Gold.
      *
      * - Nomes iguais depois de normalizar: 1.
-     * - Um contém o outro, palavra por palavra ("Real Steel" e "Real Steel
-     *   World Robot Boxing"): 0,9 mais a parte de Jaccard. Decisão: é o mesmo
-     *   jogo, só com o subtítulo oficial.
+     * - O nome do SteamGridDB tem palavras a mais que a consulta ("Real Steel"
+     *   e "Real Steel World Robot Boxing"): 0,9 mais a parte de Jaccard. Decisão:
+     *   é o mesmo jogo, só com o subtítulo oficial, e um nome exato sempre vence.
+     * - A consulta tem palavras a mais que o nome ("Banjo-Kazooie: Nuts & Bolts"
+     *   e "Banjo-Kazooie"): recusado. O subtítulo é o que diferencia os jogos.
      * - Senão, Jaccard sobre as palavras, aceito a partir de 0,6.
      */
     fun pontuar(consulta: String, nome: String): Double? {
@@ -61,9 +63,9 @@ object Casamento {
         val ta = a.split(" ").toSet()
         val tb = b.split(" ").toSet()
         val jaccard = ta.intersect(tb).size.toDouble() / ta.union(tb).size
-        val contem = " $b ".contains(" $a ") || " $a ".contains(" $b ")
         return when {
-            contem -> 0.9 + 0.1 * jaccard
+            " $a ".contains(" $b ") -> null
+            " $b ".contains(" $a ") -> 0.9 + 0.1 * jaccard
             jaccard >= LIMITE_JACCARD -> jaccard
             else -> null
         }

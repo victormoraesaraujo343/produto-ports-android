@@ -52,6 +52,7 @@ internal object Rede {
                     }
                 }
             }
+            if (total > 0 && lido != total) throw IOException("o download parou no meio")
         } finally {
             con.disconnect()
         }

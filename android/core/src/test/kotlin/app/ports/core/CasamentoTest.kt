@@ -9,7 +9,8 @@ class CasamentoTest {
     @Test fun `normaliza tirando acento, pontuacao e caixa`() {
         assertEquals("pokemon gold", Casamento.normalizar("Pokémon  Gold"))
         assertEquals("banjo kazooie", Casamento.normalizar("Banjo-Kazooie"))
-        assertEquals("sonic 3 knuckles", Casamento.normalizar("Sonic 3 & Knuckles"))
+        assertEquals("sonic 3 and knuckles", Casamento.normalizar("Sonic 3 & Knuckles"))
+        assertEquals(Casamento.normalizar("Nuts & Bolts"), Casamento.normalizar("Nuts and Bolts"))
     }
 
     @Test fun `pokemon gold silver crystal aceita o Gold Version pela primeira parte`() {
@@ -45,5 +46,50 @@ class CasamentoTest {
 
     @Test fun `melhor devolve nulo quando nenhum passa`() {
         assertNull(Casamento.melhor("Pokemon Gold", listOf("Metroid Prime", "Sonic Mania")) { it })
+    }
+
+    @Test fun `subtitulo que o candidato nao tem rejeita o nome curto (Banjo-Kazooie Nuts and Bolts)`() {
+        assertNull(Casamento.pontuar("Banjo-Kazooie: Nuts & Bolts", "Banjo-Kazooie"))
+        assertNull(Casamento.pontuar("Banjo-Kazooie Nuts and Bolts", "Banjo-Kazooie (USA)"))
+        assertEquals(1.0, Casamento.pontuar("Banjo-Kazooie: Nuts & Bolts", "Banjo-Kazooie: Nuts and Bolts")!!, 0.0)
+    }
+
+    @Test fun `melhor nao escolhe o Banjo-Kazooie de N64 pro Nuts and Bolts`() {
+        val candidatos = listOf("Banjo-Kazooie", "Banjo-Tooie", "Banjo-Kazooie: Nuts and Bolts")
+        assertEquals("Banjo-Kazooie: Nuts and Bolts", Casamento.melhor("Banjo-Kazooie: Nuts & Bolts", candidatos) { it })
+        assertNull(Casamento.melhor("Banjo-Kazooie: Nuts & Bolts", listOf("Banjo-Kazooie")) { it })
+    }
+
+    @Test fun `need for speed carbon nao casa com most wanted`() {
+        assertNull(Casamento.pontuar("Need for Speed Carbon", "Need for Speed Most Wanted"))
+        assertEquals(
+            "Need for Speed Carbon",
+            Casamento.melhor("Need for Speed Carbon", listOf("Need for Speed Most Wanted", "Need for Speed Carbon")) { it },
+        )
+    }
+
+    @Test fun `mario kart wii nao casa com mario kart 64`() {
+        assertNull(Casamento.pontuar("Mario Kart Wii", "Mario Kart 64"))
+        assertEquals("Mario Kart Wii", Casamento.melhor("Mario Kart Wii", listOf("Mario Kart 64", "Mario Kart Wii")) { it })
+    }
+
+    @Test fun `sonic unleashed nao casa com o sonic de outro jogo`() {
+        assertNull(Casamento.pontuar("Sonic Unleashed", "Sonic"))
+        assertEquals("Sonic Unleashed", Casamento.melhor("Sonic Unleashed", listOf("Sonic", "Sonic Unleashed")) { it })
+    }
+
+    @Test fun `nome exato vence o com subtitulo, e o subtitulo so entra sem exato (Real Steel)`() {
+        assertEquals("Real Steel", Casamento.melhor("Real Steel", listOf("Real Steel World Robot Boxing", "Real Steel")) { it })
+        assertEquals(
+            "Real Steel World Robot Boxing",
+            Casamento.melhor("Real Steel", listOf("Metroid Prime", "Real Steel World Robot Boxing")) { it },
+        )
+    }
+
+    @Test fun `pokemon gold silver crystal continua achando o Gold Version`() {
+        assertEquals(
+            "Pokémon Gold Version",
+            Casamento.melhor("Pokemon Gold / Silver / Crystal", listOf("Pokémon Silver Version", "Pokémon Gold Version")) { it },
+        )
     }
 }

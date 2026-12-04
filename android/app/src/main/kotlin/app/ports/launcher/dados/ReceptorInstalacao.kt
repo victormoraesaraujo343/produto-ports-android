@@ -12,19 +12,27 @@ import android.os.Build
  */
 class ReceptorInstalacao : BroadcastReceiver() {
     override fun onReceive(contexto: Context, intent: Intent) {
-        val portId = intent.getStringExtra(Instalador.EXTRA_PORT_ID) ?: return
         val repositorio = Repositorio.obter(contexto)
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                // o sistema pede o "instalar" do jogador
-                extraIntent(intent)?.let { contexto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }
-            PackageInstaller.STATUS_SUCCESS -> repositorio.aoTerminarInstalacao(portId, null)
-            else -> {
-                val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                repositorio.aoTerminarInstalacao(portId, msg ?: "A instalação não foi concluída.")
-            }
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            // o sistema pede a confirmação do jogador
+            extraIntent(intent)?.let { contexto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return
         }
+        val ok = status == PackageInstaller.STATUS_SUCCESS
+        intent.getStringExtra(Instalador.EXTRA_REMOVER)?.let { return repositorio.aoTerminarRemocao(it, ok) }
+        val portId = intent.getStringExtra(Instalador.EXTRA_PORT_ID) ?: return
+        repositorio.aoTerminarInstalacao(portId, if (ok) null else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else mensagem(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()))
+    }
+
+    /** O texto do sistema é técnico e em inglês: aqui vira o que o jogador pode fazer. */
+    private fun mensagem(status: Int, tecnico: String): String = when {
+        "UPDATE_INCOMPATIBLE" in tecnico || status == PackageInstaller.STATUS_FAILURE_CONFLICT -> "Já existe outra versão desse app, assinada por outra pessoa. Desinstale a atual antes."
+        "VERSION_DOWNGRADE" in tecnico -> "A versão instalada é mais nova que essa."
+        status == PackageInstaller.STATUS_FAILURE_STORAGE -> "Falta espaço no aparelho."
+        status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Esse app não é compatível com o seu aparelho."
+        status == PackageInstaller.STATUS_FAILURE_BLOCKED -> "O Android bloqueou essa instalação."
+        else -> "A instalação não foi concluída."
     }
 
     @Suppress("DEPRECATION")

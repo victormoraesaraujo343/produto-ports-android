@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de laboratorio/v2/botoes/playstation/l.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+    <group
+        android:translateX="-6"
+        android:translateY="-6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="nonZero"
+            android:pathData="M42 25 L38 25 L35 28 L35 29.95 L38 29.95 L38 34.85 L38 34.95 L38 42 L42 42 L42 25 M12 30 Q12 21.7 17.8 15.8 Q20.2 13.45 22.95 12.1 Q27.05 10 32 10 Q40.25 10 46.1 15.8 Q49.85 19.55 51.25 24.3 L51.8 26.9 L52 29.6 L52 46 L52 46.45 Q51.85 49.15 50.1 51.2 L49.65 51.65 L49.45 51.85 Q48 53.2 46.25 53.7 L44 54 L20 54 Q16.7 54 14.35 51.65 Q12 49.3 12 46 L12 30 M22 25 L22 42 L34 42 L34 38 L26 38 L26 25 L22 25" />
+    </group>
+</vector>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/fill/books-fill.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M231.65 194.55 L198.46 36.75 a16 16 0 0 0 -19 -12.39 L132.65 34.42 a16.08 16.08 0 0 0 -12.3 19 l33.19 157.8 A16 16 0 0 0 169.16 224 a16.25 16.25 0 0 0 3.38 -0.36 l46.81 -10.06 A16.09 16.09 0 0 0 231.65 194.55 Z M136 50.15 c0 -0.06 0 -0.09 0 -0.09 l46.8 -10 l3.33 15.87 L139.33 66 Z m10 47.38 l-3.35 -15.9 l46.82 -10.06 l3.34 15.9 Z m70 100.41 l-46.8 10 l-3.33 -15.87 L212.67 182 L216 197.85 C216 197.91 216 197.94 216 197.94 Z M104 32 H56 A16 16 0 0 0 40 48 V208 a16 16 0 0 0 16 16 h48 a16 16 0 0 0 16 -16 V48 A16 16 0 0 0 104 32 Z M56 48 h48 V64 H56 Z m48 160 H56 V192 h48 v16 Z" />
+</vector>

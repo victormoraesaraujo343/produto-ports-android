@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/regular/github-logo.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M208.31 75.68 A59.78 59.78 0 0 0 202.93 28 A8 8 0 0 0 196 24 a59.75 59.75 0 0 0 -48 24 H124 A59.75 59.75 0 0 0 76 24 a8 8 0 0 0 -6.93 4 a59.78 59.78 0 0 0 -5.38 47.68 A58.14 58.14 0 0 0 56 104 v8 a56.06 56.06 0 0 0 48.44 55.47 A39.8 39.8 0 0 0 96 192 v8 H72 a24 24 0 0 1 -24 -24 A40 40 0 0 0 8 136 a8 8 0 0 0 0 16 a24 24 0 0 1 24 24 a40 40 0 0 0 40 40 H96 v16 a8 8 0 0 0 16 0 V192 a24 24 0 0 1 48 0 v40 a8 8 0 0 0 16 0 V192 a39.8 39.8 0 0 0 -8.44 -24.53 A56.06 56.06 0 0 0 216 112 v-8 A58.14 58.14 0 0 0 208.31 75.68 Z M200 112 a40 40 0 0 1 -40 40 H112 a40 40 0 0 1 -40 -40 v-8 a41.74 41.74 0 0 1 6.9 -22.48 A8 8 0 0 0 80 73.83 a43.81 43.81 0 0 1 0.79 -33.58 a43.88 43.88 0 0 1 32.32 20.06 A8 8 0 0 0 119.82 64 h32.35 a8 8 0 0 0 6.74 -3.69 a43.87 43.87 0 0 1 32.32 -20.06 A43.81 43.81 0 0 1 192 73.83 a8.09 8.09 0 0 0 1 7.65 A41.72 41.72 0 0 1 200 104 Z" />
+</vector>

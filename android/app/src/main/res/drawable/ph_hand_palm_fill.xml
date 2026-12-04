@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/fill/hand-palm-fill.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M216 104 v48 a88 88 0 0 1 -176 0 V64 a16 16 0 0 1 32 0 v56 a8 8 0 0 0 16 0 V32 a16 16 0 0 1 32 0 v80 a8 8 0 0 0 16 0 V48 a16 16 0 0 1 32 0 v80.67 A48.08 48.08 0 0 0 128 176 a8 8 0 0 0 16 0 a32 32 0 0 1 32 -32 a8 8 0 0 0 8 -8 V104 a16 16 0 0 1 32 0 Z" />
+</vector>

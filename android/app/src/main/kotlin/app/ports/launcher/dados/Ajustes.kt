@@ -1,0 +1,34 @@
+package app.ports.launcher.dados
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+enum class BotoesNaTela { AUTOMATICO, XBOX, PLAYSTATION, NINTENDO }
+
+/** Preferências do jogador. São estado do Compose: mudar aqui redesenha a tela. */
+class Ajustes(contexto: Context) {
+    private val prefs = contexto.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+
+    private var _escuro by mutableStateOf(prefs.getBoolean("escuro", true))
+    var escuro: Boolean get() = _escuro; set(v) { _escuro = v; gravar("escuro", v) }
+
+    private var _capas by mutableStateOf(prefs.getBoolean("capas", true))
+    var capas: Boolean get() = _capas; set(v) { _capas = v; gravar("capas", v) }
+
+    private var _vibrar by mutableStateOf(prefs.getBoolean("vibrar", true))
+    var vibrar: Boolean get() = _vibrar; set(v) { _vibrar = v; gravar("vibrar", v) }
+
+    /** Atualiza sozinho ao abrir o app numa rede sem limite de dados. */
+    private var _sozinho by mutableStateOf(prefs.getBoolean("sozinho", false))
+    var sozinho: Boolean get() = _sozinho; set(v) { _sozinho = v; gravar("sozinho", v) }
+
+    private var _mostrarIA by mutableStateOf(prefs.getBoolean("mostrarIA", true))
+    var mostrarIA: Boolean get() = _mostrarIA; set(v) { _mostrarIA = v; gravar("mostrarIA", v) }
+
+    private var _botoes by mutableStateOf(BotoesNaTela.entries.find { it.name == prefs.getString("botoes", null) } ?: BotoesNaTela.AUTOMATICO)
+    var botoes: BotoesNaTela get() = _botoes; set(v) { _botoes = v; prefs.edit().putString("botoes", v.name).apply() }
+
+    private fun gravar(chave: String, v: Boolean) = prefs.edit().putBoolean(chave, v).apply()
+}

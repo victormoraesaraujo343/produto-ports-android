@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/duotone/stack-duotone.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.2"
+        android:pathData="M224 80 l-96 56 L32 80 l96 -56 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M230.91 172 A8 8 0 0 1 228 182.91 l-96 56 a8 8 0 0 1 -8.06 0 l-96 -56 A8 8 0 0 1 36 169.09 l92 53.65 l92 -53.65 A8 8 0 0 1 230.91 172 Z M220 121.09 l-92 53.65 L36 121.09 A8 8 0 0 0 28 134.91 l96 56 a8 8 0 0 0 8.06 0 l96 -56 A8 8 0 1 0 220 121.09 Z M24 80 a8 8 0 0 1 4 -6.91 l96 -56 a8 8 0 0 1 8.06 0 l96 56 a8 8 0 0 1 0 13.82 l-96 56 a8 8 0 0 1 -8.06 0 l-96 -56 A8 8 0 0 1 24 80 Z m23.88 0 L128 126.74 L208.12 80 L128 33.26 Z" />
+</vector>

@@ -45,7 +45,11 @@ class Instalador(private val contexto: Context) {
     fun enviar(arquivo: File, pacote: String, portId: String) {
         val instalador = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            .apply { setAppPackageName(pacote) }
+            .apply {
+                setAppPackageName(pacote)
+                // atualização do que o próprio launcher instalou: o Android 12+ pode dispensar a confirmação
+                if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
         val sessaoId = instalador.createSession(params)
         val sessao = instalador.openSession(sessaoId)
         try {
@@ -67,7 +71,18 @@ class Instalador(private val contexto: Context) {
         }
     }
 
+    /** Pede ao sistema pra desinstalar; o Android mostra a confirmação dele. */
+    fun desinstalar(pacote: String) {
+        val intent = Intent(contexto, ReceptorInstalacao::class.java).putExtra(EXTRA_REMOVER, pacote)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        pm.packageInstaller.uninstall(pacote, PendingIntent.getBroadcast(contexto, pacote.hashCode(), intent, flags).intentSender)
+    }
+
+    /** Bytes livres onde os apps ficam. */
+    fun livre(): Long = contexto.filesDir.usableSpace
+
     companion object {
+        const val EXTRA_REMOVER = "app.ports.launcher.EXTRA_REMOVER"
         const val EXTRA_PORT_ID = "app.ports.launcher.EXTRA_PORT_ID"
     }
 }

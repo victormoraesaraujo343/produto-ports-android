@@ -1,330 +1,214 @@
 package app.ports.launcher.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.composed
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.ports.core.Estado
-import app.ports.core.Port
-import app.ports.core.PortNaTela
-import app.ports.core.Textos
-import app.ports.launcher.dados.EstadoCatalogo
-import app.ports.launcher.dados.Repositorio
-import kotlinx.coroutines.delay
+import app.ports.core.Nivel
+import app.ports.core.Veredito
+import app.ports.launcher.R
 
-/** O repositório (capas, imagens, detalhes) pra qualquer peça da tela. */
-val LocalRepositorio = compositionLocalOf<Repositorio> { error("Repositorio não entregue à tela") }
+/* ------------------------------------------------------------ botões do controle (Kenney, CC0) */
+enum class Botao { A, B, X, Y, L, R, MENU }
 
-/** Pede a capa de um port (uma vez por id; a MainActivity faz a conta). */
-val LocalPedirCapa = compositionLocalOf<(String) -> Unit> { {} }
-
-/* ------------------------------------------------------------ arte
-   Gradiente com a cor do jogo e o nome desenhado (como no lab). Com `url`, a
-   imagem entra por cima quando chega; enquanto não chega, ou se falhar, fica
-   o gradiente com o nome. Port sem arte mostra as iniciais (P-08).
-   `desfocar`: a imagem é só fundo (a capa, sem o fundo oficial): sai borrada e escurecida. */
-@Composable
-fun Arte(
-    p: Port,
-    modifier: Modifier = Modifier,
-    comNome: Boolean = true,
-    tamanhoNome: TextUnit = 13.sp,
-    url: String? = null,
-    larguraMax: Int = 400,
-    desfocar: Boolean = false,
-) {
-    val c = p.cores
-    val repositorio = LocalRepositorio.current
-    val imagem by produceState<ImageBitmap?>(null, url, larguraMax) {
-        value = url?.let { repositorio.imagens.carregar(it, larguraMax) }
-    }
-    val img = imagem
-    Box(
-        // gradiente relativo ao tamanho (com pixels fixos o centro ia pro canto)
-        if (c != null) modifier.drawBehind {
-            drawRect(Brush.radialGradient(listOf(Color(c[0]), Color(c[1]), Color(c[2])), center = Offset(size.width * 0.72f, size.height * 0.32f), radius = size.maxDimension * 0.62f))
-        } else modifier.background(Color(0xFF1B1B1B)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (img != null) {
-            Image(
-                img,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().then(if (desfocar) Modifier.blur(24.dp) else Modifier),
-                contentScale = ContentScale.Crop,
-            )
-            if (desfocar) Box(Modifier.fillMaxSize().background(Color(0x8C0E0E0E)))
-        } else if (comNome) BasicText(
-            if (c != null) p.logo else iniciais(p.titulo),
-            Modifier.padding(10.dp),
-            style = TextStyle(
-                fontSize = tamanhoNome, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = tamanhoNome * 1.05f,
-                color = if (c != null) Color(0xE0FFFFFF) else Cor.texto2, shadow = Shadow(Color(0x80000000), blurRadius = 8f),
-            ),
-        )
-    }
+private fun desenho(b: Botao, e: Entrada): Int = when (e) {
+    Entrada.PLAYSTATION -> when (b) { Botao.A -> R.drawable.bt_playstation_a; Botao.B -> R.drawable.bt_playstation_b; Botao.X -> R.drawable.bt_playstation_x; Botao.Y -> R.drawable.bt_playstation_y; Botao.L -> R.drawable.bt_playstation_l; Botao.R -> R.drawable.bt_playstation_r; Botao.MENU -> R.drawable.bt_playstation_menu }
+    Entrada.NINTENDO -> when (b) { Botao.A -> R.drawable.bt_nintendo_a; Botao.B -> R.drawable.bt_nintendo_b; Botao.X -> R.drawable.bt_nintendo_x; Botao.Y -> R.drawable.bt_nintendo_y; Botao.L -> R.drawable.bt_nintendo_l; Botao.R -> R.drawable.bt_nintendo_r; Botao.MENU -> R.drawable.bt_nintendo_menu }
+    else -> when (b) { Botao.A -> R.drawable.bt_xbox_a; Botao.B -> R.drawable.bt_xbox_b; Botao.X -> R.drawable.bt_xbox_x; Botao.Y -> R.drawable.bt_xbox_y; Botao.L -> R.drawable.bt_xbox_l; Botao.R -> R.drawable.bt_xbox_r; Botao.MENU -> R.drawable.bt_xbox_menu }
 }
 
-fun iniciais(t: String) = t.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
-
-/* ------------------------------------------------------------ estado: símbolo + palavra, nunca só cor (P-42) */
+/** Some quando o jogador está tocando a tela (P-23). */
 @Composable
-fun LinhaEstado(pt: PortNaTela, longo: Boolean = true, tamanho: TextUnit = 13.sp) {
-    val t = Textos.de(pt.estado)
-    val base = if (longo) t.longo else t.curto
-    val texto = when (pt.estado) {
-        Estado.BAIXANDO -> "$base · ${pt.progresso ?: 0}%"
-        Estado.ATUALIZAR -> "$base: ${pt.port.versaoMaisNova}"
-        else -> base
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Box(Modifier.size(18.dp).clip(CircleShape).background(Color(0x8C000000)), contentAlignment = Alignment.Center) {
-            BasicText(t.simbolo, style = TextStyle(color = Cor.de(t.tom), fontSize = 11.sp, fontWeight = FontWeight.Bold))
-        }
-        BasicText(texto, style = TextStyle(color = Cor.de(t.tom), fontSize = tamanho, fontWeight = FontWeight.SemiBold))
-    }
-}
-
-@Composable
-fun Selo(pt: PortNaTela, modifier: Modifier = Modifier) {
-    val t = Textos.de(pt.estado)
-    Box(modifier.size(20.dp).clip(CircleShape).background(Color(0xC7000000)), contentAlignment = Alignment.Center) {
-        BasicText(t.simbolo, style = TextStyle(color = Cor.de(t.tom), fontSize = 11.sp, fontWeight = FontWeight.Bold))
-    }
-}
-
-@Composable
-fun Barra(progresso: Int, modifier: Modifier = Modifier) {
-    Box(modifier.height(3.dp).background(Color(0x1FFFFFFF))) {
-        Box(Modifier.fillMaxWidth(progresso / 100f).height(3.dp).background(Cor.teal))
-    }
-}
-
-/** Espera sem texto: um arco girando, pequeno, no centro da tela. */
-@Composable
-fun Espera() {
-    val giro by rememberInfiniteTransition(label = "espera").animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
-        label = "giro",
-    )
-    Canvas(Modifier.size(28.dp)) {
-        val e = 3.dp.toPx()
-        val area = Size(size.width - e, size.height - e)
-        val canto = Offset(e / 2, e / 2)
-        drawArc(color = Cor.claro.copy(alpha = 0.18f), startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = canto, size = area, style = Stroke(e))
-        drawArc(color = Cor.claro, startAngle = giro, sweepAngle = 100f, useCenter = false, topLeft = canto, size = area, style = Stroke(e, cap = StrokeCap.Round))
-    }
-}
-
-/** Tela sem lista ainda: espera (sem texto) ou, sem conexão e sem cache, um erro curto com "Tentar de novo". */
-@Composable
-fun TelaSemLista(secao: Secao?, estado: EstadoCatalogo, aoSecao: (Secao) -> Unit, aoTentar: () -> Unit) {
-    val foco = remember { FocusRequester() }
-    Fundo {
-        if (secao != null) Topo(secao, aoSecao)
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (estado is EstadoCatalogo.Erro) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Texto("Sem conexão.", Tipo.corpo.copy(fontSize = 16.sp, color = Cor.claro))
-                    BotaoFocavel("Tentar de novo", primario = true, botao = Botao.A, focoRef = foco, aoAcionar = aoTentar)
-                }
-                LaunchedEffect(Unit) { foco.focarQuandoPuder() }
-            } else {
-                Espera()
-            }
-        }
-    }
-}
-
-/* ------------------------------------------------------------ botões do controle (P-23) */
-enum class Botao { A, B, X, Y, L1, R1, MENU }
-
-fun rotulo(b: Botao, e: Entrada): String = when (e) {
-    Entrada.PLAYSTATION -> mapOf(Botao.A to "✕", Botao.B to "○", Botao.X to "□", Botao.Y to "△", Botao.L1 to "L1", Botao.R1 to "R1", Botao.MENU to "≡")[b]!!
-    else -> mapOf(Botao.A to "A", Botao.B to "B", Botao.X to "X", Botao.Y to "Y", Botao.L1 to "LB", Botao.R1 to "RB", Botao.MENU to "☰")[b]!!
-}
-
-@Composable
-fun Glifo(b: Botao, claro: Boolean = true) {
+fun Glifo(b: Botao, tam: Dp = 25.dp, cor: Color = cores.texto) {
     val e = LocalEntrada.current.atual
-    if (e == Entrada.TOQUE) return
-    val ombro = b == Botao.L1 || b == Botao.R1
-    Box(
-        Modifier.height(if (ombro) 18.dp else 20.dp).widthIn(min = 20.dp)
-            .clip(if (ombro) RoundedCornerShape(5.dp) else CircleShape)
-            .background(if (ombro) Color(0xFF3A3A3A) else if (claro) Cor.claro else Color(0xFF2D2D2D))
-            .padding(horizontal = if (ombro) 6.dp else 0.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(rotulo(b, e), style = TextStyle(fontSize = if (ombro) 10.5.sp else 11.sp, fontWeight = FontWeight.Bold, color = if (ombro || !claro) Cor.claro else Color(0xFF121212)))
+    if (e != Entrada.TOQUE) Icone(desenho(b, e), tam, cor)
+}
+
+@Composable
+fun Dicas(vararg itens: Pair<Botao, String>, modifier: Modifier = Modifier) {
+    if (!comControle) return
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        itens.forEach { (b, t) -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Glifo(b); Texto(t, Tipo.miudo, cor = cores.texto2) } }
     }
 }
 
-/** Botão do Hydra (button.scss): primário claro ou contorno. Não recebe foco:
- *  com controle, A e Y agem sobre o jogo em foco; o botão mostra o que eles fazem. */
+/* ------------------------------------------------------------ superfícies */
+
+/** Painel: plano com um fio de luz no topo. */
 @Composable
-fun BotaoHydra(texto: String, primario: Boolean, botao: Botao?, modifier: Modifier = Modifier, aoClicar: () -> Unit = {}) {
+fun Modifier.painel(cor: Color = cores.plano, raio: Dp = 20.dp): Modifier {
+    val luz = cores.brilho
+    return clip(RoundedCornerShape(raio)).background(cor).drawWithContent {
+        drawContent()
+        drawRoundRect(luz, size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(raio.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    }
+}
+
+enum class Estilo { PRIMARIO, COMUM, PERIGO }
+
+@Composable
+fun BotaoTexto(
+    texto: String, foco: String, modifier: Modifier = Modifier, estilo: Estilo = Estilo.COMUM, icone: Int? = null,
+    tecla: Botao? = null, inicial: Boolean = false, aoApertar: () -> Unit,
+) {
+    val c = cores
+    val prim = estilo == Estilo.PRIMARIO
+    val tinta = when (estilo) { Estilo.PRIMARIO -> c.naPrim; Estilo.PERIGO -> c.ruim; Estilo.COMUM -> c.texto }
     Row(
-        modifier.clickableSemFoco(aoClicar).height(40.dp).clip(RoundedCornerShape(Raio))
-            .then(if (primario) Modifier.background(Cor.claro) else Modifier.background(Color(0x59000000)).border(1.dp, Cor.bordaForte, RoundedCornerShape(Raio)))
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.heightIn(min = 52.dp).apertavel(foco, inicial, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp))
+            .background(if (prim) c.prim else c.sobe)
+            // o pé mais escuro dá corpo ao botão principal
+            .drawBehind { if (prim) drawRect(c.primPe, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx())) else drawRect(c.brilho, size = size.copy(height = 1.dp.toPx())) }
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (botao != null) Glifo(botao, claro = !primario)
-        BasicText(texto, style = Tipo.botao.copy(color = if (primario) Color(0xFF121212) else Cor.claro))
+        if (icone != null) Icone(icone, 22.dp, tinta)
+        Texto(texto, Tipo.botao, Modifier.weight(1f, fill = false), cor = tinta, linhas = 1)
+        if (tecla != null) Glifo(tecla, 25.dp, tinta)
     }
 }
 
-/** Botão do Hydra que recebe foco (contorno claro) e age com A/Enter, ou com o toque. */
 @Composable
-fun BotaoFocavel(texto: String, primario: Boolean, botao: Botao?, focoRef: FocusRequester? = null, aoAcionar: () -> Unit) {
-    var temFoco by remember { mutableStateOf(false) }
-    val entrada = LocalEntrada.current.atual
-    Box(
-        Modifier
-            .then(if (focoRef != null) Modifier.focusRequester(focoRef) else Modifier)
-            .onFocusChanged { temFoco = it.isFocused }
-            .contornoFoco(temFoco, raio = Raio, entrada = entrada)
-            .clip(RoundedCornerShape(Raio))
-            .acionavelPorTecla(aoAcionar)
-            .focusable(),
-    ) { BotaoHydra(texto, primario, botao, aoClicar = aoAcionar) }
-}
+fun BotaoIcone(icone: Int, rotulo: String, foco: String, modifier: Modifier = Modifier, fundo: Boolean = true, inicial: Boolean = false, aoApertar: () -> Unit) = Box(
+    modifier.size(52.dp).apertavel(foco, inicial, rotulo = rotulo, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp)).background(if (fundo) cores.sobe else Color.Transparent),
+    contentAlignment = Alignment.Center,
+) { Icone(icone) }
 
-/* ------------------------------------------------------------ topo: seções com L1/R1 */
-enum class Secao(val nome: String) { INICIO("Início"), PORTS("Ports"), AJUSTES("Ajustes") }
-
+/** Linha que se aperta: ícone, texto e o que houver à direita. */
 @Composable
-fun Topo(atual: Secao, aoIr: (Secao) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Glifo(Botao.L1)
-        Secao.entries.forEach { s ->
-            val sel = s == atual
-            Column(Modifier.width(IntrinsicSize.Max).clickableSemFoco { aoIr(s) }.padding(top = 6.dp)) {
-                BasicText(s.nome, style = Tipo.secao.copy(color = if (sel) Cor.claro else Cor.texto2))
-                Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(2.dp).background(if (sel) Cor.claro else Color.Transparent))
-            }
-        }
-        Glifo(Botao.R1)
+fun Linha(
+    titulo: String, foco: String, modifier: Modifier = Modifier, icone: Int? = null, sub: String? = null, cor: Color = cores.texto, inicial: Boolean = false,
+    papel: Role = Role.Button, selecionado: Boolean? = null, aoApertar: () -> Unit, fim: @Composable RowScope.() -> Unit = {},
+) = Row(
+    modifier.fillMaxWidth().heightIn(min = 56.dp).apertavel(foco, inicial, papel = papel, selecionado = selecionado, folga = 0.dp, aoApertar = aoApertar).padding(horizontal = 14.dp, vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    if (icone != null) Icone(icone, 24.dp, cor)
+    Column(Modifier.weight(1f)) {
+        Texto(titulo, Tipo.forte, cor = cor, linhas = 2)
+        if (sub != null) Texto(sub, Tipo.miudo, cor = cores.texto2, linhas = 2)
     }
+    fim()
 }
 
-/* ------------------------------------------------------------ dicas de botões, embaixo à direita */
 @Composable
-fun Dicas(itens: List<Pair<Botao, String>>, modifier: Modifier = Modifier) {
-    if (LocalEntrada.current.atual == Entrada.TOQUE) return
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        itens.forEach { (b, t) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Glifo(b, claro = false)
-                BasicText(t, style = Tipo.dica.copy(fontSize = 12.5.sp))
-            }
+fun Chave(titulo: String, foco: String, ligada: Boolean, sub: String? = null, inicial: Boolean = false, aoMudar: (Boolean) -> Unit) {
+    val c = cores
+    val x by animateDpAsState(if (ligada) 20.dp else 0.dp, tween(180), label = "chave")
+    val trilha by animateColorAsState(if (ligada) c.bom else c.afunda, tween(180), label = "trilha")
+    Linha(titulo, foco, sub = sub, inicial = inicial, papel = Role.Switch, selecionado = ligada, aoApertar = { aoMudar(!ligada) }) {
+        Box(Modifier.size(52.dp, 32.dp).clip(CircleShape).background(trilha).padding(4.dp)) {
+            Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(if (ligada) c.plano else c.texto2), contentAlignment = Alignment.Center) { if (ligada) Icone(R.drawable.ph_check, 14.dp, c.bom) }
         }
     }
 }
 
-/** Contorno de foco: claro, grosso, sempre visível com controle (P-15). */
-fun Modifier.contornoFoco(focado: Boolean, raio: Dp = 6.dp, entrada: Entrada): Modifier =
-    if (focado && entrada != Entrada.TOQUE) this.border(3.dp, Cor.claro, RoundedCornerShape(raio + 3.dp)).padding(5.dp) else this.padding(5.dp)
+class Opcao<T>(val valor: T, val nome: String, val icone: Int? = null, val iconeAtivo: Int? = icone)
 
 @Composable
-fun Texto(t: String, estilo: TextStyle, modifier: Modifier = Modifier, linhas: Int = Int.MAX_VALUE) =
-    BasicText(t, modifier, style = estilo, maxLines = linhas, overflow = TextOverflow.Ellipsis)
+fun <T> Segmentos(foco: String, opcoes: List<Opcao<T>>, atual: T?, modifier: Modifier = Modifier, aoEscolher: (T) -> Unit) {
+    val c = cores
+    Row(modifier.clip(RoundedCornerShape(14.dp)).background(c.afunda).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        opcoes.forEach { o ->
+            val sel = o.valor == atual
+            Row(
+                Modifier.weight(o.nome.length + 5f).height(48.dp).apertavel("$foco-${o.nome}", raio = 10.dp, folga = (-3).dp, papel = Role.RadioButton, selecionado = sel) { aoEscolher(o.valor) }
+                    .clip(RoundedCornerShape(10.dp)).background(if (!sel) Color.Transparent else if (c.escuro) c.sobe else c.plano).padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                (if (sel) o.iconeAtivo else o.icone)?.let { Icone(it, 20.dp, if (sel) c.texto else c.texto2) }
+                Texto(o.nome, Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), cor = if (sel) c.texto else c.texto2, linhas = 1)
+            }
+        }
+    }
+}
 
 @Composable
-fun Fundo(conteudo: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxSize().background(Cor.fundo), content = conteudo)
+fun Filtro(nome: String, foco: String, ativo: Boolean, fim: Int? = null, inicial: Boolean = false, aoApertar: () -> Unit) = Row(
+    Modifier.height(52.dp).apertavel(foco, inicial, selecionado = ativo, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp)).background(if (ativo) cores.sobe else Color.Transparent).padding(horizontal = 14.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+) { Texto(nome, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = if (ativo) cores.texto else cores.texto2, linhas = 1); if (fim != null) Icone(fim, 16.dp, cores.texto2) }
 
-/** Clicável pelo toque, mas fora da navegação por controle. */
-fun Modifier.clickableSemFoco(aoClicar: () -> Unit): Modifier = composed {
-    this.focusProperties { canFocus = false }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = aoClicar)
+/* ------------------------------------------------------------ veredito: ícone e palavra, nunca só cor (P-42) */
+fun iconeDe(n: Nivel): Int = when (n) {
+    Nivel.VALE -> R.drawable.ph_seal_check_fill
+    Nivel.RESSALVAS -> R.drawable.ph_warning_circle_fill
+    Nivel.PEDE_MAIS -> R.drawable.ph_memory_fill
+    Nivel.CEDO -> R.drawable.ph_hourglass_medium_fill
+    Nivel.SEM_AVALIACAO -> R.drawable.ph_question_fill
+    Nivel.NAO_VALE -> R.drawable.ph_thumbs_down_fill
+    Nivel.NAO_RODA -> R.drawable.ph_prohibit_fill
 }
 
-/** Aciona com A/Enter/centro do direcional. Não torna o item focável nem trata toque. */
-fun Modifier.acionavelPorTecla(aoAcionar: () -> Unit): Modifier = this
-    .onKeyEvent { e ->
-        if (e.type == KeyEventType.KeyUp && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.ButtonA)) { aoAcionar(); true } else false
-    }
-
-/** Focável sempre (com controle, também em "modo toque") e acionado por A/Enter/centro do direcional ou toque. */
-fun Modifier.acionavel(aoAcionar: () -> Unit): Modifier = this
-    .acionavelPorTecla(aoAcionar)
-    .focusable()
-    .pointerInput(aoAcionar) { detectTapGestures { aoAcionar() } }
-
-/** Pede foco quando o item já existe na tela (itens de listas preguiçosas aparecem um quadro depois). */
-suspend fun FocusRequester.focarQuandoPuder() {
-    repeat(30) {
-        if (runCatching { requestFocus() }.getOrDefault(false)) return
-        delay(16)
+@Composable
+fun SeloVeredito(v: Veredito?, modifier: Modifier = Modifier, grande: Boolean = false) {
+    if (v == null) return
+    val cor = cores.de(v.nivel)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icone(iconeDe(v.nivel), if (grande) 24.dp else 18.dp, cor)
+        Texto(v.rotulo, if (grande) Tipo.forte.copy(fontSize = Tipo.forte.fontSize * 1.06f) else Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), cor = cor, linhas = 1)
     }
 }
+
+/* ------------------------------------------------------------ progresso e espera */
+@Composable
+fun BarraDownload(texto: String, pct: Int, modifier: Modifier = Modifier) {
+    val c = cores
+    Row(
+        modifier.height(56.dp).clip(RoundedCornerShape(14.dp)).background(c.afunda).drawBehind { drawRect(c.sobe, size = size.copy(width = size.width * pct / 100f)) }.padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Texto(texto, Tipo.botao, Modifier.weight(1f), linhas = 1)
+        if (pct < 100) Texto("$pct%", Tipo.botao.copy(fontFeatureSettings = "tnum")) else Girando(22.dp)
+    }
+}
+
+@Composable
+fun Girando(tam: Dp = 28.dp) {
+    val g by rememberInfiniteTransition(label = "espera").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "giro")
+    Icone(R.drawable.ph_arrows_clockwise, tam, cores.texto2, Modifier.graphicsLayer { rotationZ = g })
+}
+
+/** Vazio ou erro: um ícone, o que houve e a saída. */
+@Composable
+fun Vazio(icone: Int, texto: String, modifier: Modifier = Modifier, acao: (@Composable ColumnScope.() -> Unit)? = null) =
+    Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icone(icone, 48.dp, cores.texto2); Texto(texto, Tipo.forte); acao?.invoke(this)
+    }
+
+@Composable
+fun FioVertical() = Box(Modifier.fillMaxHeight().width(1.dp).background(cores.fio))
+@Composable
+fun FioHorizontal() = Box(Modifier.fillMaxWidth().height(1.dp).background(cores.fio))

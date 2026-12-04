@@ -6,6 +6,7 @@ import app.ports.core.Plataformas
 import app.ports.core.Port
 import app.ports.core.Titulo
 import app.ports.core.Validade
+import app.ports.core.Vereditos
 import app.ports.launcher.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,8 +61,12 @@ class CatalogoOnline(private val contexto: Context) {
         if (!BuildConfig.DEBUG) null else contexto.getExternalFilesDir(null)?.resolve("ports-catalogue.json")?.takeIf { it.exists() }
 
     private fun recorrerAoCache(cache: String?, erro: Exception): Resultado {
-        if (cache == null) throw erro
-        return ler(cache, doCache = true)
+        if (cache != null) try { return ler(cache, doCache = true) } catch (_: JSONException) { /* cache quebrado: usa a cópia embutida */ }
+        return try {
+            ler(contexto.assets.open("ports-catalogue.json").bufferedReader().use { it.readText() }, doCache = true)
+        } catch (_: Exception) {
+            throw erro
+        }
     }
 
     private fun ler(texto: String, doCache: Boolean): Resultado {
@@ -107,6 +112,7 @@ class CatalogoOnline(private val contexto: Context) {
             aiFlag = o.optBoolean("aiFlag", false),
             testado = o.optBoolean("tested", false) || o.optString("source") == "curated",
             atualizadoEm = o.optJSONObject("stats")?.optTexto("pushedAt"),
+            avaliacao = Vereditos.avaliacao(o.optTexto("status"), o.optTexto("source")),
         )
     }
 

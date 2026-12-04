@@ -39,16 +39,41 @@ data class Port(
     val testado: Boolean = false,
     /** Data (ISO) da última atividade: `stats.pushedAt`, trocada pela da release quando ela é conhecida. */
     val atualizadoEm: String? = null,
+    /** O que a recomp pede (`minSdk`, ABIs, memória conferida); vazio quando o APK ainda não foi lido. */
+    val requisitos: Requisitos = Requisitos(),
+    /** Quanto a jogabilidade foi verificada (vira o veredito, ver `Vereditos`). */
+    val avaliacao: Avaliacao = Avaliacao.NENHUMA,
+    /** Preenchido quando a recomp roda dentro de um app de vários jogos (ex.: Peanuts Native). */
+    val appMulti: AppMulti? = null,
+    /** Capturas do jogo, em ordem; o app limita quantas mostra. */
+    val capturas: List<String> = emptyList(),
 )
 
-/** O que se lista na tela: o port e o estado já calculado. */
-data class PortNaTela(val port: Port, val estado: Estado, val versaoInstalada: String?, val progresso: Int? = null)
+/** Jogo que roda dentro de um app de vários jogos. `jogoId` é o `title_id` que o app recebe pra abrir o jogo. */
+data class AppMulti(val id: String, val nome: String, val pagina: String, val jogoId: String, val classe: String?, val extra: String?)
+
+/** O que se lista na tela: o port e o estado já calculado. `veredito` é nulo quando ainda não foi calculado. */
+data class PortNaTela(
+    val port: Port,
+    val estado: Estado,
+    val versaoInstalada: String?,
+    val progresso: Int? = null,
+    val veredito: Veredito? = null,
+)
 
 /** Ports de VR (Meta Quest) não rodam num portátil: ficam de fora de todas as listas. */
 object Vr {
     private val marca = Regex("""\b(VR|Meta Quest|Quest \d)\b""", RegexOption.IGNORE_CASE)
 
     fun ehVr(titulo: String): Boolean = marca.containsMatchIn(titulo)
+}
+
+/** Emulador não é recomp: sai de todas as listas. Quem diz "sem emulador" fica. */
+object Emulador {
+    private val fala = Regex("""\bemulator\b""", RegexOption.IGNORE_CASE)
+    private val nega = Regex("""\b(no|not an?|without( an?)?|isn't an?|never an?)\s+emulat""", RegexOption.IGNORE_CASE)
+
+    fun eh(descricao: String): Boolean = fala.containsMatchIn(descricao) && !nega.containsMatchIn(descricao)
 }
 
 object Ordem {

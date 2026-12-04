@@ -25,13 +25,13 @@ class Capas(contexto: Context) {
 
     private val ajustes = contexto.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
     // v2: o cache antigo tinha o primeiro acerto da busca, que muitas vezes era outro jogo
-    private val arquivo = File(contexto.filesDir, "capas-v2.json")
+    private val arquivo = File(contexto.filesDir, "capas-v3.json")
     private val limite = Semaphore(3)
     private val lock = Any()
     private val cache: JSONObject by lazy { carregarCache() }
 
     init {
-        File(contexto.filesDir, "capas.json").delete()
+        File(contexto.filesDir, "capas.json").delete(); File(contexto.filesDir, "capas-v2.json").delete()
     }
 
     @Volatile private var chaveRecusada = false

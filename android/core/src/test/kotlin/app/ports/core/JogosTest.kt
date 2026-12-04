@@ -11,6 +11,7 @@ class JogosTest {
         estrelas: Int? = null,
         testado: Boolean = false,
         atualizadoEm: String? = null,
+        nivel: Nivel? = null,
     ) = PortNaTela(
         Port(
             id = id, titulo = titulo, logo = "", nomePort = "", tipo = "", plataforma = "PC", repo = "",
@@ -19,6 +20,7 @@ class JogosTest {
         ),
         Estado.DISPONIVEL,
         null,
+        veredito = nivel?.let { Veredito(it, "", "") },
     )
 
     private fun instalada(p: PortNaTela) = p.copy(estado = Estado.PRONTO, versaoInstalada = "1.0")
@@ -98,4 +100,59 @@ class JogosTest {
         assertEquals(listOf("ancient game", "mario kart", "zelda"), jogos.map { it.chave })
         assertEquals(listOf("z1", "z2"), jogos[0].fontes.map { it.port.id }.sorted())
     }
+
+    @Test fun `titulos com e sem The, com & ou and, com e, agrupam juntos`() {
+        assertEquals(Jogos.chave("The Legend of Zelda: Ocarina of Time"), Jogos.chave("Legend of Zelda Ocarina of Time"))
+        assertEquals(Jogos.chave("Banjo-Kazooie: Nuts & Bolts"), Jogos.chave("Banjo-Kazooie Nuts and Bolts"))
+        assertEquals(Jogos.chave("Sonic e Knuckles"), Jogos.chave("Sonic and Knuckles"))
+        assertEquals("the", Jogos.chave("The"))
+    }
+
+    @Test fun `numeros romanos nao sao trocados e jogos diferentes continuam diferentes`() {
+        assertEquals("final fantasy vii", Jogos.chave("Final Fantasy VII"))
+        assertTrue(Jogos.chave("Perfect Dark") != Jogos.chave("Perfect Dark Zero"))
+        assertTrue(Jogos.chave("Final Fantasy VII") != Jogos.chave("Final Fantasy VIII"))
+    }
+
+    @Test fun `o melhor veredito vem antes de testado e estrelas`() {
+        val naoRoda = porta("a", estrelas = 999, testado = true, nivel = Nivel.NAO_RODA)
+        val vale = porta("b")
+        assertEquals("b", Jogos.sugerida(listOf(naoRoda, vale)).port.id)
+    }
+
+    @Test fun `a ordem de veredito e vale, ressalvas, sem avaliacao, cedo, pede mais, nao vale, nao roda`() {
+        val ordem = listOf(Nivel.VALE, Nivel.RESSALVAS, null, Nivel.CEDO, Nivel.PEDE_MAIS, Nivel.NAO_VALE, Nivel.NAO_RODA)
+        val embaralhados = ordem.reversed().mapIndexed { i, n -> porta("p$i", nivel = n) }
+        val ordenados = embaralhados.sortedWith(Jogos.ordemDeSugestao).map { it.veredito?.nivel }
+        assertEquals(ordem, ordenados)
+    }
+
+    @Test fun `sem veredito conta como sem avaliacao, antes de cedo`() {
+        val semVeredito = porta("a", titulo = "Doom")
+        val cedo = porta("b", titulo = "Doom", nivel = Nivel.CEDO, testado = true)
+        assertEquals("a", Jogos.sugerida(listOf(cedo, semVeredito)).port.id)
+    }
+
+    @Test fun `dentro do mesmo veredito continua valendo testado`() {
+        val a = porta("a", titulo = "Doom", nivel = Nivel.VALE, estrelas = 100)
+        val b = porta("b", titulo = "Doom", nivel = Nivel.VALE, testado = true)
+        assertEquals("b", Jogos.sugerida(listOf(a, b)).port.id)
+    }
+
+    private fun no(id: String, titulo: String, plataforma: String) = porta(id, titulo).let { it.copy(port = it.port.copy(plataforma = plataforma)) }
+
+    @Test fun `mesmo nome no Super Nintendo e no Switch 2 sao dois jogos`() {
+        val jogos = Jogos.agrupar(listOf(no("a", "Star Fox", "Super Nintendo"), no("b", "Star Fox", "Switch 2")))
+        assertEquals(listOf(listOf("a"), listOf("b")), jogos.map { j -> j.fontes.map { it.port.id } })
+        assertEquals(2, jogos.map { it.chave }.toSet().size)
+    }
+
+    @Test fun `port de PC se junta ao console, e o classico tem preferencia`() {
+        val jogos = Jogos.agrupar(listOf(no("sw", "Zelda", "Nintendo Switch"), no("pc", "Zelda", "PC"), no("gb", "Zelda", "Game Boy")))
+        assertEquals(setOf("gb", "pc"), jogos.first { j -> j.fontes.any { it.port.id == "gb" } }.fontes.map { it.port.id }.toSet())
+        assertEquals(1, Jogos.agrupar(listOf(no("sw", "Dead Cells", "Nintendo Switch"), no("o", "Dead Cells", "Outros"))).size)
+    }
+
+    @Test fun `consoles da mesma epoca continuam juntos`() =
+        assertEquals(1, Jogos.agrupar(listOf(no("a", "Perfect Dark", "Nintendo 64"), no("b", "Perfect Dark", "Xbox 360"))).size)
 }

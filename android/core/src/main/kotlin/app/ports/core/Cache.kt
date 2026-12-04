@@ -16,3 +16,12 @@ object Validade {
         return idade >= 0 && idade < idadeMaxima
     }
 }
+
+/**
+ * Quando a galeria dos Detalhes pode ir pro cache. Se alguma fonte (GitHub,
+ * libretro) falhou, o resultado é parcial: mostra-se, mas não se guarda, pra
+ * tentar de novo na próxima abertura (issue #4).
+ */
+object GuardarGaleria {
+    fun deve(respostas: List<Boolean>): Boolean = respostas.isNotEmpty() && respostas.all { it }
+}

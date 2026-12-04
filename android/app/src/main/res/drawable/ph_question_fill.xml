@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/fill/question-fill.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M128 24 A104 104 0 1 0 232 128 A104.11 104.11 0 0 0 128 24 Z m0 168 a12 12 0 1 1 12 -12 A12 12 0 0 1 128 192 Z m8 -48.72 V144 a8 8 0 0 1 -16 0 v-8 a8 8 0 0 1 8 -8 c13.23 0 24 -9 24 -20 s-10.77 -20 -24 -20 s-24 9 -24 20 v4 a8 8 0 0 1 -16 0 v-4 c0 -19.85 17.94 -36 40 -36 s40 16.15 40 36 C168 125.38 154.24 139.93 136 143.28 Z" />
+</vector>

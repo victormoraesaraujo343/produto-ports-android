@@ -10,17 +10,41 @@ object Jogos {
     private val diacriticos = Regex("\\p{Mn}+")
     private val naoLetraNumero = Regex("[^\\p{L}\\p{N}]+")
 
-    /** Chave do jogo: título sem parênteses, sem acento, minúsculo, só letras e dígitos separados por espaço. */
+    /**
+     * Chave do jogo: título sem parênteses, sem acento, minúsculo, só letras e dígitos separados por espaço.
+     * "&" e "e" entre palavras viram "and" (Nuts & Bolts = Nuts and Bolts) e um "The" inicial sai, pra
+     * que "The Legend of Zelda" e "Legend of Zelda" caiam no mesmo jogo. Números romanos ficam como estão.
+     */
     fun chave(titulo: String): String {
-        val semAcento = diacriticos.replace(Normalizer.normalize(Titulo.semParenteses(titulo), Normalizer.Form.NFD), "")
-        return naoLetraNumero.replace(semAcento.lowercase(Locale.ROOT), " ").trim()
+        val juntado = Titulo.semParenteses(titulo).replace("&", " and ")
+        val semAcento = diacriticos.replace(Normalizer.normalize(juntado, Normalizer.Form.NFD), "")
+        val palavras = naoLetraNumero.replace(semAcento.lowercase(Locale.ROOT), " ").trim()
+            .split(' ').filter { it.isNotEmpty() }
+        val normalizadas = palavras.mapIndexed { i, p -> if (p == "e" && i in 1 until palavras.lastIndex) "and" else p }
+        val semArtigo = if (normalizadas.size > 1 && normalizadas[0] == "the") normalizadas.drop(1) else normalizadas
+        return semArtigo.joinToString(" ")
     }
 
-    /** Ordem da fonte sugerida: testado, depois estrelas, depois data mais nova, depois id. */
-    private val ordemSugestao: Comparator<PortNaTela> = compareByDescending<PortNaTela> { it.port.testado }
+    /**
+     * Ordem de sugestão: melhor veredito primeiro (sem veredito conta como sem
+     * avaliação); depois testado, estrelas, data mais nova e id. O veredito vem
+     * antes do testado porque o jogador decide pelo que roda no aparelho dele.
+     */
+    internal val ordemDeSugestao: Comparator<PortNaTela> = compareBy<PortNaTela> { rankVeredito(it.veredito?.nivel) }
+        .thenByDescending { it.port.testado }
         .thenByDescending { it.port.estrelas ?: -1 }
         .thenComparator { a, b -> dataMaisNovaPrimeiro(a.port.atualizadoEm, b.port.atualizadoEm) }
         .thenBy { it.port.id }
+
+    private fun rankVeredito(nivel: Nivel?): Int = when (nivel ?: Nivel.SEM_AVALIACAO) {
+        Nivel.VALE -> 0
+        Nivel.RESSALVAS -> 1
+        Nivel.SEM_AVALIACAO -> 2
+        Nivel.CEDO -> 3
+        Nivel.PEDE_MAIS -> 4
+        Nivel.NAO_VALE -> 5
+        Nivel.NAO_RODA -> 6
+    }
 
     /** Data ISO mais nova primeiro; sem data vai pro fim. */
     private fun dataMaisNovaPrimeiro(a: String?, b: String?): Int = when {
@@ -31,7 +55,18 @@ object Jogos {
     }
 
     /** A fonte que a tela sugere: a primeira pela ordem de sugestão. */
-    fun sugerida(fontes: List<PortNaTela>): PortNaTela = fontes.sortedWith(ordemSugestao).first()
+    fun sugerida(fontes: List<PortNaTela>): PortNaTela = fontes.sortedWith(ordemDeSugestao).first()
+
+    /**
+     * No Switch e no Switch 2, um nome repetido costuma ser um remake (Star Fox, Link's Awakening),
+     * ou seja, outro jogo. Os demais consoles contam como uma família só; PC e Outros não têm família.
+     */
+    private fun familiaDe(plataforma: String): String? = when (plataforma) {
+        "PC", Plataformas.OUTROS, "" -> null
+        "Nintendo Switch", "Switch" -> "2"
+        "Switch 2" -> "3"
+        else -> "1"
+    }
 
     /**
      * Agrupa os ports por jogo, mantendo a ordem de primeira aparição (a lista já vem A–Z).
@@ -39,9 +74,16 @@ object Jogos {
      */
     fun agrupar(lista: List<PortNaTela>, usoRecente: (String) -> Long = { 0L }): List<JogoNaTela> {
         val porChave = LinkedHashMap<String, MutableList<PortNaTela>>()
-        for (p in lista) porChave.getOrPut(chave(p.port.titulo)) { mutableListOf() }.add(p)
+        val familias = HashMap<String, MutableSet<String>>()
+        for (p in lista) familiaDe(p.port.plataforma)?.let { familias.getOrPut(chave(p.port.titulo)) { sortedSetOf() }.add(it) }
+        for (p in lista) {
+            val titulo = chave(p.port.titulo)
+            // port de PC ou sem console fica com o jogo mais antigo daquele nome
+            val familia = familiaDe(p.port.plataforma) ?: familias[titulo]?.first()
+            porChave.getOrPut(if (familia == null || familia == familias[titulo]?.first()) titulo else "$titulo|$familia") { mutableListOf() }.add(p)
+        }
         return porChave.map { (chave, grupo) ->
-            val fontes = grupo.sortedWith(ordemSugestao)
+            val fontes = grupo.sortedWith(ordemDeSugestao)
             val sugerida = sugerida(grupo)
             val candidatas = fontes.filter { it.versaoInstalada != null }
                 .ifEmpty { fontes.filter { it.estado == Estado.BAIXANDO } }

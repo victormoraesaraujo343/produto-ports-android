@@ -1,0 +1,190 @@
+package app.ports.launcher.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.ports.core.Estado
+import app.ports.core.Nota
+import app.ports.launcher.R
+
+private val Sai = CubicBezierEasing(.16f, 1f, .3f, 1f)
+
+/** Deitado, a gaveta vem da direita, perto do polegar; em pé, sobe de baixo. */
+@Composable
+fun GavetaAberta(g: Gaveta, d: Dados?) {
+    val nav = LocalNav.current
+    val emPe = LocalEmPe.current
+    val abre = remember(g::class) { Animatable(0f) }
+    LaunchedEffect(g::class) { abre.animateTo(1f, tween(240, easing = Sai)) }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = .3f + .7f * abre.value }.background(Color(0xB0060B0C)).pointerInput(Unit) { detectTapGestures { nav.voltar() } })
+    if (g is Gaveta.Imagem) return Visor(g)
+    Box(Modifier.fillMaxSize().then(if (emPe) Modifier else Modifier.padding(12.dp)), contentAlignment = if (emPe) Alignment.BottomCenter else Alignment.CenterEnd) {
+        Column(
+            Modifier.graphicsLayer { val x = (1 - abre.value) * 60.dp.toPx(); if (emPe) translationY = x else translationX = x }
+                .then(if (emPe) Modifier.fillMaxWidth().heightIn(max = 640.dp) else Modifier.width(372.dp).fillMaxHeight())
+                .clip(if (emPe) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(22.dp)).background(cores.plano)
+                .pointerInput(Unit) { detectTapGestures { } } // tocar dentro não fecha
+                .padding(14.dp),
+        ) {
+            when (g) {
+                is Gaveta.Opcoes -> Opcoes(g, d)
+                Gaveta.Consoles -> Consoles(d)
+                Gaveta.ChaveCapas -> ChaveCapas()
+                Gaveta.Licencas -> Licencas()
+                is Gaveta.Permissao -> Permissao()
+                is Gaveta.NaoAbriu -> NaoAbriu(g, d)
+                is Gaveta.Imagem -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun Cabecalho(titulo: String, sub: String? = null, antes: (@Composable () -> Unit)? = null) {
+    val nav = LocalNav.current
+    Row(Modifier.padding(6.dp, 2.dp, 2.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        antes?.invoke()
+        Column(Modifier.weight(1f)) { Texto(titulo, Tipo.subtitulo, linhas = 2); if (sub != null) Texto(sub, Tipo.miudo, cor = cores.texto2, linhas = 1) }
+        BotaoIcone(R.drawable.ph_x, "Fechar", "fechar") { nav.voltar() }
+    }
+}
+
+@Composable
+private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
+    val nav = LocalNav.current
+    val acoes = LocalAcoes.current
+    val repo = LocalRepositorio.current
+    val j = d?.jogo(g.chave)
+    val p = j?.fontes?.find { it.port.id == g.id }
+    if (j == null || p == null) { LaunchedEffect(Unit) { nav.voltar() }; return }
+    val m = p.port.appMulti
+    Cabecalho(p.titulo, (m?.nome ?: p.port.nomePort).takeIf { !it.equals(p.titulo, ignoreCase = true) }) { Objeto(p.port, 46.dp) }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp)) {
+        Texto("Sua nota", Tipo.secao, Modifier.padding(6.dp, 0.dp, 0.dp, 8.dp), cor = cores.texto2)
+        val nota = repo.notaDe(g.id)
+        Segmentos(
+            "nota", listOf(Opcao(Nota.VALE, "Vale", R.drawable.ph_thumbs_up, R.drawable.ph_thumbs_up_fill), Opcao(Nota.MEIO, "Médio", R.drawable.ph_hand_palm, R.drawable.ph_hand_palm_fill), Opcao(Nota.NAO, "Não vale", R.drawable.ph_thumbs_down, R.drawable.ph_thumbs_down_fill)),
+            nota, Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        ) { repo.anotar(g.id, if (it == nota) null else it) } // apertar de novo tira a nota
+        val naTela = nav.tela == Tela.DoJogo(g.chave)
+        if (m == null && p.estado == Estado.ATUALIZAR) Linha("Atualizar", "o-atualizar", icone = R.drawable.ph_arrows_clockwise, sub = p.port.versaoMaisNova, inicial = true, aoApertar = { nav.voltar(); acoes.instalar(g.id) })
+        if (!naTela) Linha("Detalhes", "o-detalhes", icone = R.drawable.ph_info, inicial = p.estado != Estado.ATUALIZAR || m != null, aoApertar = { nav.abrir(Tela.DoJogo(g.chave)) })
+        if (j.fontes.size > 1 && !naTela) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, aoApertar = { nav.abrir(Tela.DoJogo(g.chave)) })
+        Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, inicial = naTela && (p.estado != Estado.ATUALIZAR || m != null), aoApertar = { acoes.pagina(paginaDe(p)) })
+        if (p.instalado) Linha(if (m == null) "Desinstalar" else "Tirar da biblioteca", "o-remover", icone = R.drawable.ph_trash, cor = cores.ruim, aoApertar = { nav.voltar(); acoes.remover(g.id) })
+    }
+}
+
+@Composable
+private fun Consoles(d: Dados?) {
+    val nav = LocalNav.current
+    Cabecalho("Console")
+    val itens = listOf<Pair<String?, Int>>(null to (d?.jogos?.size ?: 0)) + d?.consoles.orEmpty()
+    LazyColumn(contentPadding = PaddingValues(4.dp)) {
+        items(itens, key = { it.first ?: "todos" }) { (nome, n) ->
+            Linha(nome ?: "Todos", "c-${nome ?: "todos"}", inicial = nome == nav.console, selecionado = nome == nav.console, aoApertar = { nav.console = nome; if (nav.filtro == FiltroLista.VARIOS) nav.filtro = FiltroLista.TODOS; nav.voltar() }) {
+                if (nome == nav.console) Icone(R.drawable.ph_check, 18.dp); Texto("$n", Tipo.corpo, cor = cores.texto2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChaveCapas() {
+    val nav = LocalNav.current
+    val repo = LocalRepositorio.current
+    val acoes = LocalAcoes.current
+    var texto by remember { mutableStateOf("") }
+    val tem = repo.chaveSteamGridDb.isNotEmpty()
+    val salvar = { if (texto.isNotBlank()) { repo.chaveSteamGridDb = texto; nav.voltar() } }
+    Cabecalho("Chave do SteamGridDB")
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp, 0.dp, 4.dp, 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Campo(texto, if (tem) "Colar outra chave" else "Colar a chave", Modifier.fillMaxWidth(), aoConcluir = salvar) { texto = it.trim() }
+        BotaoTexto("Salvar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = true) { salvar() }
+        BotaoTexto("Criar uma chave", "criar", Modifier.fillMaxWidth(), icone = R.drawable.ph_arrow_square_out) { acoes.pagina("https://www.steamgriddb.com/profile/preferences/api") }
+        if (tem) BotaoTexto("Remover a chave", "remover", Modifier.fillMaxWidth(), Estilo.PERIGO) { repo.chaveSteamGridDb = ""; nav.voltar() }
+    }
+}
+
+@Composable
+private fun Permissao() {
+    val acoes = LocalAcoes.current
+    Cabecalho("Permitir instalações")
+    Texto("Ligue “Permitir desta fonte” e volte.", Tipo.corpo, Modifier.padding(6.dp, 0.dp, 6.dp, 16.dp), cor = cores.texto2)
+    BotaoTexto("Abrir a permissão", "abrir", Modifier.fillMaxWidth(), Estilo.PRIMARIO, tecla = Botao.A, inicial = true) { acoes.pagina(PERMISSAO) }
+}
+const val PERMISSAO = "permissao:"
+
+@Composable
+private fun NaoAbriu(g: Gaveta.NaoAbriu, d: Dados?) {
+    val nav = LocalNav.current
+    val acoes = LocalAcoes.current
+    val p = d?.recomp(g.id)
+    if (p == null) { LaunchedEffect(Unit) { nav.voltar() }; return }
+    Cabecalho("${p.titulo} fechou logo", p.port.nomePort)
+    Linha("Tentar de novo", "n-de-novo", icone = R.drawable.ph_play, inicial = true, aoApertar = { nav.voltar(); acoes.jogar(g.id) })
+    Linha("Ver problemas conhecidos", "n-issues", icone = R.drawable.ph_github_logo, aoApertar = { acoes.pagina(paginaDe(p) + if (p.port.repo.isNotEmpty()) "/issues" else "") })
+    Linha("Detalhes", "n-detalhes", icone = R.drawable.ph_info, aoApertar = { d.jogoDe(g.id)?.let { nav.abrir(Tela.DoJogo(it.chave)) } })
+}
+
+@Composable
+private fun Licencas() {
+    val ctx = LocalContext.current
+    var aberta by remember { mutableStateOf<String?>(null) }
+    val a = aberta
+    Cabecalho("Licenças")
+    if (a == null) Column {
+        listOf("onest-OFL.txt" to "Onest", "phosphor-MIT.txt" to "Phosphor Icons", "kenney-CC0.txt" to "Kenney Input Prompts").forEachIndexed { i, (arq, nome) -> Linha(nome, "l-$arq", inicial = i == 0, aoApertar = { aberta = arq }) }
+    } else {
+        val texto = remember(a) { ctx.assets.open("licencas/$a").bufferedReader().use { it.readText() } }
+        LazyColumn(contentPadding = PaddingValues(6.dp)) { items(texto.split("\n\n")) { t -> Box(Modifier.fillMaxWidth().apertavel("p-${t.hashCode()}", folga = 0.dp) { aberta = null }.padding(6.dp)) { Texto(t.trim(), Tipo.miudo, cor = cores.texto2) } } }
+    }
+}
+
+/** Tela cheia da galeria: ← e → trocam, tocar ou B fecha. */
+@Composable
+private fun Visor(g: Gaveta.Imagem) {
+    val nav = LocalNav.current
+    val n = g.urls.size
+    fun mudar(i: Int) { nav.gaveta = g.copy(indice = (i + n) % n) }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xF2060B0C)).onPreviewKeyEvent { e ->
+            if (e.key != Key.DirectionRight && e.key != Key.DirectionLeft) return@onPreviewKeyEvent false
+            if (e.type == KeyEventType.KeyDown) mudar(g.indice + if (e.key == Key.DirectionRight) 1 else -1)
+            true
+        }, contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.fillMaxSize().pointerInput(g.indice) { detectTapGestures { p -> if (p.x < size.width * .25f) mudar(g.indice - 1) else if (p.x > size.width * .75f) mudar(g.indice + 1) else nav.voltar() } })
+        ImagemDaRede(g.urls[g.indice], 1600, ContentScale.Fit, Modifier.fillMaxSize().padding(24.dp, 24.dp, 24.dp, 44.dp))
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) { Texto("${g.indice + 1} de $n", Tipo.miudo, cor = Color.White) }
+        BotaoIcone(R.drawable.ph_x, "Fechar", "fechar", Modifier.align(Alignment.TopEnd).padding(16.dp), inicial = true) { nav.voltar() }
+    }
+}

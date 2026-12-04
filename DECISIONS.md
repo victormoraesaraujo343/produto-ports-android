@@ -123,6 +123,14 @@
 
 **Decisão:** requisitos vêm do APK; memória só quando conferida à mão; port sem avaliação aparece como "Sem avaliação". Peanuts Native pede 12 GB, e o Odin 2 do Victor tem 8: aparece com aviso.
 
+## D-014 — Texto só quando ajuda a decidir ou a agir
+
+**Status:** aceita (pedido do Victor, reforça a D-007) · **Data:** 2026-12-03
+
+**Decisão:** nenhuma frase "legalzinha", nenhum subtítulo que repete o título, nenhum dado que é igual pra todos os jogos. Cada informação aparece uma vez. Aviso só pra erro ou pra algo que a tela não mostra. O que o Android já pergunta, o app não pergunta de novo.
+
+**Consequência:** o protótipo `laboratorio/v2` vale como visual, não como texto.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

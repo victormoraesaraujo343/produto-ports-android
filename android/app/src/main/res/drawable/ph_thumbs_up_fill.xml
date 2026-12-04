@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/fill/thumbs-up-fill.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M234 80.12 A24 24 0 0 0 216 72 H160 V56 a40 40 0 0 0 -40 -40 a8 8 0 0 0 -7.16 4.42 L75.06 96 H32 a16 16 0 0 0 -16 16 v88 a16 16 0 0 0 16 16 H204 a24 24 0 0 0 23.82 -21 l12 -96 A24 24 0 0 0 234 80.12 Z M32 112 H72 v88 H32 Z" />
+</vector>

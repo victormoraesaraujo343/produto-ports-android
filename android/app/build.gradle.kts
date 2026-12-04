@@ -12,16 +12,21 @@ android {
         applicationId = "app.ports.launcher"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 10
+        versionName = "2.0.0"
+        manifestPlaceholders["nomeDoApp"] = "Ports"
     }
 
     buildTypes {
+        // instala ao lado do app publicado: a chave de debug muda de PC pra PC
+        debug { applicationIdSuffix = ".dev"; manifestPlaceholders["nomeDoApp"] = "Ports dev" }
         release {
             isMinifyEnabled = false
             // por enquanto, assinado com a chave de debug: quem já tem o app de teste atualiza sem desinstalar
             signingConfig = signingConfigs.getByName("debug")
         }
+        // igual ao release, instalada ao lado do app antigo pra testar no aparelho
+        create("previa") { initWith(getByName("release")); applicationIdSuffix = ".v2"; manifestPlaceholders["nomeDoApp"] = "Ports 2"; matchingFallbacks += "release" }
     }
 
     compileOptions {

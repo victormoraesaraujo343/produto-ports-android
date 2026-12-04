@@ -2,24 +2,35 @@ package app.ports.launcher.dados
 
 import android.content.Context
 import android.content.pm.PackageManager
+import java.io.File
 
 /**
- * Liga o repo do GitHub ao nome do pacote Android (SharedPreferences `pacotes`),
- * que só se descobre lendo o APK baixado. Também checa se o pacote está instalado.
+ * O que está instalado. O nome do pacote vem do catálogo ou, no que o launcher
+ * instalou, do próprio APK. `dono` diz qual recomp ocupa o pacote: forks usam
+ * o mesmo nome de pacote do original, e só um deles pode estar no aparelho.
  */
-class Pacotes(private val contexto: Context) {
+class Pacotes(contexto: Context) {
+    class Instalado(val versao: String, val codigo: Long, val bytes: Long)
+
     private val prefs = contexto.getSharedPreferences("pacotes", Context.MODE_PRIVATE)
     private val pm = contexto.packageManager
 
     fun pacoteDe(repo: String): String? = prefs.getString(repo, null)
+    fun donoDe(pacote: String): String? = prefs.getString("dono:$pacote", null)
+    fun tagDe(pacote: String): String? = prefs.getString("tag:$pacote", null)
 
-    fun gravar(repo: String, pacote: String) {
-        prefs.edit().putString(repo, pacote).apply()
+    /** Guardado só quando o sistema confirma a instalação. */
+    fun gravar(repo: String, pacote: String, dono: String, tag: String) {
+        prefs.edit().putString(repo, pacote).putString("dono:$pacote", dono).putString("tag:$pacote", tag).apply()
     }
 
-    /** Versão instalada do pacote, ou nulo se ele não está no aparelho. */
-    fun versaoInstalada(pacote: String): String? = try {
-        pm.getPackageInfo(pacote, 0).versionName ?: "?"
+    fun esquecer(pacote: String) = prefs.edit().remove("dono:$pacote").remove("tag:$pacote").apply()
+
+    fun instalado(pacote: String): Instalado? = try {
+        val i = pm.getPackageInfo(pacote, 0)
+        val app = i.applicationInfo
+        val arquivos = listOfNotNull(app?.sourceDir) + app?.splitSourceDirs.orEmpty()
+        Instalado(i.versionName ?: "?", i.longVersionCode, arquivos.sumOf { File(it).length() })
     } catch (_: PackageManager.NameNotFoundException) {
         null
     }
