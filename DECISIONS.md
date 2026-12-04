@@ -131,6 +131,14 @@
 
 **Consequência:** o protótipo `laboratorio/v2` vale como visual, não como texto.
 
+## D-015 — Artes prontas do robô, com o jogo na frente do projeto
+
+**Status:** proposta (escolha da IA) · **Data:** 2026-12-03 · muda a ordem da galeria da D-009
+
+**Contexto:** o site do libretro que listava as artes passou a responder 404, e parte das imagens dos repositórios não é de jogo (ex.: KartPad).
+
+**Decisão:** o robô casa capa e capturas uma vez (libretro e Steam, só nome igual) e o app recebe os endereços. A galeria mostra primeiro as capturas do jogo e depois as do projeto, até 10. Nome igual ao de um remake se corrige em `cover-overrides.json`. A chave do SteamGridDB segue opcional, pro que faltar.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

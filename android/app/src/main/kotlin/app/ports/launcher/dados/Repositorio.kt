@@ -152,7 +152,7 @@ class Repositorio(contexto: Context) {
     }
 
     private fun enriquecer(p: Port, i: InfoAndroid?): Port = if (i == null) p else p.copy(
-        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.capturas + i.gameplay).take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl,
+        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl,
         atualizadoEm = i.release?.publicadoEm ?: p.atualizadoEm,
     )
 
