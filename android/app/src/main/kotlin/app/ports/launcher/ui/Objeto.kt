@@ -162,8 +162,8 @@ private fun Capa(p: Port, titulo: String, tom: Float, img: ImageBitmap?, u: Dp, 
         if (altura == 0f) return@Column // a face do CD fica só na cor: o nome está na capinha
         val dens = LocalDensity.current
         if (u >= .66f.dp) {
-            // a palavra mais longa cabe inteira: 0,6 é a largura média da letra nesse peso
-            val letra = minOf(14.6f, (janelaDe(forma).l - 13f) / (titulo.split(' ', '-').maxOf { it.length } * .6f)).coerceAtLeast(8.5f)
+            // a palavra mais longa cabe inteira: 0,65 é a largura média da letra nesse peso
+            val letra = minOf(14.6f, (janelaDe(forma).l - 13f) / (titulo.split(' ', '-').maxOf { it.length } * .65f)).coerceAtLeast(8.5f)
             Texto(titulo, Tipo.forte.copy(fontSize = with(dens) { (u * letra).toSp() }, lineHeight = with(dens) { (u * letra * 1.06f).toSp() }, fontWeight = FontWeight(750)), Modifier.weight(1f).padding(u * 7f, u * 7f, u * 5f, 0.dp), cor = oklch(.24f, .05f, tom), linhas = if (altura > 90f) 6 else 3)
             Texto(if (p.plataforma == Plataformas.OUTROS) "" else p.plataforma, Tipo.miudo.copy(fontSize = with(dens) { (u * 10f).toSp() }, lineHeight = with(dens) { (u * 12f).toSp() }, fontWeight = FontWeight(600)), Modifier.fillMaxWidth().background(oklch(.34f, .06f, tom)).padding(u * 7f, u * 3.2f), cor = oklch(.95f, .03f, tom), linhas = 1)
         } else { Box(Modifier.weight(1f)); Box(Modifier.fillMaxWidth().height(u * 20f).background(oklch(.34f, .06f, tom))) }

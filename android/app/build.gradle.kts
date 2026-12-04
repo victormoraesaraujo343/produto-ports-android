@@ -21,7 +21,9 @@ android {
         // instala ao lado do app publicado: a chave de debug muda de PC pra PC
         debug { applicationIdSuffix = ".dev"; manifestPlaceholders["nomeDoApp"] = "Ports dev" }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // por enquanto, assinado com a chave de debug: quem já tem o app de teste atualiza sem desinstalar
             signingConfig = signingConfigs.getByName("debug")
         }

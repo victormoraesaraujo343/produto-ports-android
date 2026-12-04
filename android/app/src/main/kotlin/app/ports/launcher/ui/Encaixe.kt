@@ -3,7 +3,6 @@ package app.ports.launcher.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.text.Layout
@@ -181,13 +180,12 @@ private fun etiqueta(ctx: android.content.Context, p: Port, capa: Bitmap?, forma
     if (capa != null) { recortar(cv, capa, larg, alt, tinta); return b }
     val titulo = Titulo.semParenteses(p.titulo); val tom = Formas.tom(Jogos.chave(titulo)).toFloat()
     cv.drawColor(oklch(.82f, .085f, tom).toArgb())
-    val fonte = Typeface.create(ResourcesCompat.getFont(ctx, R.font.onest), 750, false)
-    val letra = minOf(14.6f, (j.l - 13f) / (titulo.split(' ', '-').maxOf { it.length } * .6f)).coerceAtLeast(8.5f) * k
-    val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonte; textSize = letra; color = oklch(.24f, .05f, tom).toArgb() }
+    val letra = minOf(14.6f, (j.l - 13f) / (titulo.split(' ', '-').maxOf { it.length } * .65f)).coerceAtLeast(8.5f) * k
+    val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = ResourcesCompat.getFont(ctx, R.font.onest); fontVariationSettings = "'wght' 750"; letterSpacing = -.01f; textSize = letra; color = oklch(.24f, .05f, tom).toArgb() }
     val caixa = StaticLayout.Builder.obtain(titulo, 0, titulo.length, t, larg - (12 * k).toInt()).setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, .92f).setMaxLines(if (j.a > 90) 6 else 3).build()
     cv.save(); cv.translate(7 * k, 7 * k); caixa.draw(cv); cv.restore()
     val faixa = 18.4f * k; tinta.color = oklch(.34f, .06f, tom).toArgb(); cv.drawRect(0f, alt - faixa, larg.toFloat(), alt.toFloat(), tinta)
-    if (p.plataforma != Plataformas.OUTROS) { t.textSize = 10 * k; t.color = oklch(.95f, .03f, tom).toArgb(); cv.drawText(p.plataforma, 7 * k, alt - faixa / 2 + 3.6f * k, t) }
+    if (p.plataforma != Plataformas.OUTROS) { t.fontVariationSettings = "'wght' 600"; t.textSize = 10 * k; t.color = oklch(.95f, .03f, tom).toArgb(); cv.drawText(p.plataforma, 7 * k, alt - faixa / 2 + 3.6f * k, t) }
     return b
 }
 
