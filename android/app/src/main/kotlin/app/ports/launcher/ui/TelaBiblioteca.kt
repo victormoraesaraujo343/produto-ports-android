@@ -60,7 +60,7 @@ private fun LinhaRecomp(j: JogoNaTela, p: PortNaTela, inicial: Boolean) {
         }
         if (p.port.appMulti == null) when {
             p.progresso != null -> Texto(if (p.progresso!! < 100) "${p.progresso}%" else "Instalando", Tipo.corpo, Modifier.width(104.dp), cor = cores.texto2)
-            p.estado == Estado.ATUALIZAR -> BotaoTexto("Atualizar", "u-${p.port.id}") { acoes.instalar(p.port.id) }
+            p.estado == Estado.ATUALIZAR -> BotaoTexto("Atualizar", "u-${p.port.id}", reserva = "b-${p.port.id}") { acoes.instalar(p.port.id) }
         }
         BotaoIcone(R.drawable.ph_dots_three, "Opções de ${p.titulo}", "m-${p.port.id}") { opcoes() }
     }
@@ -76,7 +76,7 @@ private fun LinhaApp(a: AppNaTela, inicial: Boolean) {
             Column(Modifier.weight(1f)) { Texto(a.nome, Tipo.forte, linhas = 1); Texto("App de vários jogos", Tipo.miudo, cor = cores.texto2, linhas = 1) }
             Texto(a.tamanho.replace('.', ','), Tipo.corpo, cor = cores.texto2)
         }
-        if (a.progresso != null) Texto("${a.progresso}%", Tipo.corpo, cor = cores.texto2) else if (a.atualizar) BotaoTexto("Atualizar", "u-${a.id}") { a.jogos.firstOrNull()?.let { acoes.instalar(it.port.id) } }
+        if (a.progresso != null) Texto("${a.progresso}%", Tipo.corpo, cor = cores.texto2) else if (a.atualizar) BotaoTexto("Atualizar", "u-${a.id}", reserva = "b-${a.id}") { acoes.instalarApp(a) }
         BotaoIcone(R.drawable.ph_trash, "Desinstalar ${a.nome}", "x-${a.id}") { acoes.removerApp(a.id) }
     }
 }

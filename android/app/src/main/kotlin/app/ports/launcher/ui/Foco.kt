@@ -8,6 +8,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -83,7 +84,8 @@ fun GuardaDeFoco(camada: Camada) {
 /**
  * Tudo que se aperta no app. `foco` é o nome do item na camada; `inicial` é
  * quem recebe o foco quando não há o que lembrar. Segurar o dedo chama
- * `aoSegurar`; com controle, o mesmo vem do botão de menu.
+ * `aoSegurar`; com controle, o mesmo vem do botão de menu. `reserva` herda o
+ * foco se este item sumir; sem ela, ele vai pro inicial da camada.
  */
 fun Modifier.apertavel(
     foco: String,
@@ -97,6 +99,7 @@ fun Modifier.apertavel(
     lembrar: Boolean = true,
     chamada: FocusRequester? = null,
     acima: FocusRequester? = null,
+    reserva: String? = null,
     aoFocar: () -> Unit = {},
     aoSegurar: (() -> Unit)? = null,
     aoApertar: () -> Unit,
@@ -118,7 +121,8 @@ fun Modifier.apertavel(
     val segurar by rememberUpdatedState(aoSegurar)
 
     LaunchedEffect(camada, camada.pedido, ativa, foco) {
-        if (!ativa || camada.atendido == camada.pedido) return@LaunchedEffect
+        // quem está escrevendo não perde o campo de texto
+        if (!ativa || camada.atendido == camada.pedido || nav?.digitando == true) return@LaunchedEffect
         if (if (camada.ultimo != null) camada.ultimo == foco else inicial) {
             // o item de uma lista preguiçosa pode demorar uns quadros pra aceitar foco
             repeat(20) {
@@ -127,6 +131,9 @@ fun Modifier.apertavel(
             }
         }
     }
+    // o item em foco sumiu da tela (virou outro botão, foi desinstalado): o foco vai pra `reserva` ou pro inicial
+    val focadoAgora by rememberUpdatedState(focado)
+    DisposableEffect(camada) { onDispose { if (focadoAgora && nav != null && nav.camadaAtual === camada) camada.refocar(reserva ?: foco) } }
     this
         .graphicsLayer { scaleX = escala; scaleY = escala; clip = false }
         .drawWithContent {

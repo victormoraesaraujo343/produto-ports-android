@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -59,7 +61,7 @@ fun GavetaAberta(g: Gaveta, d: Dados?) {
                 Gaveta.Consoles -> Consoles(d)
                 Gaveta.ChaveCapas -> ChaveCapas()
                 Gaveta.Licencas -> Licencas()
-                is Gaveta.Permissao -> Permissao()
+                Gaveta.Permissao -> Permissao()
                 is Gaveta.NaoAbriu -> NaoAbriu(g, d)
                 is Gaveta.Imagem -> Unit
             }
@@ -96,8 +98,8 @@ private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
         ) { repo.anotar(g.id, if (it == nota) null else it) } // apertar de novo tira a nota
         val naTela = nav.tela == Tela.DoJogo(g.chave)
         if (m == null && p.estado == Estado.ATUALIZAR) Linha("Atualizar", "o-atualizar", icone = R.drawable.ph_arrows_clockwise, sub = p.port.versaoMaisNova, inicial = true, aoApertar = { nav.voltar(); acoes.instalar(g.id) })
-        if (!naTela) Linha("Detalhes", "o-detalhes", icone = R.drawable.ph_info, inicial = p.estado != Estado.ATUALIZAR || m != null, aoApertar = { nav.abrir(Tela.DoJogo(g.chave)) })
-        if (j.fontes.size > 1 && !naTela) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, aoApertar = { nav.abrir(Tela.DoJogo(g.chave)) })
+        if (!naTela) Linha("Detalhes", "o-detalhes", icone = R.drawable.ph_info, inicial = p.estado != Estado.ATUALIZAR || m != null, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
+        if (j.fontes.size > 1 && !naTela) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
         Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, inicial = naTela && (p.estado != Estado.ATUALIZAR || m != null), aoApertar = { acoes.pagina(paginaDe(p)) })
         if (p.instalado) Linha(if (m == null) "Desinstalar" else "Tirar da biblioteca", "o-remover", icone = R.drawable.ph_trash, cor = cores.ruim, aoApertar = { nav.voltar(); acoes.remover(g.id) })
     }
@@ -108,9 +110,10 @@ private fun Consoles(d: Dados?) {
     val nav = LocalNav.current
     Cabecalho("Console")
     val itens = listOf<Pair<String?, Int>>(null to (d?.jogos?.size ?: 0)) + d?.consoles.orEmpty()
-    LazyColumn(contentPadding = PaddingValues(4.dp)) {
+    // o console escolhido já abre à vista, senão não haveria onde pôr o foco
+    LazyColumn(state = rememberLazyListState((itens.indexOfFirst { it.first == nav.console } - 2).coerceAtLeast(0)), contentPadding = PaddingValues(4.dp)) {
         items(itens, key = { it.first ?: "todos" }) { (nome, n) ->
-            Linha(nome ?: "Todos", "c-${nome ?: "todos"}", inicial = nome == nav.console, selecionado = nome == nav.console, aoApertar = { nav.console = nome; if (nav.filtro == FiltroLista.VARIOS) nav.filtro = FiltroLista.TODOS; nav.voltar() }) {
+            Linha(nome ?: "Todos", "c-${nome ?: "todos"}", inicial = nome == nav.console, selecionado = nome == nav.console, aoApertar = { nav.filtrar(if (nav.filtro == FiltroLista.VARIOS) FiltroLista.TODOS else nav.filtro, nome); nav.voltar() }) {
                 if (nome == nav.console) Icone(R.drawable.ph_check, 18.dp); Texto("$n", Tipo.corpo, cor = cores.texto2)
             }
         }
@@ -128,7 +131,7 @@ private fun ChaveCapas() {
     Cabecalho("Chave do SteamGridDB")
     Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp, 0.dp, 4.dp, 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Campo(texto, if (tem) "Colar outra chave" else "Colar a chave", Modifier.fillMaxWidth(), aoConcluir = salvar) { texto = it.trim() }
-        BotaoTexto("Salvar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = true) { salvar() }
+        BotaoTexto("Salvar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = comControle) { salvar() }
         BotaoTexto("Criar uma chave", "criar", Modifier.fillMaxWidth(), icone = R.drawable.ph_arrow_square_out) { acoes.pagina("https://www.steamgriddb.com/profile/preferences/api") }
         if (tem) BotaoTexto("Remover a chave", "remover", Modifier.fillMaxWidth(), Estilo.PERIGO) { repo.chaveSteamGridDb = ""; nav.voltar() }
     }
@@ -152,7 +155,7 @@ private fun NaoAbriu(g: Gaveta.NaoAbriu, d: Dados?) {
     Cabecalho("${p.titulo} fechou logo", p.port.nomePort)
     Linha("Tentar de novo", "n-de-novo", icone = R.drawable.ph_play, inicial = true, aoApertar = { nav.voltar(); acoes.jogar(g.id) })
     Linha("Ver problemas conhecidos", "n-issues", icone = R.drawable.ph_github_logo, aoApertar = { acoes.pagina(paginaDe(p) + if (p.port.repo.isNotEmpty()) "/issues" else "") })
-    Linha("Detalhes", "n-detalhes", icone = R.drawable.ph_info, aoApertar = { d.jogoDe(g.id)?.let { nav.abrir(Tela.DoJogo(it.chave)) } })
+    Linha("Detalhes", "n-detalhes", icone = R.drawable.ph_info, aoApertar = { d.jogoDe(g.id)?.let { nav.escolhas[it.chave] = g.id; nav.abrir(Tela.DoJogo(it.chave)) } })
 }
 
 @Composable
@@ -165,7 +168,7 @@ private fun Licencas() {
         listOf("onest-OFL.txt" to "Onest", "phosphor-MIT.txt" to "Phosphor Icons", "kenney-CC0.txt" to "Kenney Input Prompts").forEachIndexed { i, (arq, nome) -> Linha(nome, "l-$arq", inicial = i == 0, aoApertar = { aberta = arq }) }
     } else {
         val texto = remember(a) { ctx.assets.open("licencas/$a").bufferedReader().use { it.readText() } }
-        LazyColumn(contentPadding = PaddingValues(6.dp)) { items(texto.split("\n\n")) { t -> Box(Modifier.fillMaxWidth().apertavel("p-${t.hashCode()}", folga = 0.dp) { aberta = null }.padding(6.dp)) { Texto(t.trim(), Tipo.miudo, cor = cores.texto2) } } }
+        LazyColumn(contentPadding = PaddingValues(6.dp)) { itemsIndexed(texto.split("\n\n")) { i, t -> Box(Modifier.fillMaxWidth().apertavel("p-$i", inicial = i == 0, folga = 0.dp) { aberta = null }.padding(6.dp)) { Texto(t.trim(), Tipo.miudo, cor = cores.texto2) } } }
     }
 }
 

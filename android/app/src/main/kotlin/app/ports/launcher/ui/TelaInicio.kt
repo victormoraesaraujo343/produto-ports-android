@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +74,7 @@ private fun Destaque(j: JogoNaTela, modifier: Modifier) {
 
 /** O A aparece no botão principal só quando é ele que o A aciona: com o foco nele ou na estante. */
 @Composable
-private fun glifoNoDestaque(): Botao? = Botao.A.takeIf { LocalNav.current.focoInicio.let { it == null || it == "jogar" || it.startsWith("peca-") } }
+private fun glifoNoDestaque(): Botao? = Botao.A.takeIf { LocalNav.current.foco.let { it == null || it == "jogar" || it.startsWith("peca-") } }
 
 @Composable
 private fun Cabeca(p: PortNaTela, modifier: Modifier = Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -99,6 +100,8 @@ private fun Estante(lista: List<JogoNaTela>, destaque: JogoNaTela?, instalados: 
     val nav = LocalNav.current
     val acoes = LocalAcoes.current
     val controle = comControle
+    // jogou outro: a ordem muda e a estante volta pro começo, onde ele está agora
+    LaunchedEffect(lista.firstOrNull()?.chave) { lista.firstOrNull()?.chave.let { if (nav.primeiraDaEstante != null && it != nav.primeiraDaEstante) nav.lista("estante").requestScrollToItem(0); nav.primeiraDaEstante = it } }
     Column {
         Texto(if (instalados) "Instalados" else "Valem a pena", Tipo.secao, cor = cores.texto2)
         LazyRow(state = nav.lista("estante"), contentPadding = PaddingValues(start = 6.dp, end = 26.dp, top = 10.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.offset(x = (-6).dp)) {

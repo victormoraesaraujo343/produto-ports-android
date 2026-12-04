@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
-import android.net.Uri
 import android.os.Build
 import app.ports.core.Aparelho
 import app.ports.core.AppMulti
@@ -48,9 +47,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import org.json.JSONException
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * A porta de entrada da tela: catálogo, veredito e estado de cada recomp,
@@ -95,24 +94,31 @@ class Repositorio(contexto: Context) {
     private var base: List<Port> = emptyList()
     private var dados = CatalogoAndroid.Dados(emptyMap(), emptyList(), null)
     private var atualizadoEm: String? = null
-    private var doCache = false
     private val releasesNovas = HashMap<String, Release>() // por unidade, vindas do GitHub
     private val capas = HashMap<String, String>()
     private val capasPedidas = ConcurrentHashMap.newKeySet<String>()
     private val limiteCapas = Semaphore(4)
     private val baixando = ConcurrentHashMap<String, Int>()
     private val trabalhos = ConcurrentHashMap<String, Deferred<ResultadoInstalacao>>()
-    private val aConfirmar = ConcurrentHashMap<String, Pendente>()
+    private val sessoes = ConcurrentHashMap<String, Int>()
+
+    /** Perguntas do Android (instalar, atualizar, desinstalar) que chegaram com o launcher fora da tela. */
+    private val perguntas = ConcurrentLinkedQueue<Pair<String, Intent>>()
+    @Volatile private var naTela = false
     private val ultimoEnvio = ConcurrentHashMap<String, Long>()
     private val filaDownload = Semaphore(2)
-
-    private class Pendente(val repo: String, val pacote: String, val tag: String, val idPedido: String)
 
     init {
         escopo.launch { capasSgdb.chaveInvalida.collect { if (it) _avisos.emit("O SteamGridDB recusou a chave.") } }
         // instalou ou removeu por fora: a lista acompanha
         val filtro = IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_REPLACED); addDataScheme("package") }
-        val ouvinte = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { pacotes.mudou(); escopo.launch { republicar() } } }
+        val ouvinte = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {
+            val pacote = i.data?.schemeSpecificPart
+            // removido por fora: o próximo app com esse nome de pacote pode ser de outro projeto
+            if (pacote != null && i.action == Intent.ACTION_PACKAGE_REMOVED && !i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) pacotes.esquecer(pacote)
+            pacotes.mudou()
+            escopo.launch { republicar() }
+        } }
         if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(ouvinte, filtro, Context.RECEIVER_NOT_EXPORTED) else app.registerReceiver(ouvinte, filtro)
     }
 
@@ -121,6 +127,7 @@ class Repositorio(contexto: Context) {
         fun obter(contexto: Context): Repositorio = instancia ?: synchronized(this) { instancia ?: Repositorio(contexto).also { instancia = it } }
         /** Limite da galeria (#3). */
         private const val GALERIA_MAXIMA = 10
+        private const val DOZE_HORAS = 12L * 60 * 60 * 1000
         private const val DOIS_DIAS = 2 * Validade.VINTE_QUATRO_HORAS
     }
 
@@ -130,29 +137,35 @@ class Repositorio(contexto: Context) {
 
     /* ------------------------------------------------------------ catálogo */
 
-    /** Busca o catálogo. Com `forcar` falso, o cache de até 6 h é usado. */
+    /**
+     * Mostra na hora o que já está no aparelho e depois busca o que houver de novo (o cache vale 6 h).
+     * `forcar`: o jogador pediu, então a falta de rede vira aviso.
+     */
     suspend fun atualizar(forcar: Boolean = false) = withContext(Dispatchers.IO) {
         atualizacao.withLock {
-            if (_estado.value is EstadoCatalogo.Erro) _estado.value = EstadoCatalogo.Carregando
-            try {
-                val r = online.carregar(forcar)
-                val d = android.carregar(forcar)
-                val lista = r.ports.filterNot { Vr.ehVr(it.titulo) || Emulador.eh(it.descricao) }.map { enriquecer(it, d.ports[it.id]) } + d.apps.flatMap(::jogosDoApp)
-                val ordem = java.text.Collator.getInstance(java.util.Locale("pt", "BR"))
-                pacotes.mudou()
-                synchronized(lock) { base = lista.sortedWith(compareBy(ordem) { it.titulo }); dados = d; atualizadoEm = r.atualizadoEm; doCache = r.doCache }
-                republicar()
-                escopo.launch { conferirInstalados(); if (ajustes.sozinho && semCusto()) atualizarTodos() }
-            } catch (_: IOException) {
-                if (_estado.value !is EstadoCatalogo.Pronto) _estado.value = EstadoCatalogo.Erro("Sem conexão")
-            } catch (_: JSONException) {
-                if (_estado.value !is EstadoCatalogo.Pronto) _estado.value = EstadoCatalogo.Erro("A lista não carregou")
-            }
+            val primeira = synchronized(lock) { base.isEmpty() }
+            if (primeira) online.local()?.let { publicar(it, android.local()) }
+            var semRede = false
+            val nova = try { online.buscar(forcar) } catch (_: IOException) { semRede = true; null }
+            if (!semRede) android.buscar(forcar)
+            val r = nova ?: if (primeira && semRede) null else online.local()
+            if (r != null) publicar(r, android.local())
+            if (semRede && forcar) _avisos.emit("Sem conexão")
+            if (synchronized(lock) { base.isEmpty() }) { _estado.value = EstadoCatalogo.Erro("Sem conexão"); return@withLock }
+            escopo.launch { conferirInstalados(); if (primeira && ajustes.sozinho && semCusto()) atualizarTodos(sozinho = true) }
         }
     }
 
+    private fun publicar(r: CatalogoOnline.Resultado, d: CatalogoAndroid.Dados) {
+        val lista = r.ports.filterNot { Vr.ehVr(it.titulo) || Emulador.eh(it.descricao) }.map { enriquecer(it, d.ports[it.id]) } + d.apps.flatMap(::jogosDoApp)
+        val ordem = java.text.Collator.getInstance(java.util.Locale("pt", "BR"))
+        val ordenada = lista.sortedWith(compareBy(ordem) { it.titulo })
+        synchronized(lock) { base = ordenada; dados = d; atualizadoEm = r.atualizadoEm }
+        republicar()
+    }
+
     private fun enriquecer(p: Port, i: InfoAndroid?): Port = if (i == null) p else p.copy(
-        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl, ano = i.ano, mesmoNome = i.mesmoNome,
+        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).distinct().take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl, ano = i.ano, mesmoNome = i.mesmoNome,
         atualizadoEm = i.release?.publicadoEm ?: p.atualizadoEm,
     )
 
@@ -180,7 +193,8 @@ class Repositorio(contexto: Context) {
     private val Port.unidade: String get() = appMulti?.id ?: id
 
     private fun releaseDoRobo(p: Port): Release? = p.appMulti?.let { m -> dados.apps.find { it.id == m.id }?.info?.release } ?: dados.ports[p.id]?.release
-    private fun releaseDe(p: Port): Release? = releasesNovas[p.unidade] ?: releaseDoRobo(p)
+    private fun releaseDe(p: Port): Release? = maisNova(releasesNovas[p.unidade], releaseDoRobo(p))
+    private fun maisNova(a: Release?, b: Release?) = if (a == null || b != null && Atualizacao.maisNova(b.publicadoEm, a.publicadoEm)) b else a
 
     /** A resposta do GitHub não traz o número do APK; se for a mesma tag, aproveita o que o robô leu. */
     private fun juntar(nova: Release, robo: Release?) = if (robo?.tag == nova.tag) nova.copy(versao = robo.versao, codigo = robo.codigo) else nova
@@ -192,77 +206,109 @@ class Repositorio(contexto: Context) {
     fun podeInstalar() = instalador.podeInstalar()
     fun livre(): Long = instalador.livre()
 
-    /** Baixa o APK da última versão e entrega ao instalador do sistema. Sobrevive à troca de tela. */
-    suspend fun instalar(id: String): ResultadoInstalacao {
+    /**
+     * Baixa o APK da última versão e entrega ao instalador do sistema. Sobrevive à troca de tela.
+     * `escolhido`: pedido a partir de um jogo; num app de vários jogos, é ele que entra na biblioteca.
+     */
+    suspend fun instalar(id: String, escolhido: Boolean = true): ResultadoInstalacao {
         val p = port(id) ?: return ResultadoInstalacao.Falhou("Essa recomp saiu da lista.")
         val u = p.unidade
         val t = synchronized(trabalhos) {
-            trabalhos[u]?.let { return@synchronized it }
-            escopo.async { instalarAgora(p) }.also { t -> trabalhos[u] = t; t.invokeOnCompletion { trabalhos.remove(u, t) } }
+            trabalhos[u] ?: escopo.async { instalarAgora(p, escolhido) }.also { t ->
+                trabalhos[u] = t
+                ServicoDownload.ligar(app)
+                t.invokeOnCompletion { trabalhos.remove(u, t); escopo.launch { kotlinx.coroutines.delay(2000); if (trabalhos.isEmpty()) ServicoDownload.desligar(app) } }
+            }
         }
         return try { t.await() } catch (e: CancellationException) { if (t.isCancelled) ResultadoInstalacao.Cancelado else throw e }
     }
 
+    /** Vale na hora, mesmo com a rede parada: o trabalho antigo sai da lista e morre sozinho. */
     fun cancelar(id: String) {
         val u = port(id)?.unidade ?: return
-        trabalhos[u]?.cancel()
-        tirarProgresso(u)
+        synchronized(trabalhos) { trabalhos.remove(u) }?.cancel()
+        perguntas.removeAll { it.first == u }
+        sessoes.remove(u)?.let(instalador::abandonar)
+        escopo.launch { tirarProgresso(u) }
     }
 
-    suspend fun atualizarTodos() {
+    /** Sobras de uma vez em que o app foi fechado no meio. Chamado ao abrir. */
+    fun limparSobras() { if (trabalhos.isEmpty()) escopo.launch { instalador.limpar() } }
+
+    /** `sozinho`: sem o jogador pedir. Atualizar fecha o app, então quem foi jogado há pouco fica pra depois. */
+    suspend fun atualizarTodos(sozinho: Boolean = false) {
         val pronto = _estado.value as? EstadoCatalogo.Pronto ?: return
         if (!instalador.podeInstalar()) return
-        pronto.ports.filter { it.estado == Estado.ATUALIZAR }.distinctBy { it.port.unidade }.map { p ->
-            escopo.async { instalar(p.port.id).let { r -> if (r is ResultadoInstalacao.Falhou) _avisos.emit("${Titulo.semParenteses(p.port.titulo)}: ${r.mensagem}") } }
+        val limite = System.currentTimeMillis() - DOZE_HORAS
+        val ports = pronto.ports.filter { it.port.appMulti == null && it.estado == Estado.ATUALIZAR }.filter { !sozinho || uso.getLong(it.port.id, 0L) < limite }
+        val apps = pronto.apps.filter { a -> a.atualizar && a.progresso == null && (!sozinho || a.jogos.all { uso.getLong(it.port.id, 0L) < limite }) }
+        (ports.map { it.port.id to Titulo.semParenteses(it.port.titulo) } + apps.mapNotNull { a -> a.jogos.firstOrNull()?.let { it.port.id to a.nome } }).map { (id, nome) ->
+            escopo.async { instalar(id, escolhido = false).let { r -> if (r is ResultadoInstalacao.Falhou) _avisos.emit("$nome: ${r.mensagem}") } }
         }.forEach { it.await() }
     }
 
-    private suspend fun instalarAgora(p: Port): ResultadoInstalacao {
-        if (!instalador.podeInstalar()) return ResultadoInstalacao.PrecisaPermissao(instalador.intentPermissao())
+    private suspend fun instalarAgora(p: Port, escolhido: Boolean): ResultadoInstalacao {
         if (p.repo.isEmpty()) return ResultadoInstalacao.Falhou("Esse app só é baixado na página do projeto.")
         val u = p.unidade
         marcarProgresso(u, 0)
+        var apk: java.io.File? = null
         return try {
             filaDownload.withPermit {
+                val contexto = kotlin.coroutines.coroutineContext
+                val conferir = { contexto.ensureActive() }
                 val doRobo = releaseDoRobo(p)
                 // os apps de vários jogos não têm padrão de nome no catálogo: vale a release do robô
-                val r = (if (p.appMulti == null) releases.ultima(p.repo, p.canal, p.padraoApk)?.let { juntar(it, doRobo) } else null) ?: doRobo
+                val doGitHub = if (p.appMulti == null) releases.ultima(p.repo, p.canal, p.padraoApk, forcar = true)?.let { juntar(it, doRobo) } else null
+                val r = (if (doGitHub != null && doRobo != null && Atualizacao.maisNova(doRobo.publicadoEm, doGitHub.publicadoEm)) doRobo else doGitHub ?: doRobo)
                     ?: return@withPermit falha(u, "O projeto não tem um APK para baixar agora.")
                 // o APK baixado e o app instalado ocupam espaço ao mesmo tempo
-                if (r.tamanhoBytes * 5 / 2 > instalador.livre()) return@withPermit falha(u, "Falta espaço: precisa de ${Tamanhos.formatar(r.tamanhoBytes * 5 / 2)} livres.")
-                val contexto = kotlin.coroutines.coroutineContext
-                val apk = instalador.baixar(u.replace(Regex("[^A-Za-z0-9._-]"), "_"), r.apkUrl) { contexto.ensureActive(); marcarProgresso(u, it.coerceAtMost(99)) }
-                contexto.ensureActive()
-                val pacote = instalador.lerPacote(apk) ?: return@withPermit falha(u, "O arquivo baixado não é um app válido.")
-                aConfirmar[u] = Pendente(p.repo, pacote.nome, r.tag, p.id)
+                if (r.tamanhoBytes * 5 / 2 > instalador.livre()) return@withPermit falha(u, "Falta espaço: precisa de ${Tamanhos.formatar(r.tamanhoBytes * 5 / 2).replace('.', ',')} livres.")
+                conferir()
+                val arquivo = instalador.baixar(r.apkUrl, { conferir(); marcarProgresso(u, it.coerceAtMost(99)) }, conferir).also { apk = it }
+                val pacote = instalador.lerPacote(arquivo) ?: return@withPermit falha(u, "O arquivo baixado não é um app válido.")
                 marcarProgresso(u, 100)
-                instalador.enviar(apk, pacote.nome, u)
-                apk.delete()
+                instalador.enviar(arquivo, Pedido(u, p.repo, pacote, r.tag, r.publicadoEm, p.id, escolhido), conferir) { sessoes[u] = it }
+                synchronized(lock) { releasesNovas[u] = r }
                 ResultadoInstalacao.Iniciado
             }
         } catch (e: CancellationException) {
-            tirarProgresso(u); throw e
+            throw e // quem cancelou já tirou o progresso
         } catch (_: IOException) {
             falha(u, "O download parou. Confira a conexão.")
         } catch (_: Exception) {
             falha(u, "A instalação não foi concluída.")
+        } finally {
+            apk?.delete()
         }
     }
 
     private fun falha(u: String, texto: String): ResultadoInstalacao { tirarProgresso(u); return ResultadoInstalacao.Falhou(texto) }
 
+    /** A pergunta do Android só aparece com o launcher na tela; fora dela, espera a volta. */
+    internal fun confirmar(unidade: String, pergunta: Intent) { perguntas.add(unidade to pergunta); if (naTela) perguntar() }
+
+    fun entrouNaTela() { naTela = true; perguntar() }
+    fun saiuDaTela() { naTela = false }
+
+    private fun perguntar() {
+        val (_, pergunta) = perguntas.poll() ?: return
+        try { app.startActivity(pergunta.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { }
+    }
+
     /** Chamado pelo ReceptorInstalacao quando o sistema responde. Erro vazio: o próprio jogador cancelou, não há o que avisar. */
-    internal fun aoTerminarInstalacao(unidade: String, erro: String?) {
+    internal fun aoTerminarInstalacao(p: Pedido, sessao: Int, erro: String?) {
         escopo.launch {
-            val p = aConfirmar.remove(unidade)
-            if (erro == null && p != null) {
-                pacotes.gravar(p.repo, p.pacote, unidade, p.tag)
+            if (erro == null) {
+                pacotes.gravar(p)
                 // num app de vários jogos, o jogo que levou à instalação entra na biblioteca
-                if (port(p.idPedido)?.appMulti != null) meus.edit().putBoolean(p.idPedido, true).apply()
-                if (uso.getLong(p.idPedido, 0L) == 0L) uso.edit().putLong("instalado:${p.idPedido}", System.currentTimeMillis()).apply()
+                if (p.escolhido) {
+                    if (port(p.idPedido)?.appMulti != null || ':' in p.idPedido) meus.edit().putBoolean(p.idPedido, true).apply()
+                    if (uso.getLong(p.idPedido, 0L) == 0L) uso.edit().putLong("instalado:${p.idPedido}", System.currentTimeMillis()).apply()
+                }
             }
             pacotes.mudou()
-            tirarProgresso(unidade)
+            // resposta de uma tentativa antiga não mexe na que está em andamento
+            if (sessoes[p.unidade] == null || sessoes[p.unidade] == sessao) { sessoes.remove(p.unidade); if (trabalhos[p.unidade] == null || erro == null) tirarProgresso(p.unidade) }
             if (!erro.isNullOrEmpty()) _avisos.emit(erro)
         }
     }
@@ -302,23 +348,21 @@ class Repositorio(contexto: Context) {
     fun notaDe(id: String): Nota? = notas.getString(id, null)?.let { n -> Nota.entries.find { it.name == n } }
     fun anotar(id: String, nota: Nota?) { notas.edit().apply { if (nota == null) remove(id) else putString(id, nota.name) }.apply(); escopo.launch { republicar() } }
 
-    fun pagina(id: String): String? = port(id)?.let { p -> if (p.repo.isNotEmpty()) "https://github.com/${p.repo}" else p.appMulti?.pagina }
-
     /* ------------------------------------------------------------ imagens */
 
     /** Pede a capa uma vez por recomp. Só o que o robô não achou: SteamGridDB, se houver chave. */
     fun pedirCapa(id: String) {
-        val p = port(id) ?: return
-        if (p.capaUrl != null || synchronized(lock) { capas.containsKey(id) } || !capasPedidas.add(id)) return
+        if (chaveSteamGridDb.isEmpty() || !capasPedidas.add(id)) return
         escopo.launch {
+            val p = port(id) ?: return@launch
+            if (p.capaUrl != null || synchronized(lock) { capas.containsKey(id) }) return@launch
             limiteCapas.withPermit {
-                val url = capasSgdb.buscar(p.titulo, p.ano, p.mesmoNome.isNotEmpty()).first ?: return@withPermit
+                val url = capasSgdb.buscar(p.titulo, p.ano, p.mesmoNome.isNotEmpty()) ?: return@withPermit
                 synchronized(lock) { capas[id] = url }
                 republicarLogo()
             }
         }
     }
-
 
     /* ------------------------------------------------------------ interno */
 
@@ -338,7 +382,7 @@ class Repositorio(contexto: Context) {
     private fun instaladoDe(p: Port): Pacotes.Instalado? {
         val pacote = pacoteDe(p) ?: return null
         val i = pacotes.instalado(pacote) ?: return null
-        val dono = pacotes.donoDe(pacote) ?: base.filter { it.pacote == pacote }.maxByOrNull { it.estrelas ?: -1 }?.unidade
+        val dono = pacotes.donoDe(pacote)?.takeIf { d -> base.any { it.unidade == d } } ?: base.filter { it.pacote == pacote }.maxByOrNull { it.estrelas ?: -1 }?.unidade
         return i.takeIf { dono == null || dono == p.unidade }
     }
 
@@ -360,19 +404,19 @@ class Repositorio(contexto: Context) {
             val lista = base.map { p -> montar(p, instalados.getOrPut(p.unidade) { instaladoDe(p) }, agora) }
             val apps = dados.apps.map { a ->
                 val i = instalados[a.id]
-                val r = releasesNovas[a.id] ?: a.info.release
+                val r = maisNova(releasesNovas[a.id], a.info.release)
                 AppNaTela(
                     a.id, a.nome, Plataformas.nome(a.plataforma), a.repo?.let { "https://github.com/$it" } ?: a.pagina, instalavel = a.repo != null && r != null,
                     instalado = i != null, atualizar = i != null && temAtualizacao(a.info.pacote, i, r), progresso = baixando[a.id],
                     tamanho = Tamanhos.formatar(i?.bytes ?: r?.tamanhoBytes ?: 0L), jogos = lista.filter { it.port.appMulti?.id == a.id },
                 )
             }
-            _estado.value = EstadoCatalogo.Pronto(lista, apps, atualizadoEm, doCache)
+            _estado.value = EstadoCatalogo.Pronto(lista, apps, atualizadoEm)
         }
     }
 
     private fun temAtualizacao(pacote: String?, i: Pacotes.Instalado, r: Release?): Boolean =
-        r != null && Atualizacao.existe(i.codigo, r.codigo, pacote?.let(pacotes::tagDe), r.tag)
+        r != null && pacote?.let(pacotes::releaseDe).let { feita -> Atualizacao.existe(i.codigo, r.codigo, feita?.first, r.tag, feita?.second, r.publicadoEm) }
 
     /** Estado e veredito de uma recomp a partir dos fatos. Chamado com o lock. */
     private fun montar(p0: Port, i: Pacotes.Instalado?, agora: Long): PortNaTela {
@@ -398,7 +442,4 @@ class Repositorio(contexto: Context) {
 
     /** Wi-Fi ou outra rede sem limite de dados. */
     private fun semCusto(): Boolean = (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).let { it.activeNetwork != null && !it.isActiveNetworkMetered }
-
-    /** Intent da página no navegador. */
-    fun intentPagina(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))
 }

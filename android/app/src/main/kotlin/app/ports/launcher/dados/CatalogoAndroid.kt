@@ -19,22 +19,25 @@ class CatalogoAndroid(private val contexto: Context) {
     private val arquivo = File(contexto.filesDir, "android.json")
     private val prefs = contexto.getSharedPreferences("catalogo", Context.MODE_PRIVATE)
 
-    /** Bloqueante: chamar em IO. Nunca lança: sem nada que preste, devolve vazio. */
-    fun carregar(forcar: Boolean): Dados {
+    /** Busca na rede se a cópia tem mais de 6 h (ou se `forcar`). Bloqueante. Falha de rede não é erro: fica a cópia. */
+    fun buscar(forcar: Boolean) {
         val agora = System.currentTimeMillis()
-        if (forcar || !Validade.fresco(prefs.getLong(CHAVE, 0L), agora, Validade.SEIS_HORAS)) {
-            try {
-                val r = Rede.texto(URL)
-                if (r.codigo in 200..299) {
-                    JSONObject(r.corpo).getJSONObject("ports") // não grava um arquivo que não serve
-                    arquivo.writeText(r.corpo)
-                }
-                // 404 também conta: o robô pode ainda não publicar esse arquivo
-                prefs.edit().putLong(CHAVE, agora).apply()
-            } catch (_: IOException) {
-            } catch (_: JSONException) {
+        if (!forcar && Validade.fresco(prefs.getLong(CHAVE, 0L), agora, Validade.SEIS_HORAS)) return
+        try {
+            val r = Rede.texto(URL)
+            if (r.codigo in 200..299) {
+                JSONObject(r.corpo).getJSONObject("ports") // não grava um arquivo que não serve
+                arquivo.writeText(r.corpo)
             }
+            // 404 também conta: o robô pode ainda não publicar esse arquivo
+            prefs.edit().putLong(CHAVE, agora).apply()
+        } catch (_: IOException) {
+        } catch (_: JSONException) {
         }
+    }
+
+    /** A cópia mais nova que já está no aparelho. Bloqueante, sem rede. */
+    fun local(): Dados {
         val salvo = arquivo.takeIf { it.exists() }?.let { ler(it.readText()) }
         val embutido = try { ler(contexto.assets.open("android.json").bufferedReader().use { it.readText() }) } catch (_: IOException) { null }
         return listOfNotNull(salvo, embutido).maxByOrNull { it.atualizadoEm.orEmpty() } ?: Dados(emptyMap(), emptyList(), null)

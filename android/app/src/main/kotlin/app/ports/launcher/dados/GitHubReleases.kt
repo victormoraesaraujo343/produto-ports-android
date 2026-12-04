@@ -24,11 +24,11 @@ class GitHubReleases(contexto: Context) {
     private val arquivo = File(contexto.filesDir, "releases.json")
     private val cache: MutableMap<String, Entrada> by lazy { carregarArquivo() }
 
-    suspend fun ultima(repo: String, canal: String, padrao: String?): Release? = withContext(Dispatchers.IO) {
+    suspend fun ultima(repo: String, canal: String, padrao: String?, forcar: Boolean = false): Release? = withContext(Dispatchers.IO) {
         val chave = "$repo|$canal|${padrao.orEmpty()}"
         val achado = synchronized(cache) { cache[chave] }
         val agora = System.currentTimeMillis()
-        if (achado != null && Validade.fresco(achado.buscadoEm, agora, Validade.SEIS_HORAS)) return@withContext achado.release
+        if (!forcar && achado != null && Validade.fresco(achado.buscadoEm, agora, Validade.SEIS_HORAS)) return@withContext achado.release
         try {
             val novo = buscar(repo, canal, padrao)
             synchronized(cache) {

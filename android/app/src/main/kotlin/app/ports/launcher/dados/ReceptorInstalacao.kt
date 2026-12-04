@@ -14,15 +14,17 @@ class ReceptorInstalacao : BroadcastReceiver() {
     override fun onReceive(contexto: Context, intent: Intent) {
         val repositorio = Repositorio.obter(contexto)
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val sessao = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        val pedido = Pedido.ler(intent)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            // o sistema pede a confirmação do jogador
-            extraIntent(intent)?.let { contexto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            // com o app fora da tela o Android barra a pergunta: ela espera a volta do jogador
+            extraIntent(intent)?.let { repositorio.confirmar(pedido?.unidade ?: "", it) }
             return
         }
         val ok = status == PackageInstaller.STATUS_SUCCESS
         intent.getStringExtra(Instalador.EXTRA_REMOVER)?.let { return repositorio.aoTerminarRemocao(it, ok) }
-        val portId = intent.getStringExtra(Instalador.EXTRA_PORT_ID) ?: return
-        repositorio.aoTerminarInstalacao(portId, if (ok) null else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else mensagem(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()))
+        if (pedido == null) return
+        repositorio.aoTerminarInstalacao(pedido, sessao, if (ok) null else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else mensagem(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()))
     }
 
     /** O texto do sistema é técnico e em inglês: aqui vira o que o jogador pode fazer. */

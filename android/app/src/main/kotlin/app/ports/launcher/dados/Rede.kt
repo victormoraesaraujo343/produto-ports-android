@@ -26,7 +26,7 @@ internal object Rede {
     }
 
     /** Baixa pro `destino`. `progresso` recebe 0–100 quando o tamanho é conhecido. */
-    fun baixar(url: String, destino: File, progresso: ((Int) -> Unit)? = null) {
+    fun baixar(url: String, destino: File, progresso: ((Int) -> Unit)? = null, aCadaBloco: () -> Unit = {}) {
         val con = abrir(url, emptyMap())
         try {
             val codigo = con.responseCode
@@ -40,6 +40,7 @@ internal object Rede {
                     while (true) {
                         val n = entrada.read(buffer)
                         if (n < 0) break
+                        aCadaBloco()
                         saida.write(buffer, 0, n)
                         lido += n
                         if (progresso != null && total > 0) {

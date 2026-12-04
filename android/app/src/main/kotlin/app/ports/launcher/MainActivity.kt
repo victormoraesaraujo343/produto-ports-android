@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import app.ports.core.Jogos
+import app.ports.launcher.dados.AppNaTela
 import app.ports.launcher.dados.BotoesNaTela
 import app.ports.launcher.dados.EstadoCatalogo
 import app.ports.launcher.dados.Repositorio
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity(), Acoes {
 
     /** Sobe a cada volta ao app: a ordem dos instalados muda com o uso. */
     private var voltas by mutableIntStateOf(0)
+    private var naTela by mutableStateOf(false)
     /** Recomp aberta e quando, pra perceber se ela fechou na hora. */
     private var aberta: Pair<String, Long>? = null
     /** Instalação parada à espera da permissão do Android. */
@@ -72,13 +74,17 @@ class MainActivity : ComponentActivity(), Acoes {
         window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         esconderBarras()
         repo = Repositorio.obter(applicationContext)
+        savedInstanceState?.let { b -> b.getBundle("nav")?.let(nav::restaurar); esperando = b.getString("esperando") }
+        repo.limparSobras()
         val semAnimacao = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
         setContent {
             val estado by repo.estado.collectAsState()
-            LaunchedEffect(Unit) { repo.atualizar() }
+            // a cada volta: só vai à rede se a lista tem mais de 6 h
+            LaunchedEffect(voltas) { repo.atualizar() }
             LaunchedEffect(Unit) { repo.avisos.collect { aviso = it } }
-            LaunchedEffect(aviso) { if (aviso != null) { delay(5000); aviso = null } }
+            // o aviso espera o jogador voltar pra começar a contar
+            LaunchedEffect(aviso, naTela) { if (aviso != null && naTela) { delay(5000); aviso = null } }
             val pronto = estado as? EstadoCatalogo.Pronto
             val d = remember(pronto, repo.ajustes.mostrarIA, voltas) { pronto?.let(::preparar) }
             dados = d
@@ -100,12 +106,18 @@ class MainActivity : ComponentActivity(), Acoes {
     override fun onResume() {
         super.onResume()
         voltas++
-        esperando?.let { id -> if (repo.podeInstalar()) { esperando = null; nav.gaveta = null; nav.camada(nav.tela).refocar(); instalar(id) } }
+        naTela = true
+        repo.entrouNaTela()
+        esperando?.let { id -> if (repo.podeInstalar()) { esperando = null; nav.gaveta = null; nav.camada(nav.tela).refocar(); if (id == TODAS) atualizarTodos() else pedirInstalacao(id.removePrefix(DO_APP), !id.startsWith(DO_APP)) } }
         aberta?.let { (id, quando) ->
             aberta = null
             if (SystemClock.elapsedRealtime() - quando < FECHOU_LOGO_MS) nav.mostrar(Gaveta.NaoAbriu(id)) else nav.camada(nav.tela).refocar()
         }
     }
+
+    override fun onPause() { super.onPause(); naTela = false; repo.saiuDaTela() }
+
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putBundle("nav", nav.guardar()); b.putString("esperando", esperando) }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) esconderBarras() }
 
@@ -117,14 +129,18 @@ class MainActivity : ComponentActivity(), Acoes {
 
     override fun jogar(id: String) { if (repo.abrir(id)) aberta = id to SystemClock.elapsedRealtime() else aviso = "O app não abriu" }
 
-    override fun instalar(id: String) {
-        if (!repo.podeInstalar()) { esperando = id; return nav.mostrar(Gaveta.Permissao(id)) }
-        lifecycleScope.launch { (repo.instalar(id) as? ResultadoInstalacao.Falhou)?.let { aviso = it.mensagem } }
+    override fun instalar(id: String) = pedirInstalacao(id, true)
+    override fun instalarApp(a: AppNaTela) { a.jogos.firstOrNull()?.let { pedirInstalacao(it.port.id, false) } }
+
+    private fun pedirInstalacao(id: String, escolhido: Boolean) {
+        if (!repo.podeInstalar()) return pedirPermissao(if (escolhido) id else DO_APP + id)
+        lifecycleScope.launch { (repo.instalar(id, escolhido) as? ResultadoInstalacao.Falhou)?.let { aviso = it.mensagem } }
     }
+    private fun pedirPermissao(paraQue: String) { esperando = paraQue; nav.mostrar(Gaveta.Permissao) }
     override fun cancelar(id: String) = repo.cancelar(id)
     override fun remover(id: String) = repo.remover(id)
     override fun removerApp(id: String) = repo.removerApp(id)
-    override fun atualizarTodos() { lifecycleScope.launch { repo.atualizarTodos() } }
+    override fun atualizarTodos() { if (repo.podeInstalar()) lifecycleScope.launch { repo.atualizarTodos() } else pedirPermissao(TODAS) }
     override fun recarregar() { lifecycleScope.launch { repo.atualizar(forcar = true) } }
     override fun pagina(url: String) {
         val i = if (url == PERMISSAO) Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")) else Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -177,10 +193,10 @@ class MainActivity : ComponentActivity(), Acoes {
         if (antes == Entrada.TOQUE) nav.camada(if (nav.gaveta != null) "gaveta" else nav.tela).refocar()
     }
 
-    private fun teclaX() { if (nav.gaveta != null) return; if (nav.tela == Tela.Busca) nav.busca = nav.busca.dropLast(1) else nav.abrir(Tela.Busca) }
+    private fun teclaX() { if (nav.gaveta != null) return; if (nav.tela == Tela.Busca) nav.buscar(nav.busca.dropLast(1)) else nav.abrir(Tela.Busca) }
     private fun teclaY() {
         if (nav.gaveta != null) return
-        if (nav.tela == Tela.Busca) { nav.busca += " "; return }
+        if (nav.tela == Tela.Busca) { nav.buscar(nav.busca + " "); return }
         jogoEmFoco()?.let { nav.abrir(Tela.DoJogo(it)) }
     }
     private fun teclaMenu() {
@@ -210,5 +226,5 @@ class MainActivity : ComponentActivity(), Acoes {
         return super.dispatchTouchEvent(e)
     }
 
-    private companion object { const val SONY = 0x054C; const val NINTENDO = 0x057E; const val FECHOU_LOGO_MS = 4000L }
+    private companion object { const val SONY = 0x054C; const val NINTENDO = 0x057E; const val FECHOU_LOGO_MS = 4000L; const val TODAS = "*"; const val DO_APP = "app|" }
 }

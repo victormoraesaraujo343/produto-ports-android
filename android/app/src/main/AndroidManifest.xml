@@ -17,6 +17,10 @@
     <!-- saber se a rede é sem limite de dados -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- o download continua com um jogo aberto na frente -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="${nomeDoApp}"
@@ -28,12 +32,13 @@
             android:launchMode="singleTask"
             android:screenOrientation="fullUser"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".dados.ServicoDownload" android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- resultado da instalação: só o sistema chega aqui, pelo PendingIntent -->
         <receiver
             android:name=".dados.ReceptorInstalacao"

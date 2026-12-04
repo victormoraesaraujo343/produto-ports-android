@@ -2,6 +2,7 @@ package app.ports.launcher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -66,8 +68,8 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
             Spacer(Modifier.height(8.dp))
         }
     }
-    val principal: @Composable (Modifier) -> Unit = { m -> AcaoPrincipal(p, "principal", m, Botao.A.takeIf { nav.focoTela == null || nav.focoTela == "principal" }, inicial = true, app = app, acima = ultima.takeIf { galeria.isNotEmpty() || variasLinhas }) }
-    val atualizar: @Composable () -> Unit = { if (p.port.appMulti == null && p.estado == Estado.ATUALIZAR) BotaoTexto("Atualizar", "atualizar", icone = R.drawable.ph_arrows_clockwise) { acoes.instalar(p.port.id) } }
+    val principal: @Composable (Modifier) -> Unit = { m -> AcaoPrincipal(p, "principal", m, Botao.A.takeIf { nav.foco == null || nav.foco == "principal" }, inicial = true, app = app, acima = ultima.takeIf { galeria.isNotEmpty() || variasLinhas }) }
+    val atualizar: @Composable () -> Unit = { if (p.port.appMulti == null && p.estado == Estado.ATUALIZAR) BotaoTexto("Atualizar", "atualizar", icone = R.drawable.ph_arrows_clockwise, reserva = "principal") { acoes.instalar(p.port.id) } }
     if (LocalEmPe.current) Column(Modifier.fillMaxSize().padding(18.dp, 18.dp, 18.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
@@ -139,9 +141,9 @@ private fun Recomp(f: PortNaTela, escolhida: Boolean, indicada: Boolean, chamada
 @Composable
 private fun Galeria(urls: List<String>, chamada: FocusRequester) {
     val nav = LocalNav.current
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(6.dp), modifier = Modifier.offset(x = (-6).dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(6.dp), modifier = Modifier.offset(x = (-6).dp).focusRequester(chamada).focusGroup()) {
         itemsIndexed(urls, key = { _, u -> u }) { i, u ->
-            Box(Modifier.size(150.dp, 84.dp).apertavel("i-$i", raio = 12.dp, folga = 0.dp, rotulo = "Imagem ${i + 1}", chamada = chamada.takeIf { i == 0 }) { nav.mostrar(Gaveta.Imagem(urls, i)) }.clip(RoundedCornerShape(12.dp)).background(cores.plano)) { ImagemDaRede(u, 340, ContentScale.Crop, Modifier.fillMaxSize()) }
+            Box(Modifier.size(150.dp, 84.dp).apertavel("i-$i", raio = 12.dp, folga = 0.dp, rotulo = "Imagem ${i + 1}") { nav.mostrar(Gaveta.Imagem(urls, i)) }.clip(RoundedCornerShape(12.dp)).background(cores.plano)) { ImagemDaRede(u, 340, ContentScale.Crop, Modifier.fillMaxSize()) }
         }
     }
 }

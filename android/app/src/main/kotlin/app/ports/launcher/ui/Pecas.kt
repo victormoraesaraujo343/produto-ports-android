@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -82,13 +81,13 @@ enum class Estilo { PRIMARIO, COMUM, PERIGO }
 @Composable
 fun BotaoTexto(
     texto: String, foco: String, modifier: Modifier = Modifier, estilo: Estilo = Estilo.COMUM, icone: Int? = null,
-    tecla: Botao? = null, inicial: Boolean = false, acima: FocusRequester? = null, aoApertar: () -> Unit,
+    tecla: Botao? = null, inicial: Boolean = false, acima: FocusRequester? = null, reserva: String? = null, aoApertar: () -> Unit,
 ) {
     val c = cores
     val prim = estilo == Estilo.PRIMARIO
     val tinta = when (estilo) { Estilo.PRIMARIO -> c.naPrim; Estilo.PERIGO -> c.ruim; Estilo.COMUM -> c.texto }
     Row(
-        modifier.heightIn(min = 52.dp).apertavel(foco, inicial, acima = acima, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp))
+        modifier.heightIn(min = 52.dp).apertavel(foco, inicial, acima = acima, reserva = reserva, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp))
             .background(if (prim) c.prim else c.sobe)
             // o pé mais escuro dá corpo ao botão principal
             .drawBehind { if (prim) drawRect(c.primPe, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx())) else drawRect(c.brilho, size = size.copy(height = 1.dp.toPx())) }
@@ -102,8 +101,8 @@ fun BotaoTexto(
 }
 
 @Composable
-fun BotaoIcone(icone: Int, rotulo: String, foco: String, modifier: Modifier = Modifier, fundo: Boolean = true, inicial: Boolean = false, aoApertar: () -> Unit) = Box(
-    modifier.size(52.dp).apertavel(foco, inicial, rotulo = rotulo, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp)).background(if (fundo) cores.sobe else Color.Transparent),
+fun BotaoIcone(icone: Int, rotulo: String, foco: String, modifier: Modifier = Modifier, fundo: Boolean = true, inicial: Boolean = false, reserva: String? = null, aoApertar: () -> Unit) = Box(
+    modifier.size(52.dp).apertavel(foco, inicial, rotulo = rotulo, reserva = reserva, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp)).background(if (fundo) cores.sobe else Color.Transparent),
     contentAlignment = Alignment.Center,
 ) { Icone(icone) }
 
@@ -157,8 +156,8 @@ fun <T> Segmentos(foco: String, opcoes: List<Opcao<T>>, atual: T?, modifier: Mod
 }
 
 @Composable
-fun Filtro(nome: String, foco: String, ativo: Boolean, fim: Int? = null, inicial: Boolean = false, aoApertar: () -> Unit) = Row(
-    Modifier.height(52.dp).apertavel(foco, inicial, selecionado = ativo, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp)).background(if (ativo) cores.sobe else Color.Transparent).padding(horizontal = 14.dp),
+fun Filtro(nome: String, foco: String, ativo: Boolean, fim: Int? = null, aoApertar: () -> Unit) = Row(
+    Modifier.height(52.dp).apertavel(foco, selecionado = ativo, aoApertar = aoApertar).clip(RoundedCornerShape(14.dp)).background(if (ativo) cores.sobe else Color.Transparent).padding(horizontal = 14.dp),
     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
 ) { Texto(nome, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = if (ativo) cores.texto else cores.texto2, linhas = 1); if (fim != null) Icone(fim, 16.dp, cores.texto2) }
 
@@ -209,7 +208,5 @@ fun Vazio(icone: Int, texto: String, modifier: Modifier = Modifier, acao: (@Comp
         Icone(icone, 48.dp, cores.texto2); Texto(texto, Tipo.forte); acao?.invoke(this)
     }
 
-@Composable
-fun FioVertical() = Box(Modifier.fillMaxHeight().width(1.dp).background(cores.fio))
 @Composable
 fun FioHorizontal() = Box(Modifier.fillMaxWidth().height(1.dp).background(cores.fio))

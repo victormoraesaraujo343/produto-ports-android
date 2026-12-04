@@ -8,8 +8,6 @@ import app.ports.core.Titulo
 import app.ports.core.Validade
 import app.ports.core.Vereditos
 import app.ports.launcher.BuildConfig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -20,56 +18,39 @@ import java.io.IOException
  * `assets.android`. Cache em `filesDir/catalogo.json`, válido por 6 h.
  */
 class CatalogoOnline(private val contexto: Context) {
-    class Resultado(val ports: List<Port>, val atualizadoEm: String?, val doCache: Boolean)
+    class Resultado(val ports: List<Port>, val atualizadoEm: String?)
 
     private val arquivo = File(contexto.filesDir, "catalogo.json")
     private val prefs = contexto.getSharedPreferences("catalogo", Context.MODE_PRIVATE)
 
-    /**
-     * Usa o cache se ele ainda é válido (ou se `forcar` é falso e ele existe).
-     * Sem rede, cai no cache. Sem cache e sem rede, lança IOException.
-     */
-    suspend fun carregar(forcar: Boolean = false): Resultado = withContext(Dispatchers.IO) {
-        // só debug: um catálogo de teste na pasta do app substitui o da rede (sem gravar cache)
-        arquivoDeTeste()?.let { return@withContext ler(it.readText(), doCache = false) }
+    /** O que já está no aparelho: a cópia salva ou, sem ela, a embutida. Nunca espera a rede. */
+    fun local(): Resultado? {
+        val textos = sequenceOf<() -> String?>(
+            { arquivoDeTeste()?.readText() },
+            { arquivo.takeIf { it.exists() }?.readText() },
+            { contexto.assets.open("ports-catalogue.json").bufferedReader().use { it.readText() } },
+        )
+        return textos.firstNotNullOfOrNull { t -> try { t()?.let(::ler) } catch (_: JSONException) { null } catch (_: IOException) { null } }
+    }
+
+    /** Busca na rede se a cópia tem mais de 6 h (ou se `forcar`). Nulo se não havia o que trocar. Lança IOException sem rede. */
+    fun buscar(forcar: Boolean): Resultado? {
         val agora = System.currentTimeMillis()
-        val cache = if (arquivo.exists()) arquivo.readText() else null
-        val buscadoEm = prefs.getLong(CHAVE_BUSCA, 0L)
-        if (!forcar && cache != null && Validade.fresco(buscadoEm, agora, Validade.SEIS_HORAS)) {
-            try {
-                return@withContext ler(cache, doCache = true)
-            } catch (_: JSONException) {
-                // cache quebrado: busca de novo abaixo
-            }
-        }
-        try {
-            val resposta = Rede.texto(URL)
-            if (resposta.codigo !in 200..299) throw IOException("HTTP ${resposta.codigo}")
-            val resultado = ler(resposta.corpo, doCache = false)
-            arquivo.writeText(resposta.corpo)
-            prefs.edit().putLong(CHAVE_BUSCA, agora).apply()
-            resultado
-        } catch (e: IOException) {
-            recorrerAoCache(cache, e)
-        } catch (e: JSONException) {
-            recorrerAoCache(cache, e)
-        }
+        if (arquivoDeTeste() != null) return null
+        if (!forcar && arquivo.exists() && Validade.fresco(prefs.getLong(CHAVE_BUSCA, 0L), agora, Validade.SEIS_HORAS)) return null
+        val resposta = Rede.texto(URL)
+        if (resposta.codigo !in 200..299) throw IOException("HTTP ${resposta.codigo}")
+        val resultado = try { ler(resposta.corpo) } catch (e: JSONException) { throw IOException("catálogo quebrado", e) }
+        arquivo.writeText(resposta.corpo)
+        prefs.edit().putLong(CHAVE_BUSCA, agora).apply()
+        return resultado
     }
 
     /** `ports-catalogue.json` na pasta externa do app, só em build de debug. */
     private fun arquivoDeTeste(): File? =
         if (!BuildConfig.DEBUG) null else contexto.getExternalFilesDir(null)?.resolve("ports-catalogue.json")?.takeIf { it.exists() }
 
-    private fun recorrerAoCache(cache: String?, erro: Exception): Resultado {
-        if (cache != null) try { return ler(cache, doCache = true) } catch (_: JSONException) { /* cache quebrado: usa a cópia embutida */ }
-        return try {
-            ler(contexto.assets.open("ports-catalogue.json").bufferedReader().use { it.readText() }, doCache = true)
-        } catch (_: Exception) {
-            throw erro
-        }
-    }
-
-    private fun ler(texto: String, doCache: Boolean): Resultado {
+    private fun ler(texto: String): Resultado {
         val raiz = JSONObject(texto)
         val ports = raiz.getJSONArray("ports").paraObjetos().mapNotNull { o ->
             // entrada torta não derruba o catálogo inteiro
@@ -79,7 +60,7 @@ class CatalogoOnline(private val contexto: Context) {
                 null
             }
         }
-        return Resultado(ports, raiz.optTexto("updatedAt"), doCache)
+        return Resultado(ports, raiz.optTexto("updatedAt"))
     }
 
     private fun lerPort(o: JSONObject): Port? {

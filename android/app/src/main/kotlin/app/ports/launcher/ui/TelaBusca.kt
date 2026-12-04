@@ -41,7 +41,7 @@ fun TelaBusca(d: Dados) {
         Column(Modifier.fillMaxSize().padding(if (emPe) 18.dp else 10.dp, 20.dp, if (emPe) 12.dp else 20.dp, 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(end = 6.dp)) {
                 BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
-                Campo(nav.busca, "Jogo, console ou recomp", Modifier.weight(1f), editavel = !controle) { nav.busca = it }
+                Campo(nav.busca, "Jogo, console ou recomp", Modifier.weight(1f), editavel = !controle) { nav.buscar(it) }
             }
             if (controle && !emPe) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { Teclado(Modifier.width(330.dp)); resultados(Modifier.weight(1f)) }
             else { if (controle) Teclado(Modifier.fillMaxWidth()); resultados(Modifier.fillMaxWidth()) }
@@ -57,13 +57,13 @@ private fun Teclado(modifier: Modifier) {
         TECLAS.forEach { fila ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 fila.forEach { l ->
-                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.busca += l.lowercase() }.clip(RoundedCornerShape(10.dp)).background(cores.plano), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
+                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.buscar(nav.busca + l.lowercase()) }.clip(RoundedCornerShape(10.dp)).background(cores.plano), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BotaoTexto("Espaço", "t-espaco", Modifier.weight(1f)) { nav.busca += " " }
-            BotaoIcone(R.drawable.ph_backspace, "Apagar", "t-apagar") { nav.busca = nav.busca.dropLast(1) }
+            BotaoTexto("Espaço", "t-espaco", Modifier.weight(1f)) { nav.buscar(nav.busca + " ") }
+            BotaoIcone(R.drawable.ph_backspace, "Apagar", "t-apagar") { nav.buscar(nav.busca.dropLast(1)) }
         }
     }
 }
@@ -85,6 +85,6 @@ fun Campo(valor: String, dica: String, modifier: Modifier = Modifier, editavel: 
                 DisposableEffect(Unit) { nav.digitando = true; onDispose { nav.digitando = false } }
             } else Texto(valor, Tipo.forte, linhas = 1)
         }
-        if (valor.isNotEmpty()) BotaoIcone(R.drawable.ph_x, "Limpar", "limpar", fundo = false) { aoMudar("") }
+        if (valor.isNotEmpty()) BotaoIcone(R.drawable.ph_x, "Limpar", "limpar", fundo = false, reserva = "voltar") { aoMudar("") }
     }
 }

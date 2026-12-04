@@ -16,7 +16,7 @@ import java.io.IOException
 import java.net.URLEncoder
 
 /**
- * Capa e fundo do jogo no SteamGridDB (mesma lógica do fork do Hydra, com
+ * Capa do jogo no SteamGridDB (mesma lógica do fork do Hydra, com
  * escolha por nome e por nota). Sem chave, nada é buscado. Acertos ficam pra
  * sempre; faltas, 7 dias. Sem jogo parecido, não entra capa nenhuma.
  */
@@ -47,43 +47,42 @@ class Capas(contexto: Context) {
             chaveInvalida.value = false
         }
 
-    /** (capa, fundo). Pares nulos quando não há chave, não acha ou a rede caiu. */
-    suspend fun buscar(titulo: String, ano: Int?, ambiguo: Boolean): Pair<String?, String?> = withContext(Dispatchers.IO) {
+    /** Endereço da capa. Nulo quando não há chave, não acha ou a rede caiu. */
+    suspend fun buscar(titulo: String, ano: Int?, ambiguo: Boolean): String? = withContext(Dispatchers.IO) {
         val key = chave.trim()
         val limpo = Titulo.limparParaBusca(titulo)
         // o cache é do jogo, não do nome: 2005 e 2012 guardam capas diferentes
         val busca = if (ano != null) "$limpo|$ano" else if (ambiguo) "$limpo|?" else limpo
-        if (key.isEmpty() || limpo.isEmpty() || chaveRecusada) return@withContext NADA
-        doCache(busca)?.let { return@withContext it }
+        if (key.isEmpty() || limpo.isEmpty() || chaveRecusada) return@withContext null
+        doCache(busca)?.let { return@withContext it.capa }
         limite.withPermit { consultar(titulo, ano, ambiguo, busca, key) }
     }
 
+    private class Resposta(val capa: String?)
+
     /** Resposta do cache, ou nulo se é preciso consultar de novo. */
-    private fun doCache(busca: String): Pair<String?, String?>? {
+    private fun doCache(busca: String): Resposta? {
         synchronized(lock) {
             val o = cache.optJSONObject(busca) ?: return null
-            if (o.optBoolean("achou")) return o.optTexto("capa") to o.optTexto("heroi")
-            if (Validade.fresco(o.optLong("buscadoEm"), System.currentTimeMillis(), Validade.SETE_DIAS)) return NADA
+            if (o.optBoolean("achou")) return Resposta(o.optTexto("capa"))
+            if (Validade.fresco(o.optLong("buscadoEm"), System.currentTimeMillis(), Validade.SETE_DIAS)) return Resposta(null)
             return null
         }
     }
 
-    private fun consultar(titulo: String, ano: Int?, ambiguo: Boolean, busca: String, key: String): Pair<String?, String?> {
+    private fun consultar(titulo: String, ano: Int?, ambiguo: Boolean, busca: String, key: String): String? {
         return try {
             val id = procurarId(titulo, ano, ambiguo, key)
-            val resultado = if (id == null) NADA else {
-                melhorUrl("grids/game/$id?dimensions=600x900&types=static", key) to
-                    melhorUrl("heroes/game/$id", key)
-            }
-            gravar(busca, resultado.first, resultado.second, achou = resultado.first != null || resultado.second != null)
-            resultado
+            val capa = id?.let { melhorUrl("grids/game/$it?dimensions=600x900&types=static", key) }
+            gravar(busca, capa)
+            capa
         } catch (_: ChaveRecusada) {
             chaveRecusada = true
             chaveInvalida.value = true
-            NADA
+            null
         } catch (_: IOException) {
             // sem rede agora: não grava, tenta depois
-            NADA
+            null
         }
     }
 
@@ -123,14 +122,13 @@ class Capas(contexto: Context) {
         }
     }
 
-    private fun gravar(busca: String, capa: String?, heroi: String?, achou: Boolean) {
+    private fun gravar(busca: String, capa: String?) {
         synchronized(lock) {
             cache.put(
                 busca,
                 JSONObject()
                     .put("capa", capa ?: JSONObject.NULL)
-                    .put("heroi", heroi ?: JSONObject.NULL)
-                    .put("achou", achou)
+                    .put("achou", capa != null)
                     .put("buscadoEm", System.currentTimeMillis()),
             )
             arquivo.writeText(cache.toString())
@@ -146,6 +144,5 @@ class Capas(contexto: Context) {
     private companion object {
         const val CHAVE = "steamgriddb"
         const val BASE = "https://www.steamgriddb.com/api/v2"
-        val NADA: Pair<String?, String?> = null to null
     }
 }

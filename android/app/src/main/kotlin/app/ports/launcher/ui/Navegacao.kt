@@ -34,7 +34,7 @@ sealed interface Gaveta {
     data object Consoles : Gaveta
     data object ChaveCapas : Gaveta
     data object Licencas : Gaveta
-    data class Permissao(val id: String) : Gaveta
+    data object Permissao : Gaveta
     data class NaoAbriu(val id: String) : Gaveta
     data class Imagem(val urls: List<String>, val indice: Int) : Gaveta
 }
@@ -72,8 +72,6 @@ class Navegacao {
     var digitando by mutableStateOf(false)
     /** O item em foco agora, pra o desenho do A só aparecer onde ele age. */
     var foco by mutableStateOf<String?>(null)
-    val focoInicio get() = foco
-    val focoTela get() = foco
 
     /** A recomp escolhida em cada jogo, quando não é a sugerida. */
     val escolhas = androidx.compose.runtime.mutableStateMapOf<String, String>()
@@ -84,6 +82,28 @@ class Navegacao {
     fun camada(t: Any) = camadas.getOrPut(t.toString()) { Camada() }
     fun lista(nome: String) = listas.getOrPut(nome) { LazyListState() }
     fun grade(nome: String) = grades.getOrPut(nome) { LazyGridState() }
+
+    val camadaAtual get() = camada(if (gaveta != null) "gaveta" else tela)
+
+    /** Lista nova começa do começo: sem isso ela fica presa no item que estava no topo. */
+    fun filtrar(f: FiltroLista = filtro, c: String? = console) { if (f != filtro || c != console) { filtro = f; console = c; grade("jogos").requestScrollToItem(0) } }
+    fun buscar(t: String) { if (t != busca) { busca = t; lista("busca").requestScrollToItem(0) } }
+    var primeiraDaEstante: String? = null
+
+    /* Se o Android fechar o launcher com um jogo aberto, a volta é no mesmo lugar. */
+    fun guardar(): android.os.Bundle = android.os.Bundle().apply {
+        putStringArrayList("pilha", ArrayList(pilha.map { t -> when (t) { is Tela.DeSecao -> "s:${t.secao.name}"; is Tela.DoJogo -> "j:${t.chave}"; is Tela.DoApp -> "a:${t.id}"; Tela.Busca -> "b:" } }))
+        putString("filtro", filtro.name); putString("console", console); putString("busca", busca); putString("destaque", destaque)
+        putStringArrayList("escolhas", ArrayList(escolhas.flatMap { listOf(it.key, it.value) }))
+    }
+
+    fun restaurar(b: android.os.Bundle) {
+        val telas = b.getStringArrayList("pilha").orEmpty().mapNotNull { t -> val v = t.drop(2); when (t.take(2)) { "s:" -> Secao.entries.find { it.name == v }?.let { Tela.DeSecao(it) }; "j:" -> Tela.DoJogo(v); "a:" -> Tela.DoApp(v); "b:" -> Tela.Busca; else -> null } }
+        if (telas.firstOrNull() is Tela.DeSecao) { pilha.clear(); pilha.addAll(telas) }
+        filtro = FiltroLista.entries.find { it.name == b.getString("filtro") } ?: filtro
+        console = b.getString("console"); busca = b.getString("busca").orEmpty(); destaque = b.getString("destaque")
+        b.getStringArrayList("escolhas").orEmpty().chunked(2).forEach { if (it.size == 2) escolhas[it[0]] = it[1] }
+    }
 
     fun ir(s: Secao) { gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
     fun vizinha(n: Int) { if (gaveta == null) Secao.entries.let { ir(it[(secao.ordinal + n + it.size) % it.size]) } }
@@ -103,6 +123,8 @@ class Navegacao {
 interface Acoes {
     fun jogar(id: String)
     fun instalar(id: String)
+    /** Instala ou atualiza o app de vários jogos inteiro, sem pôr jogo nenhum na biblioteca. */
+    fun instalarApp(a: AppNaTela)
     fun cancelar(id: String)
     fun remover(id: String)
     fun removerApp(id: String)

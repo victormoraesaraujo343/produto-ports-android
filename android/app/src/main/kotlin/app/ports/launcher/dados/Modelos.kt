@@ -1,6 +1,5 @@
 package app.ports.launcher.dados
 
-import android.content.Intent
 import app.ports.core.PortNaTela
 import app.ports.core.Requisitos
 
@@ -8,12 +7,10 @@ import app.ports.core.Requisitos
 sealed interface EstadoCatalogo {
     data object Carregando : EstadoCatalogo
 
-    /** `doCache`: a lista veio do arquivo salvo ou da cópia embutida (sem rede agora ou ainda válida). */
     data class Pronto(
         val ports: List<PortNaTela>,
         val apps: List<AppNaTela>,
         val atualizadoEm: String?,
-        val doCache: Boolean,
     ) : EstadoCatalogo
 
     data class Erro(val mensagem: String) : EstadoCatalogo
@@ -24,8 +21,6 @@ sealed interface ResultadoInstalacao {
     data object Iniciado : ResultadoInstalacao
     data object Cancelado : ResultadoInstalacao
 
-    /** Falta liberar "instalar apps desconhecidos" pro app. `intent` abre essa tela. */
-    data class PrecisaPermissao(val intent: Intent) : ResultadoInstalacao
     data class Falhou(val mensagem: String) : ResultadoInstalacao
 }
 

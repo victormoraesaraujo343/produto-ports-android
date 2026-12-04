@@ -31,9 +31,9 @@ fun TelaDescobrir(d: Dados) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(start = if (emPe) 18.dp else 10.dp, top = 20.dp)) {
             val filtros: @Composable () -> Unit = {
-                Filtro("Todos", "f-todos", nav.filtro == FiltroLista.TODOS) { nav.filtro = FiltroLista.TODOS }
-                Filtro("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE) { nav.filtro = FiltroLista.VALE }
-                Filtro("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS) { nav.filtro = FiltroLista.VARIOS }
+                Filtro("Todos", "f-todos", nav.filtro == FiltroLista.TODOS) { nav.filtrar(FiltroLista.TODOS) }
+                Filtro("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE) { nav.filtrar(FiltroLista.VALE) }
+                Filtro("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS) { nav.filtrar(FiltroLista.VARIOS) }
                 Filtro(nav.console ?: "Console", "f-console", nav.console != null, R.drawable.ph_caret_down) { nav.mostrar(Gaveta.Consoles) }
             }
             if (emPe) {
@@ -45,7 +45,7 @@ fun TelaDescobrir(d: Dados) {
                 GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("varios"), contentPadding = PaddingValues(0.dp, 12.dp, lado, 60.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
-            else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.fillMaxSize()) { BotaoTexto("Limpar filtros", "limpar", inicial = true) { nav.filtro = FiltroLista.TODOS; nav.console = null } }
+            else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.fillMaxSize()) { BotaoTexto("Limpar filtros", "limpar", inicial = true) { nav.filtrar(FiltroLista.TODOS, null) } }
             else LazyVerticalGrid(
                 GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("jogos"), contentPadding = PaddingValues(0.dp, 12.dp, lado, 60.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -134,12 +134,12 @@ fun TelaApp(a: AppNaTela, d: Dados) {
 @Composable
 private fun BotoesDoApp(a: AppNaTela, primeiro: app.ports.core.PortNaTela, acoes: Acoes) {
     when {
-        a.progresso != null -> { BarraDownload(if (a.progresso < 100) "Baixando" else "Instalando", a.progresso, Modifier.width(240.dp)); BotaoIcone(R.drawable.ph_x, "Cancelar", "cancelar") { acoes.cancelar(primeiro.port.id) } }
+        a.progresso != null -> { BarraDownload(if (a.progresso < 100) "Baixando" else "Instalando", a.progresso, Modifier.width(240.dp)); BotaoIcone(R.drawable.ph_x, "Cancelar", "instalar") { acoes.cancelar(primeiro.port.id) } }
         !a.instalavel -> BotaoTexto("Página do projeto", "pagina", icone = R.drawable.ph_arrow_square_out) { acoes.pagina(a.pagina) }
         else -> {
-            if (!a.instalado || a.atualizar) BotaoTexto(if (a.instalado) "Atualizar" else "Instalar, ${a.tamanho}", "instalar", estilo = Estilo.PRIMARIO, icone = R.drawable.ph_download_simple) { acoes.instalar(primeiro.port.id) }
+            if (!a.instalado || a.atualizar) BotaoTexto(if (a.instalado) "Atualizar" else "Instalar, ${a.tamanho}", "instalar", estilo = Estilo.PRIMARIO, icone = R.drawable.ph_download_simple) { acoes.instalarApp(a) }
             BotaoIcone(R.drawable.ph_github_logo, "GitHub", "github") { acoes.pagina(a.pagina) }
-            if (a.instalado) BotaoIcone(R.drawable.ph_trash, "Desinstalar", "remover") { acoes.removerApp(a.id) }
+            if (a.instalado) BotaoIcone(R.drawable.ph_trash, "Desinstalar", "remover", reserva = "instalar") { acoes.removerApp(a.id) }
         }
     }
 }
