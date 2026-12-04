@@ -25,21 +25,4 @@ class ProntidaoTest {
 
     @Test fun `versao nova disponivel`() =
         assertEquals(Estado.ATUALIZAR, Prontidao.calcular(base.copy(versaoMaisNova = "1.1")))
-
-    @Test fun `as palavras nao usam termos tecnicos`() {
-        val proibidas = listOf("rom", "hash", "otr", "apk", "sha")
-        for (e in Estado.entries) {
-            val t = Textos.de(e)
-            for (texto in listOf(t.curto, t.longo, t.acao)) {
-                val palavras = texto.lowercase().split(Regex("[^a-zà-ú0-9]+"))
-                for (p in proibidas) assert(p !in palavras) { "\"$texto\" usa \"$p\"" }
-            }
-        }
-    }
-
-    @Test fun `na lista, port nao instalado leva aos detalhes`() {
-        assertEquals("Detalhes", Textos.acaoNaLista(Estado.DISPONIVEL))
-        assertEquals("Detalhes", Textos.acaoNaLista(Estado.NAO_RODA))
-        assertEquals("Jogar", Textos.acaoNaLista(Estado.PRONTO))
-    }
 }

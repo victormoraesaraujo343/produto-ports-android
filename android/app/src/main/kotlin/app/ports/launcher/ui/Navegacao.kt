@@ -59,6 +59,9 @@ fun ordemDoNivel(n: Nivel?) = listOf(Nivel.VALE, Nivel.RESSALVAS, Nivel.SEM_AVAL
 
 /** Onde o jogador está. Vive na Activity, então sobrevive a abrir um jogo e voltar. */
 class Navegacao {
+    /** Recomp cuja peça está voando pra fenda; enquanto isso, nada mais responde. */
+    var encaixando by mutableStateOf<app.ports.core.Port?>(null)
+    val pecas = PecasNaTela()
     val pilha = mutableStateListOf<Tela>(Tela.DeSecao(Secao.INICIO))
     var gaveta by mutableStateOf<Gaveta?>(null)
     val tela get() = pilha.last()
@@ -83,6 +86,14 @@ class Navegacao {
     fun lista(nome: String) = listas.getOrPut(nome) { LazyListState() }
     fun grade(nome: String) = grades.getOrPut(nome) { LazyGridState() }
 
+    /** Grupo aberto em Ajustes (deitado). */
+    var ajuste by androidx.compose.runtime.mutableIntStateOf(0)
+    /** Pra que lado a tela nova entra: -1 e 1 entre seções, 2 ao entrar, -2 ao voltar. */
+    var rumo = 0
+    /** Analógico direito: gira a peça na página do jogo. */
+    var giro by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+    var pular: (Int) -> Unit = {}
+
     val camadaAtual get() = camada(if (gaveta != null) "gaveta" else tela)
 
     /** Lista nova começa do começo: sem isso ela fica presa no item que estava no topo. */
@@ -105,15 +116,15 @@ class Navegacao {
         b.getStringArrayList("escolhas").orEmpty().chunked(2).forEach { if (it.size == 2) escolhas[it[0]] = it[1] }
     }
 
-    fun ir(s: Secao) { gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
+    fun ir(s: Secao) { rumo = if (s.ordinal >= secao.ordinal) 1 else -1; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
     fun vizinha(n: Int) { if (gaveta == null) Secao.entries.let { ir(it[(secao.ordinal + n + it.size) % it.size]) } }
-    fun abrir(t: Tela) { gaveta = null; if (t == tela) return; camadas[t.toString()] = Camada(); pilha.add(t) }
+    fun abrir(t: Tela) { gaveta = null; if (t == tela) return; rumo = 2; camadas[t.toString()] = Camada(); pilha.add(t) }
     fun mostrar(g: Gaveta) { camadas["gaveta"] = Camada(); gaveta = g }
     val podeVoltar get() = gaveta != null || pilha.size > 1 || secao != Secao.INICIO
     fun voltar() {
         when {
             gaveta != null -> { gaveta = null; camada(tela).refocar() }
-            pilha.size > 1 -> { pilha.removeAt(pilha.lastIndex); camada(tela).refocar() }
+            pilha.size > 1 -> { rumo = -2; pilha.removeAt(pilha.lastIndex); camada(tela).refocar() }
             else -> ir(Secao.INICIO)
         }
     }
@@ -122,6 +133,8 @@ class Navegacao {
 /** O que as telas pedem; quem faz é a Activity. */
 interface Acoes {
     fun jogar(id: String)
+    /** A peça encaixou: agora o jogo abre de verdade. */
+    fun abrirAgora(id: String)
     fun instalar(id: String)
     /** Instala ou atualiza o app de vários jogos inteiro, sem pôr jogo nenhum na biblioteca. */
     fun instalarApp(a: AppNaTela)

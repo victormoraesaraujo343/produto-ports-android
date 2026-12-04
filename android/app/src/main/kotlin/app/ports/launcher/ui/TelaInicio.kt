@@ -28,27 +28,19 @@ val PortNaTela.console: String? get() = port.plataforma.takeIf { it != Plataform
 val PortNaTela.origem: String? get() = listOfNotNull(console, port.ano?.toString()).joinToString(", ").ifEmpty { null }
 val PortNaTela.instalado: Boolean get() = versaoInstalada != null
 
+/** Em pé: o destaque em cima e a estante embaixo. Deitado é `InicioDeitado`. */
 @Composable
-fun TelaInicio(d: Dados) {
+fun InicioEmPe(d: Dados) {
     val nav = LocalNav.current
     val temInstalado = d.instalados.isNotEmpty()
     // sem nada instalado, a estante já mostra por onde começar
     val estante = if (temInstalado) d.instalados else d.sugeridos.take(12)
     val destaque = estante.find { it.chave == nav.destaque } ?: estante.firstOrNull()
     val atualizar = d.instalados.map { it.principal }.filter { it.estado == Estado.ATUALIZAR || it.estado == Estado.BAIXANDO }
-    if (LocalEmPe.current) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp, 20.dp, 18.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         destaque?.let { Destaque(it, Modifier.fillMaxWidth()) }
         if (atualizar.isNotEmpty()) Atualizacoes(atualizar, Modifier)
         Estante(estante, destaque, temInstalado)
-    } else Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(start = 10.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.height(224.dp).padding(end = 26.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                destaque?.let { Destaque(it, Modifier.weight(1f).fillMaxHeight()) }
-                if (atualizar.isNotEmpty()) Atualizacoes(atualizar, Modifier.width(232.dp))
-            }
-            Estante(estante, destaque, temInstalado)
-        }
-        Dicas(Botao.Y to "Detalhes", Botao.MENU to "Opções", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 26.dp, bottom = 10.dp))
     }
 }
 
@@ -56,18 +48,14 @@ fun TelaInicio(d: Dados) {
 private fun Destaque(j: JogoNaTela, modifier: Modifier) {
     val nav = LocalNav.current
     val p = j.principal
-    val emPe = LocalEmPe.current
-    Row(modifier.painel().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (!emPe) Objeto(p.port, 136.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (emPe) Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) { Objeto(p.port, 116.dp); Cabeca(p, Modifier.weight(1f)) } else Cabeca(p)
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (p.instalado) {
-                    AcaoPrincipal(p, "jogar", Modifier.weight(1f, fill = emPe), glifo = glifoNoDestaque())
-                    BotaoTexto("Detalhes", "detalhes") { nav.abrir(Tela.DoJogo(j.chave)) }
-                    BotaoIcone(R.drawable.ph_dots_three, "Opções", "mais") { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }
-                } else BotaoTexto("Detalhes", "detalhes", Modifier.weight(1f, fill = emPe), Estilo.PRIMARIO, tecla = glifoNoDestaque()) { nav.abrir(Tela.DoJogo(j.chave)) }
-            }
+    Column(modifier.painel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) { Objeto(p.port, 116.dp, destaque = true, origem = true); Cabeca(p, Modifier.weight(1f)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (p.instalado) {
+                AcaoPrincipal(p, "jogar", Modifier.weight(1f), glifo = glifoNoDestaque())
+                BotaoTexto("Detalhes", "detalhes") { nav.abrir(Tela.DoJogo(j.chave)) }
+                BotaoIcone(R.drawable.ph_dots_three, "Opções", "mais") { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }
+            } else BotaoTexto("Detalhes", "detalhes", Modifier.weight(1f), Estilo.PRIMARIO, tecla = glifoNoDestaque()) { nav.abrir(Tela.DoJogo(j.chave)) }
         }
     }
 }
@@ -114,12 +102,12 @@ private fun Estante(lista: List<JogoNaTela>, destaque: JogoNaTela?, instalados: 
                     ) {
                         // no controle a peça já está em destaque, então A joga; no toque, o primeiro toque a destaca
                         if (controle || destaque == j) { if (p.instalado) acoes.jogar(p.port.id) else nav.abrir(Tela.DoJogo(j.chave)) } else nav.destaque = j.chave
-                    }.clip(RoundedCornerShape(16.dp)).background(if (j == destaque) cores.plano else Color.Transparent).padding(10.dp, 9.dp),
-                ) { Objeto(p.port, 100.dp) }
+                    }.then(if (j == destaque) Modifier.placa(cores.sobe, 16.dp, .2f) else Modifier).padding(10.dp, 9.dp),
+                ) { Objeto(p.port, 100.dp, destaque = j == destaque) }
             }
             item(key = "descobrir") {
                 Column(
-                    Modifier.size(120.dp, 143.dp).apertavel("peca-descobrir", raio = 16.dp, folga = 1.dp) { nav.ir(Secao.DESCOBRIR) }.clip(RoundedCornerShape(16.dp)).background(cores.plano),
+                    Modifier.size(120.dp, 143.dp).apertavel("peca-descobrir", raio = 16.dp, folga = 1.dp) { nav.ir(Secao.DESCOBRIR) }.placa(raio = 16.dp, nivel = .3f),
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) { Icone(R.drawable.ph_compass, 30.dp, cores.texto2); Texto("Descobrir", Tipo.miudo, cor = cores.texto2) }
             }

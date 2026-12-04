@@ -17,7 +17,6 @@ import app.ports.core.Estado
 import app.ports.core.Fatos
 import app.ports.core.Nivel
 import app.ports.core.Nota
-import app.ports.core.Paleta
 import app.ports.core.Plataformas
 import app.ports.core.Port
 import app.ports.core.PortNaTela
@@ -173,9 +172,9 @@ class Repositorio(contexto: Context) {
     private fun jogosDoApp(a: AppVarios): List<Port> = a.jogos.map { j ->
         val id = "${a.id}:${j.id}"
         Port(
-            id = id, titulo = j.nome, logo = Titulo.logo(j.nome), nomePort = a.nome, tipo = "", plataforma = Plataformas.nome(a.plataforma),
-            repo = a.repo.orEmpty(), descricao = "", arquivoQueServe = "", tamanho = "", versaoMaisNova = null, pacote = a.info.pacote,
-            cores = Paleta.de(id), atualizadoEm = a.info.release?.publicadoEm, requisitos = a.info.requisitos,
+            id = id, titulo = j.nome, nomePort = a.nome, plataforma = Plataformas.nome(a.plataforma),
+            repo = a.repo.orEmpty(), descricao = "", tamanho = "", versaoMaisNova = null, pacote = a.info.pacote,
+            atualizadoEm = a.info.release?.publicadoEm, requisitos = a.info.requisitos,
             avaliacao = Vereditos.avaliacao(j.avaliacao, if (j.avaliacao == null) "github-app" else "curated"),
             capaUrl = j.capa, ano = j.ano, mesmoNome = j.mesmoNome, appMulti = AppMulti(a.id, a.nome, a.pagina, j.id, a.classe, a.extra),
         )
@@ -328,13 +327,13 @@ class Repositorio(contexto: Context) {
     /* ------------------------------------------------------------ abrir, nota, uso */
 
     /** Abre a recomp (num app de vários jogos, já no jogo) e marca o uso. Falso se não dá pra abrir. */
-    fun abrir(id: String): Boolean {
+    fun abrir(id: String, iniciar: (Intent) -> Unit): Boolean {
         val p = port(id) ?: return false
         val pacote = pacoteDe(p) ?: return false
         val m = p.appMulti
         val direto = if (m?.classe != null && m.extra != null) Intent(Intent.ACTION_MAIN).setClassName(pacote, m.classe!!).putExtra(m.extra, m.jogoId) else null
         val ok = listOfNotNull(direto, app.packageManager.getLaunchIntentForPackage(pacote)).any { i ->
-            try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
+            try { iniciar(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
         }
         if (ok) {
             uso.edit().putLong(id, System.currentTimeMillis()).apply()
@@ -343,6 +342,8 @@ class Repositorio(contexto: Context) {
         return ok
     }
 
+    /** Última vez que o jogador abriu (0 se nunca). */
+    fun jogadoEm(id: String): Long = uso.getLong(id, 0L)
     fun usoDe(id: String): Long = maxOf(uso.getLong(id, 0L), uso.getLong("instalado:$id", 0L))
 
     fun notaDe(id: String): Nota? = notas.getString(id, null)?.let { n -> Nota.entries.find { it.name == n } }

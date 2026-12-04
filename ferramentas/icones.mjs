@@ -34,9 +34,9 @@ const ANDROID_NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 const COR = '#FFFFFFFF';
 
 const PHOSPHOR_ICONES = {
-  regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'thumbs-up', 'thumbs-down', 'hand-palm', 'swap', 'clock', 'info', 'backspace', 'warning-circle', 'funnel-simple', 'plus', 'stack', 'wifi-slash', 'key', 'hard-drives'],
-  fill: ['house', 'compass', 'books', 'gear-six', 'play', 'seal-check', 'warning-circle', 'hourglass-medium', 'prohibit', 'thumbs-up', 'thumbs-down', 'hand-palm', 'question', 'memory', 'stack'],
-  duotone: ['arrows-clockwise', 'file-arrow-up', 'hard-drives', 'game-controller', 'pulse', 'cpu', 'stack', 'memory', 'device-mobile', 'android-logo', 'wrench', 'package', 'wifi-slash', 'magnifying-glass', 'shield-check', 'download-simple'],
+  regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'thumbs-up', 'thumbs-down', 'hand-palm', 'swap', 'info', 'backspace', 'warning-circle'],
+  fill: ['house', 'compass', 'books', 'gear-six', 'play', 'seal-check', 'warning-circle', 'hourglass-medium', 'prohibit', 'thumbs-up', 'thumbs-down', 'hand-palm', 'question', 'memory'],
+  duotone: ['image', 'arrows-clockwise', 'game-controller', 'pulse', 'stack', 'wrench', 'package', 'wifi-slash', 'magnifying-glass'],
 };
 const SUFIXO = { regular: '', fill: '-fill', duotone: '-duotone' };
 const CONTROLES = ['xbox', 'playstation', 'nintendo'];

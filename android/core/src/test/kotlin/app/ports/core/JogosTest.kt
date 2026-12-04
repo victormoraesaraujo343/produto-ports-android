@@ -14,8 +14,8 @@ class JogosTest {
         nivel: Nivel? = null,
     ) = PortNaTela(
         Port(
-            id = id, titulo = titulo, logo = "", nomePort = "", tipo = "", plataforma = "PC", repo = "",
-            descricao = "", arquivoQueServe = "", tamanho = "", versaoMaisNova = null, pacote = null, cores = null,
+            id = id, titulo = titulo, nomePort = "", plataforma = "PC", repo = "",
+            descricao = "", tamanho = "", versaoMaisNova = null, pacote = null,
             estrelas = estrelas, testado = testado, atualizadoEm = atualizadoEm,
         ),
         Estado.DISPONIVEL,

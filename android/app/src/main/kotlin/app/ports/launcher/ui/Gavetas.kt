@@ -1,10 +1,21 @@
 package app.ports.launcher.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,7 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,30 +45,46 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.ports.core.Estado
 import app.ports.core.Nota
 import app.ports.launcher.R
+import kotlinx.coroutines.launch
 
-private val Sai = CubicBezierEasing(.16f, 1f, .3f, 1f)
-
-/** Deitado, a gaveta vem da direita, perto do polegar; em pé, sobe de baixo. */
+/** Guarda a última gaveta enquanto ela sai, pra o conteúdo não sumir antes da animação. */
 @Composable
-fun GavetaAberta(g: Gaveta, d: Dados?) {
+fun Gavetas(nav: Navegacao, d: Dados?) {
+    var ultima by remember { mutableStateOf<Gaveta?>(null) }
+    if (nav.gaveta != null) ultima = nav.gaveta
+    val abre by animateFloatAsState(if (nav.gaveta != null) 1f else 0f, if (nav.gaveta != null) spring(.82f, 380f) else tween(170), label = "gaveta") { if (it == 0f) ultima = null }
+    val g = ultima ?: return
+    CompositionLocalProvider(LocalCamada provides nav.camada("gaveta"), LocalCamadaAtiva provides (nav.gaveta != null)) { GavetaAberta(g, d, abre.coerceAtMost(1.02f)); if (nav.gaveta != null) GuardaDeFoco(nav.camada("gaveta")) }
+}
+
+/** Deitado, a gaveta vem da direita, perto do polegar; em pé, sobe de baixo. O dedo arrasta pra fechar. */
+@Composable
+private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
     val nav = LocalNav.current
     val emPe = LocalEmPe.current
-    val abre = remember(g::class) { Animatable(0f) }
-    LaunchedEffect(g::class) { abre.animateTo(1f, tween(240, easing = Sai)) }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = .3f + .7f * abre.value }.background(Color(0xB0060B0C)).pointerInput(Unit) { detectTapGestures { nav.voltar() } })
-    if (g is Gaveta.Imagem) return Visor(g)
+    val puxa = remember(g::class) { Animatable(0f) }
+    val escopo = rememberCoroutineScope()
+    val limite = with(LocalDensity.current) { 90.dp.toPx() }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = abre.coerceIn(0f, 1f) }.background(Color(0xB8040909)).pointerInput(Unit) { detectTapGestures { nav.voltar() } })
+    if (g is Gaveta.Imagem) return Visor(g, abre)
     Box(Modifier.fillMaxSize().then(if (emPe) Modifier else Modifier.padding(12.dp)), contentAlignment = if (emPe) Alignment.BottomCenter else Alignment.CenterEnd) {
         Column(
-            Modifier.graphicsLayer { val x = (1 - abre.value) * 60.dp.toPx(); if (emPe) translationY = x else translationX = x }
-                .then(if (emPe) Modifier.fillMaxWidth().heightIn(max = 640.dp) else Modifier.width(372.dp).fillMaxHeight())
-                .clip(if (emPe) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(22.dp)).background(cores.plano)
+            Modifier.graphicsLayer { val x = (1 - abre) * (if (emPe) size.height else size.width) * .7f + puxa.value; if (emPe) translationY = x else translationX = x; alpha = (abre * 1.4f).coerceIn(0f, 1f) }
+                .draggable(
+                    rememberDraggableState { v -> escopo.launch { puxa.snapTo((puxa.value + v).coerceAtLeast(0f)) } }, if (emPe) Orientation.Vertical else Orientation.Horizontal,
+                    onDragStopped = { v -> if (puxa.value > limite || v > 1400f) nav.voltar() else puxa.animateTo(0f, spring(.75f, 420f)) },
+                )
+                .then(if (emPe) Modifier.fillMaxWidth().heightIn(max = 640.dp) else Modifier.width(380.dp).fillMaxHeight())
+                .placa(raio = 26.dp, nivel = 1f)
                 .pointerInput(Unit) { detectTapGestures { } } // tocar dentro não fecha
                 .padding(14.dp),
         ) {
+            if (emPe) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(cores.texto2.copy(alpha = .5f)))
             when (g) {
                 is Gaveta.Opcoes -> Opcoes(g, d)
                 Gaveta.Consoles -> Consoles(d)
@@ -174,19 +203,19 @@ private fun Licencas() {
 
 /** Tela cheia da galeria: ← e → trocam, tocar ou B fecha. */
 @Composable
-private fun Visor(g: Gaveta.Imagem) {
+private fun Visor(g: Gaveta.Imagem, abre: Float) {
     val nav = LocalNav.current
     val n = g.urls.size
     fun mudar(i: Int) { nav.gaveta = g.copy(indice = (i + n) % n) }
     Box(
-        Modifier.fillMaxSize().background(Color(0xF2060B0C)).onPreviewKeyEvent { e ->
+        Modifier.fillMaxSize().graphicsLayer { alpha = abre.coerceIn(0f, 1f); val k = .94f + .06f * abre; scaleX = k; scaleY = k }.background(Color(0xF2060B0C)).onPreviewKeyEvent { e ->
             if (e.key != Key.DirectionRight && e.key != Key.DirectionLeft) return@onPreviewKeyEvent false
             if (e.type == KeyEventType.KeyDown) mudar(g.indice + if (e.key == Key.DirectionRight) 1 else -1)
             true
         }, contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize().pointerInput(g.indice) { detectTapGestures { p -> if (p.x < size.width * .25f) mudar(g.indice - 1) else if (p.x > size.width * .75f) mudar(g.indice + 1) else nav.voltar() } })
-        ImagemDaRede(g.urls[g.indice], 1600, ContentScale.Fit, Modifier.fillMaxSize().padding(24.dp, 24.dp, 24.dp, 44.dp))
+        Box(Modifier.fillMaxSize().pointerInput(g.indice) { var x = 0f; detectHorizontalDragGestures({ x = 0f }, { if (x < -60.dp.toPx()) mudar(g.indice + 1) else if (x > 60.dp.toPx()) mudar(g.indice - 1) }) { _, v -> x += v } }.pointerInput(g.indice) { detectTapGestures { p -> if (p.x < size.width * .25f) mudar(g.indice - 1) else if (p.x > size.width * .75f) mudar(g.indice + 1) else nav.voltar() } })
+        AnimatedContent(g.indice, transitionSpec = { val l = if ((targetState - initialState + n) % n == 1) 1 else -1; (slideInHorizontally(tween(260)) { it / 6 * l } + fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(200)) { -it / 8 * l } + fadeOut(tween(120))) }, label = "visor") { i -> ImagemDaRede(g.urls[i], 1600, ContentScale.Fit, Modifier.fillMaxSize().padding(24.dp, 24.dp, 24.dp, 44.dp)) }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) { Texto("${g.indice + 1} de $n", Tipo.miudo, cor = Color.White) }
         BotaoIcone(R.drawable.ph_x, "Fechar", "fechar", Modifier.align(Alignment.TopEnd).padding(16.dp), inicial = true) { nav.voltar() }
     }

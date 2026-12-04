@@ -17,10 +17,12 @@ class FormaTest {
         assertEquals(Forma.CARTAO, Formas.de("switch2"))
     }
 
-    @Test fun `o resto e disco, inclusive Outros`() {
-        listOf("PlayStation", "PlayStation 2", "Xbox 360", "Dreamcast", "PC", "Outros", "Wii U")
-            .forEach { assertEquals(it, Forma.DISCO, Formas.de(it)) }
+    @Test fun `consoles de disco`() {
+        listOf("PlayStation", "PlayStation 2", "GameCube", "Wii", "Wii U", "Dreamcast", "Saturn", "Xbox", "Xbox 360").forEach { assertEquals(it, Forma.DISCO, Formas.de(it)) }
+        assertEquals(Forma.DISCO, Formas.de("ps2"))
     }
+
+    @Test fun `PC e desconhecidos usam o cartao`() = listOf("PC", "Outros", "").forEach { assertEquals(it, Forma.CARTAO, Formas.de(it)) }
 
     @Test fun `switch 2 tem nome na lista de plataformas`() {
         assertEquals("Switch 2", Plataformas.nome("switch2"))

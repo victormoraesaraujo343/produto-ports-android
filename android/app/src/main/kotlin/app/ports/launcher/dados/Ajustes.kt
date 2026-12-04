@@ -20,6 +20,10 @@ class Ajustes(contexto: Context) {
     private var _vibrar by mutableStateOf(prefs.getBoolean("vibrar", true))
     var vibrar: Boolean get() = _vibrar; set(v) { _vibrar = v; gravar("vibrar", v) }
 
+    /** A peça voa e encaixa antes de o jogo abrir. */
+    private var _encaixe by mutableStateOf(prefs.getBoolean("encaixe", true))
+    var encaixe: Boolean get() = _encaixe; set(v) { _encaixe = v; gravar("encaixe", v) }
+
     /** Atualiza sozinho ao abrir o app numa rede sem limite de dados. */
     private var _sozinho by mutableStateOf(prefs.getBoolean("sozinho", false))
     var sozinho: Boolean get() = _sozinho; set(v) { _sozinho = v; gravar("sozinho", v) }

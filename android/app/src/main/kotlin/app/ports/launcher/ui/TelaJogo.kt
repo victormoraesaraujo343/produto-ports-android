@@ -64,7 +64,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
             }
             Fatos(p)
             if (variasLinhas) j.fontes.forEachIndexed { i, f -> Recomp(f, f.port.id == p.port.id, i == 0 && j.fontes.size > 1, ultima.takeIf { galeria.isEmpty() && i == j.fontes.lastIndex }) { nav.escolhas[j.chave] = f.port.id } }
-            if (galeria.isNotEmpty()) Galeria(galeria, ultima)
+            if (galeria.isNotEmpty()) Galeria(galeria, ultima, grande = !variasLinhas)
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -73,19 +73,19 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
     if (LocalEmPe.current) Column(Modifier.fillMaxSize().padding(18.dp, 18.dp, 18.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
-            Objeto(p.port, 150.dp)
+            PecaGiravel(p.port, 150.dp)
             BotaoIcone(R.drawable.ph_dots_three, "Opções", "mais") { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }
         }
         corpo(Modifier.weight(1f)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { atualizar(); principal(Modifier.weight(1f)) }
-    } else Column(Modifier.fillMaxSize().padding(start = 10.dp, top = 20.dp, end = 26.dp)) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(Modifier.width(206.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    } else Column(Modifier.fillMaxSize().padding(MargemLado, 20.dp, MargemLado, 0.dp)) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+            Column(Modifier.width(250.dp).fillMaxHeight()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }; BotaoIcone(R.drawable.ph_dots_three, "Opções", "mais") { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) } }
-                Objeto(p.port, 200.dp)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { PecaGiravel(p.port, 214.dp) }
             }
             corpo(Modifier.weight(1f))
         }
-        Row(Modifier.height(78.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Dicas(Botao.B to "Voltar", Botao.MENU to "Opções"); Spacer(Modifier.weight(1f)); atualizar(); Spacer(Modifier.width(10.dp)); principal(Modifier.widthIn(min = 230.dp, max = 400.dp)) }
+        Row(Modifier.height(if (comControle) 80.dp else 92.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Dicas(Botao.B to "Voltar", Botao.MENU to "Opções"); Spacer(Modifier.weight(1f)); atualizar(); Spacer(Modifier.width(10.dp)); principal(Modifier.widthIn(min = 240.dp, max = 420.dp)) }
     }
 }
 
@@ -122,7 +122,7 @@ private fun Recomp(f: PortNaTela, escolhida: Boolean, indicada: Boolean, chamada
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Texto(f.port.appMulti?.nome ?: f.port.nomePort, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1)
-                    if (indicada) Box(Modifier.clip(RoundedCornerShape(7.dp)).background(c.prim).padding(8.dp, 2.dp)) { Texto("Indicada", Tipo.trilho, cor = c.naPrim) }
+                    if (indicada) Box(Modifier.placa(c.prim, 7.dp, .2f).padding(8.dp, 2.dp)) { Texto("Indicada", Tipo.trilho, cor = c.naPrim) }
                 }
                 val sub = listOfNotNull(
                     f.port.repo.substringBefore('/').takeIf { it.isNotEmpty() && f.port.appMulti == null },
@@ -139,11 +139,11 @@ private fun Recomp(f: PortNaTela, escolhida: Boolean, indicada: Boolean, chamada
 }
 
 @Composable
-private fun Galeria(urls: List<String>, chamada: FocusRequester) {
+private fun Galeria(urls: List<String>, chamada: FocusRequester, grande: Boolean) {
     val nav = LocalNav.current
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(6.dp), modifier = Modifier.offset(x = (-6).dp).focusRequester(chamada).focusGroup()) {
         itemsIndexed(urls, key = { _, u -> u }) { i, u ->
-            Box(Modifier.size(150.dp, 84.dp).apertavel("i-$i", raio = 12.dp, folga = 0.dp, rotulo = "Imagem ${i + 1}") { nav.mostrar(Gaveta.Imagem(urls, i)) }.clip(RoundedCornerShape(12.dp)).background(cores.plano)) { ImagemDaRede(u, 340, ContentScale.Crop, Modifier.fillMaxSize()) }
+            Box(Modifier.size(if (grande) 232.dp else 156.dp, if (grande) 130.dp else 88.dp).apertavel("i-$i", raio = 12.dp, folga = 0.dp, rotulo = "Imagem ${i + 1}") { nav.mostrar(Gaveta.Imagem(urls, i)) }.clip(RoundedCornerShape(12.dp)).background(cores.plano)) { ImagemDaRede(u, 560, ContentScale.Crop, Modifier.fillMaxSize()) }
         }
     }
 }

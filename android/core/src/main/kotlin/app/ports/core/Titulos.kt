@@ -3,7 +3,7 @@ package app.ports.core
 import java.text.Normalizer
 import java.util.Locale
 
-/** Títulos do catálogo: a logo da capa e a busca no SteamGridDB. */
+/** Títulos do catálogo: o que se mostra e o que se busca no SteamGridDB. */
 object Titulo {
     private val entreParenteses = Regex("\\([^()]*\\)|\\[[^\\[\\]]*\\]")
     private val ruido = Regex(
@@ -23,9 +23,6 @@ object Titulo {
         return espacos.replace(atual, " ").trim()
     }
 
-    /** A logo da capa: sem parênteses, em maiúsculas. */
-    fun logo(titulo: String): String = semParenteses(titulo).uppercase(Locale.ROOT)
-
     /** O título pra buscar no SteamGridDB: sem parênteses nem as palavras de recompilação. */
     fun limparParaBusca(titulo: String): String {
         val semRuido = espacos.replace(ruido.replace(semParenteses(titulo), " "), " ")
@@ -41,20 +38,6 @@ object Titulo {
         val limpo = limparParaBusca(titulo)
         val partes = if (limpo.contains(" / ")) listOf(limpo, limpo.substringBefore(" / ").trim()) else listOf(limpo)
         return partes.map(::arrumar).filter { it.isNotBlank() }.distinct()
-    }
-
-    /**
-     * Buscas por jogo, uma por parte de um título com " / " ("Pokemon Gold / Silver /
-     * Crystal" vira Pokemon Gold, Pokemon Silver, Pokemon Crystal). Parte de uma
-     * palavra só ganha a franquia da primeira ("Silver" vira "Pokemon Silver").
-     * Sem " / ", é a própria busca.
-     */
-    fun porParte(titulo: String): List<String> {
-        val partes = limparParaBusca(titulo).split(" / ").map { it.trim() }.filter { it.isNotEmpty() }
-        if (partes.size < 2) return consultas(titulo)
-        val franquia = partes[0].split(" ").dropLast(1).joinToString(" ")
-        val buscas = listOf(partes[0]) + partes.drop(1).map { if (franquia.isNotEmpty() && !it.contains(" ")) "$franquia $it" else it }
-        return buscas.map(::arrumar).filter { it.isNotBlank() }.distinct()
     }
 
     /** NFC e "Pokémon" sem acento, como o SteamGridDB e o libretro costumam indexar. */
@@ -82,7 +65,7 @@ object Plataformas {
         "xbox360" to "Xbox 360",
         "wii" to "Wii",
         "wiiu" to "Wii U",
-        "switch" to "Nintendo Switch",
+        "switch" to "Switch",
         "switch2" to "Switch 2",
         "gb" to "Game Boy",
         "gbc" to "Game Boy Color",

@@ -2,6 +2,7 @@ package app.ports.launcher.ui
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
@@ -99,6 +100,8 @@ fun Modifier.apertavel(
     lembrar: Boolean = true,
     chamada: FocusRequester? = null,
     acima: FocusRequester? = null,
+    cresce: Float = 1.025f,
+    anelado: Boolean = true,
     reserva: String? = null,
     aoFocar: () -> Unit = {},
     aoSegurar: (() -> Unit)? = null,
@@ -116,7 +119,8 @@ fun Modifier.apertavel(
     var focado by remember { mutableStateOf(false) }
     var dedo by remember { mutableStateOf(false) }
     var tecla by remember { mutableStateOf(false) }
-    val escala by animateFloatAsState(if (dedo || tecla) .97f else 1f, tween(110), label = "aperto")
+    val escala by animateFloatAsState(if (dedo || tecla) .965f else if (focado && !toque) cresce else 1f, spring(.55f, 700f), label = "aperto")
+    val anel by animateFloatAsState(if (focado && !toque) 1f else 0f, if (focado) spring(.7f, 900f) else tween(90), label = "anel")
     val apertar by rememberUpdatedState { if (vibrar) vista.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); aoApertar() }
     val segurar by rememberUpdatedState(aoSegurar)
 
@@ -138,9 +142,12 @@ fun Modifier.apertavel(
         .graphicsLayer { scaleX = escala; scaleY = escala; clip = false }
         .drawWithContent {
             drawContent()
-            if (focado && !toque) {
-                val g = (folga + 1.5.dp).toPx()
-                drawRoundRect(c.texto, Offset(-g, -g), Size(size.width + 2 * g, size.height + 2 * g), CornerRadius(raio.toPx() + g), Stroke(3.dp.toPx()))
+            if (anelado && anel > .01f) {
+                // o anel chega de fora e assenta; em volta dele, um halo curto o descola do fundo
+                val g = (folga + 1.5.dp).toPx() + (1 - anel) * 7.dp.toPx()
+                val r = CornerRadius(raio.toPx() + g); val o = Offset(-g, -g); val t = Size(size.width + 2 * g, size.height + 2 * g)
+                drawRoundRect(c.texto.copy(alpha = .07f * anel), o, t, r, Stroke(13.dp.toPx())); drawRoundRect(c.texto.copy(alpha = .10f * anel), o, t, r, Stroke(7.dp.toPx()))
+                drawRoundRect(c.texto.copy(alpha = anel), o, t, r, Stroke(2.75.dp.toPx()))
             }
         }
         .semantics(mergeDescendants = true) {

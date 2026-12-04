@@ -1,78 +1,134 @@
 package app.ports.launcher.ui
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.ports.core.Formas
+import app.ports.core.Jogos
 import app.ports.launcher.R
 import app.ports.launcher.dados.EstadoCatalogo
 
-/** O app inteiro: trilho, tela, gaveta e aviso. */
+private val Sai = CubicBezierEasing(.16f, 1f, .3f, 1f)
+
+/** O app inteiro: ambiente, moldura da posição, tela, gaveta, encaixe e aviso. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, semAnimacao: Boolean) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(cores.fundo)) {
-        val emPe = maxHeight > maxWidth
-        val base = LocalDensity.current
-        // as telas deitadas foram desenhadas pra 500 de altura; o Odin 2 tem 468
-        val k = if (emPe) (maxWidth / 412.dp).coerceIn(.9f, 1.15f) else (maxHeight / 500.dp).coerceIn(.86f, 1.6f)
-        val densidade = Density(base.density * k, base.fontScale.coerceAtMost(1.15f))
-        CompositionLocalProvider(
-            LocalDensity provides densidade, LocalEmPe provides emPe, LocalNav provides nav, LocalNavOpcional provides nav,
-            LocalBringIntoViewSpec provides remember(densidade) { RolagemComFolga(with(densidade) { 30.dp.toPx() }, with(densidade) { 54.dp.toPx() }) },
-        ) {
-            val camada = nav.camada(nav.tela)
-            CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (nav.gaveta == null)) {
-                if (emPe) Column(Modifier.fillMaxSize().safeDrawingPadding()) { Box(Modifier.weight(1f)) { Conteudo(nav, estado, d, semAnimacao) }; FioHorizontal(); Trilho(nav, true) }
-                else Row(Modifier.fillMaxSize()) { Trilho(nav, false); Box(Modifier.weight(1f)) { Conteudo(nav, estado, d, semAnimacao) } }
-                GuardaDeFoco(camada)
-            }
-            nav.gaveta?.let { g ->
-                val c = nav.camada("gaveta")
-                CompositionLocalProvider(LocalCamada provides c) { GavetaAberta(g, d); GuardaDeFoco(c) }
-            }
-            if (aviso != null) Box(Modifier.fillMaxSize().padding(bottom = if (emPe) 100.dp else 18.dp, start = 18.dp, end = 18.dp), contentAlignment = Alignment.BottomCenter) {
-                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(cores.texto).padding(18.dp, 13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icone(R.drawable.ph_warning_circle, 20.dp, cores.fundo); Texto(aviso, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = cores.fundo)
+    val foco = LocalFocusManager.current
+    // L2 e R2 andam quatro linhas de uma vez
+    SideEffect { nav.pular = { n -> repeat(4) { foco.moveFocus(if (n > 0) FocusDirection.Down else FocusDirection.Up) } } }
+    Ambiente(tomDoAmbiente(nav, d)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val emPe = maxHeight > maxWidth
+            val base = LocalDensity.current
+            // as telas deitadas foram desenhadas pra 500 de altura; o Odin 2 tem 468
+            val k = if (emPe) (maxWidth / 412.dp).coerceIn(.9f, 1.15f) else (maxHeight / 500.dp).coerceIn(.86f, 1.6f)
+            val densidade = Density(base.density * k, base.fontScale.coerceAtMost(1.15f))
+            CompositionLocalProvider(
+                LocalDensity provides densidade, LocalEmPe provides emPe, LocalNav provides nav, LocalNavOpcional provides nav, LocalPecasNaTela provides nav.pecas,
+                LocalBringIntoViewSpec provides remember(densidade) { with(densidade) { RolagemComFolga(26.dp.toPx(), 26.dp.toPx()) } },
+            ) {
+                val encaixando = nav.encaixando != null
+                // a tela recua um passo quando a peça vai pro encaixe ou a gaveta abre
+                val recuo by animateFloatAsState(if (encaixando) .955f else if (nav.gaveta != null) .985f else 1f, spring(.9f, 260f), label = "recuo")
+                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = recuo; scaleY = recuo }) {
+                    CompositionLocalProvider(LocalCamadaAtiva provides (nav.gaveta == null)) {
+                        if (emPe) Column(Modifier.fillMaxSize().safeDrawingPadding()) { Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, true) }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela)) { AbasDeBaixo(nav) } }
+                        else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                            // página de jogo, app e busca usam a tela toda: têm o próprio caminho de volta
+                            AnimatedVisibility(nav.tela is Tela.DeSecao, enter = slideInVertically(tween(260, easing = Sai)) { -it } + fadeIn(tween(160)) + androidx.compose.animation.expandVertically(tween(260, easing = Sai)), exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(180))) { CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela)) { BarraDeCima(nav, d) } }
+                            Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, false) }
+                        }
+                    }
                 }
+                Gavetas(nav, d)
+                nav.encaixando?.let { p ->
+                    val acoes = LocalAcoes.current
+                    Encaixe(p, nav.pecas.onde[p.id] ?: androidx.compose.ui.geometry.Rect.Zero, aoComecar = { nav.pecas.voando = p.id }, aoEncaixar = { acoes.abrirAgora(p.id) })
+                }
+                Aviso(aviso, emPe)
             }
         }
     }
 }
 
+/** A luz do ambiente vem do jogo que está em primeiro plano. */
 @Composable
-private fun Conteudo(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, semAnimacao: Boolean) {
-    val t = nav.tela
-    val entra = remember(t) { Animatable(if (semAnimacao) 1f else 0f) }
-    LaunchedEffect(t) { entra.animateTo(1f, tween(220, easing = CubicBezierEasing(.16f, 1f, .3f, 1f))) }
-    Box(Modifier.fillMaxSize().graphicsLayer { translationY = (1 - entra.value) * 10.dp.toPx(); alpha = .5f + .5f * entra.value }) {
-        if (t == Tela.DeSecao(Secao.AJUSTES)) return@Box TelaAjustes(d)
-        if (d == null) return@Box SemLista(estado)
-        androidx.compose.runtime.key(t) {
-            when (t) {
-                is Tela.DeSecao -> when (t.secao) { Secao.INICIO -> TelaInicio(d); Secao.DESCOBRIR -> TelaDescobrir(d); Secao.BIBLIOTECA -> TelaBiblioteca(d); Secao.AJUSTES -> Unit }
-                // o jogo pode sumir da lista (filtro de IA, catálogo novo)
-                is Tela.DoJogo -> d.jogo(t.chave)?.let { TelaJogo(it, d) } ?: LaunchedEffect(Unit) { nav.voltar() }
-                is Tela.DoApp -> d.apps.find { it.id == t.id }?.let { TelaApp(it, d) } ?: LaunchedEffect(Unit) { nav.voltar() }
-                Tela.Busca -> TelaBusca(d)
+private fun tomDoAmbiente(nav: Navegacao, d: Dados?): Float? {
+    val chave = when (val t = nav.tela) { is Tela.DoJogo -> t.chave; Tela.DeSecao(Secao.INICIO) -> nav.destaque ?: d?.instalados?.firstOrNull()?.chave; else -> null } ?: return null
+    val j = d?.jogo(chave) ?: return null
+    return remember(chave) { Formas.tom(Jogos.chave(j.principal.titulo)).toFloat() }
+}
+
+@Composable
+private fun Telas(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, semAnimacao: Boolean, emPe: Boolean) {
+    AnimatedContent(
+        nav.tela, Modifier.fillMaxSize(), label = "tela",
+        transitionSpec = {
+            val t = if (semAnimacao) 0 else 300
+            val troca = when (nav.rumo) {
+                // entre seções, anda de lado, pro lado da seção
+                1, -1 -> (slideInHorizontally(tween(t, easing = Sai)) { it / 9 * nav.rumo } + fadeIn(tween(t * 2 / 3, t / 8))) togetherWith (slideOutHorizontally(tween(t / 2)) { -it / 14 * nav.rumo } + fadeOut(tween(t / 3)))
+                // entrar num jogo aproxima; voltar afasta
+                2 -> (scaleIn(tween(t, easing = Sai), .94f) + fadeIn(tween(t * 2 / 3))) togetherWith (scaleOut(tween(t * 2 / 3), 1.05f) + fadeOut(tween(t / 3)))
+                else -> (scaleIn(tween(t, easing = Sai), 1.05f) + fadeIn(tween(t * 2 / 3))) togetherWith (scaleOut(tween(t * 2 / 3), .95f) + fadeOut(tween(t / 3)))
             }
+            troca.using(null)
+        },
+    ) { t ->
+        val camada = nav.camada(t)
+        // a tela que está saindo não disputa foco com a que entra
+        CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (LocalCamadaAtiva.current && t == nav.tela)) {
+            when {
+                t == Tela.DeSecao(Secao.AJUSTES) -> if (emPe) AjustesEmPe(d) else AjustesDeitado(d)
+                d == null -> SemLista(estado)
+                t is Tela.DeSecao -> when (t.secao) {
+                    Secao.INICIO -> if (emPe) InicioEmPe(d) else InicioDeitado(d)
+                    Secao.DESCOBRIR -> if (emPe) DescobrirEmPe(d) else DescobrirDeitado(d)
+                    Secao.BIBLIOTECA -> if (emPe) BibliotecaEmPe(d) else BibliotecaDeitada(d)
+                    Secao.AJUSTES -> Unit
+                }
+                // o jogo pode sumir da lista (filtro de IA, catálogo novo)
+                t is Tela.DoJogo -> d.jogo(t.chave)?.let { TelaJogo(it, d) } ?: LaunchedEffect(Unit) { if (nav.tela == t) nav.voltar() }
+                t is Tela.DoApp -> d.apps.find { it.id == t.id }?.let { TelaApp(it, d) } ?: LaunchedEffect(Unit) { if (nav.tela == t) nav.voltar() }
+                t == Tela.Busca -> TelaBusca(d)
+            }
+            GuardaDeFoco(camada)
         }
     }
 }
@@ -85,25 +141,37 @@ private fun SemLista(estado: EstadoCatalogo) {
 }
 
 @Composable
-private fun Trilho(nav: Navegacao, emPe: Boolean) {
-    val c = cores
-    val itens: @Composable () -> Unit = {
-        Secao.entries.forEach { s ->
-            val ativa = s == nav.secao
-            Column(
-                Modifier.size(if (emPe) 84.dp else 70.dp, 60.dp).apertavel("s-${s.name}", raio = 16.dp, folga = 0.dp, papel = androidx.compose.ui.semantics.Role.Tab, selecionado = ativa, lembrar = false) { nav.ir(s) }
-                    .clip(RoundedCornerShape(16.dp)).background(if (ativa) c.sobe else Color.Transparent),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
-            ) { Icone(if (ativa) s.iconeAtivo else s.icone, 25.dp, if (ativa) c.texto else c.texto2); Texto(s.nome, Tipo.trilho, cor = if (ativa) c.texto else c.texto2, linhas = 1) }
+private fun Aviso(aviso: String?, emPe: Boolean) {
+    var texto by remember { mutableStateOf("") }
+    if (aviso != null) texto = aviso
+    Box(Modifier.fillMaxSize().padding(bottom = if (emPe) 100.dp else 56.dp, start = 18.dp, end = 18.dp), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(aviso != null, enter = slideInVertically(spring(.7f, 380f)) { it * 2 } + fadeIn(), exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140))) {
+            Row(Modifier.placa(cores.texto, 16.dp, 1f).padding(18.dp, 13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Icone(R.drawable.ph_warning_circle, 20.dp, cores.fundo); Texto(texto, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = cores.fundo) }
         }
     }
-    if (emPe) Row(Modifier.fillMaxWidth().height(80.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) { itens() }
-    else Column(Modifier.fillMaxHeight().width(88.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.height(38.dp)) { Glifo(Botao.L, 32.dp, c.texto2) }; itens(); Box(Modifier.height(38.dp).padding(top = 6.dp)) { Glifo(Botao.R, 32.dp, c.texto2) } }
+}
+
+/** Em pé, as seções ficam embaixo, no alcance do polegar. */
+@Composable
+private fun AbasDeBaixo(nav: Navegacao) {
+    val c = cores
+    Box(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp)) {
+        Row(Modifier.fillMaxWidth().placa(raio = 24.dp, nivel = .8f).padding(6.dp)) {
+            Secao.entries.forEach { s ->
+                val ativa = s == nav.secao
+                val sobe by animateFloatAsState(if (ativa) 1f else 0f, spring(.6f, 420f), label = "aba")
+                Column(
+                    Modifier.weight(1f).height(58.dp).apertavel("s-${s.name}", raio = 18.dp, folga = (-2).dp, papel = Role.Tab, selecionado = ativa, lembrar = false, cresce = 1f) { nav.ir(s) }.then(if (ativa) Modifier.placa(c.sobe, 18.dp, .3f) else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+                ) { Icone(if (ativa) s.iconeAtivo else s.icone, 25.dp, if (ativa) c.texto else c.texto2, Modifier.graphicsLayer { translationY = -sobe * 1.5.dp.toPx(); scaleX = 1 + .08f * sobe; scaleY = 1 + .08f * sobe }); Texto(s.nome, Tipo.trilho, cor = if (ativa) c.texto else c.texto2, linhas = 1) }
+            }
+        }
+    }
 }
 
 /** Dicas por cima de uma lista: o fundo sobe pra elas não brigarem com o conteúdo. */
 @Composable
 fun BoxScope.RodapeDicas(vararg itens: Pair<Botao, String>) {
     if (!comControle || LocalEmPe.current) return
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .45f to cores.fundo)).padding(top = 22.dp, end = 26.dp, bottom = 10.dp), contentAlignment = Alignment.CenterEnd) { Dicas(*itens) }
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .5f to cores.fundo)).padding(top = 24.dp, end = MargemLado, bottom = 11.dp), contentAlignment = Alignment.CenterEnd) { Dicas(*itens) }
 }

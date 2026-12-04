@@ -1,5 +1,6 @@
 package app.ports.launcher
 
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity(), Acoes {
     /** Sobe a cada volta ao app: a ordem dos instalados muda com o uso. */
     private var voltas by mutableIntStateOf(0)
     private var naTela by mutableStateOf(false)
+    private var semAnimacao = false
     /** Recomp aberta e quando, pra perceber se ela fechou na hora. */
     private var aberta: Pair<String, Long>? = null
     /** Instalação parada à espera da permissão do Android. */
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity(), Acoes {
         repo = Repositorio.obter(applicationContext)
         savedInstanceState?.let { b -> b.getBundle("nav")?.let(nav::restaurar); esperando = b.getString("esperando") }
         repo.limparSobras()
-        val semAnimacao = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        semAnimacao = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
         setContent {
             val estado by repo.estado.collectAsState()
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity(), Acoes {
         super.onResume()
         voltas++
         naTela = true
+        if (nav.encaixando != null && aberta != null) soltarPeca()
         repo.entrouNaTela()
         esperando?.let { id -> if (repo.podeInstalar()) { esperando = null; nav.gaveta = null; nav.camada(nav.tela).refocar(); if (id == TODAS) atualizarTodos() else pedirInstalacao(id.removePrefix(DO_APP), !id.startsWith(DO_APP)) } }
         aberta?.let { (id, quando) ->
@@ -127,7 +130,19 @@ class MainActivity : ComponentActivity(), Acoes {
 
     /* ------------------------------------------------------------ ações das telas */
 
-    override fun jogar(id: String) { if (repo.abrir(id)) aberta = id to SystemClock.elapsedRealtime() else aviso = "O app não abriu" }
+    override fun jogar(id: String) {
+        if (nav.encaixando != null) return
+        val p = dados?.recomp(id)?.port
+        // sem a peça na tela, ou com as animações do Android desligadas, abre direto
+        if (p == null || !repo.ajustes.encaixe || semAnimacao || nav.pecas.onde[id] == null) abrirAgora(id) else { nav.gaveta = null; nav.encaixando = p }
+    }
+
+    override fun abrirAgora(id: String) {
+        // a tela já está preta: o jogo aparece de dentro dela, sem a transição do Android
+        val transicao = if (nav.encaixando != null) ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle() else null
+        if (repo.abrir(id) { startActivity(it, transicao) }) aberta = id to SystemClock.elapsedRealtime() else { soltarPeca(); aviso = "O app não abriu" }
+    }
+    private fun soltarPeca() { nav.encaixando = null; nav.pecas.voando = null; nav.camada(nav.tela).refocar() }
 
     override fun instalar(id: String) = pedirInstalacao(id, true)
     override fun instalarApp(a: AppNaTela) { a.jogos.firstOrNull()?.let { pedirInstalacao(it.port.id, false) } }
@@ -151,6 +166,7 @@ class MainActivity : ComponentActivity(), Acoes {
        A vira confirmar e B vira voltar. Teclado, pra testar: Enter, Esc, Q e E
        trocam de seção, X busca, Y detalhes, O opções. */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (nav.encaixando != null && e.keyCode != KeyEvent.KEYCODE_VOLUME_UP && e.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return true
         val controle = e.isFromSource(InputDevice.SOURCE_GAMEPAD) || e.isFromSource(InputDevice.SOURCE_JOYSTICK)
         // volume e afins não contam como "voltei pro controle"
         if (e.action == KeyEvent.ACTION_DOWN && (controle || !nav.digitando && (e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER))) usarControle(e.device)
@@ -158,6 +174,8 @@ class MainActivity : ComponentActivity(), Acoes {
         val atalho: (() -> Unit)? = when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> ({ nav.vizinha(-1) })
             KeyEvent.KEYCODE_BUTTON_R1 -> ({ nav.vizinha(1) })
+            KeyEvent.KEYCODE_BUTTON_L2 -> ({ nav.pular(-1) })
+            KeyEvent.KEYCODE_BUTTON_R2 -> ({ nav.pular(1) })
             KeyEvent.KEYCODE_BUTTON_X -> ::teclaX
             KeyEvent.KEYCODE_BUTTON_Y -> ::teclaY
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> ::teclaMenu
@@ -179,6 +197,10 @@ class MainActivity : ComponentActivity(), Acoes {
 
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
         if (e.isFromSource(InputDevice.SOURCE_JOYSTICK) && (kotlin.math.abs(e.getAxisValue(MotionEvent.AXIS_X)) > .5f || kotlin.math.abs(e.getAxisValue(MotionEvent.AXIS_Y)) > .5f)) usarControle(e.device)
+        if (e.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
+            fun eixo(a: Int, b: Int) = e.getAxisValue(a).let { if (kotlin.math.abs(it) > .14f) it else e.getAxisValue(b).takeIf { v -> b >= 0 && kotlin.math.abs(v) > .14f } ?: 0f }
+            nav.giro = androidx.compose.ui.geometry.Offset(eixo(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX), eixo(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY))
+        }
         return super.dispatchGenericMotionEvent(e)
     }
 

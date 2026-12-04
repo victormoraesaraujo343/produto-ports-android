@@ -1,10 +1,8 @@
 package app.ports.launcher.dados
 
 import android.content.Context
-import app.ports.core.Paleta
 import app.ports.core.Plataformas
 import app.ports.core.Port
-import app.ports.core.Titulo
 import app.ports.core.Validade
 import app.ports.core.Vereditos
 import app.ports.launcher.BuildConfig
@@ -68,25 +66,18 @@ class CatalogoOnline(private val contexto: Context) {
         val id = o.getString("id")
         val titulo = o.getString("title")
         val repo = o.getString("repo")
-        val notas = textoIdioma(o.optJSONObject("game")?.optJSONObject("notes"))
-            ?: textoIdioma(o.optJSONObject("setupHint"))
         return Port(
             id = id,
             titulo = titulo,
-            logo = Titulo.logo(titulo),
             nomePort = repo.substringAfter('/'),
-            tipo = "",
             // sem plataforma, `other` ou `unknown` viram Outros (Plataformas.nome)
             plataforma = Plataformas.nome(o.optString("platform")),
             repo = repo,
             descricao = textoIdioma(o.optJSONObject("description")) ?: "",
-            arquivoQueServe = notas ?: "",
             tamanho = "",
             versaoMaisNova = null,
             pacote = null,
-            cores = Paleta.de(id),
             capaUrl = o.optTexto("coverImageUrl"),
-            heroUrl = o.optTexto("heroImageUrl"),
             padraoApk = android.optTexto("pattern"),
             canal = o.optTexto("channel") ?: "latest",
             estrelas = o.optJSONObject("stats")?.takeIf { !it.isNull("stars") }?.optInt("stars"),

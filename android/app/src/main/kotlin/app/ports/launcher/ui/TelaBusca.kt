@@ -38,7 +38,7 @@ fun TelaBusca(d: Dados) {
         else LazyColumn(m, state = nav.lista("busca"), contentPadding = PaddingValues(0.dp, 6.dp, 6.dp, 60.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { items(achados, key = { it.chave }) { CartaoJogo(it, "j-${it.chave}") } }
     }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(if (emPe) 18.dp else 10.dp, 20.dp, if (emPe) 12.dp else 20.dp, 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(if (emPe) 18.dp else MargemLado, 22.dp, if (emPe) 12.dp else MargemLado - 6.dp, 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(end = 6.dp)) {
                 BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
                 Campo(nav.busca, "Jogo, console ou recomp", Modifier.weight(1f), editavel = !controle) { nav.buscar(it) }
@@ -57,7 +57,7 @@ private fun Teclado(modifier: Modifier) {
         TECLAS.forEach { fila ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 fila.forEach { l ->
-                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.buscar(nav.busca + l.lowercase()) }.clip(RoundedCornerShape(10.dp)).background(cores.plano), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
+                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp) { nav.buscar(nav.busca + l.lowercase()) }.placa(cores.plano, 10.dp, .3f), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
                 }
             }
         }
@@ -73,7 +73,7 @@ fun Campo(valor: String, dica: String, modifier: Modifier = Modifier, editavel: 
     val nav = LocalNav.current
     val pedir = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
-    Row(modifier.height(52.dp).clip(RoundedCornerShape(14.dp)).background(cores.afunda).padding(start = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(52.dp).rebaixo().padding(start = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (valor.isEmpty()) Texto(dica, Tipo.corpo, cor = cores.texto2, linhas = 1)
             if (editavel) {

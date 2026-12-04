@@ -139,6 +139,17 @@
 
 **Decisão:** o robô casa capa e capturas uma vez (libretro e Steam, só nome igual) e o app recebe os endereços. A galeria mostra primeiro as capturas do jogo e depois as do projeto, até 10. Nome igual ao de um remake se corrige em `cover-overrides.json`. A chave do SteamGridDB segue opcional, pro que faltar.
 
+## D-016 — Interface de console, com matéria e peças em 3D
+
+**Status:** aceita (pedido do Victor) · **Data:** 2026-12-03 · completa a D-012 e substitui a moldura deitada do protótipo
+
+**Decisão:**
+- **Peças:** cartucho, cartão (Switch, portáteis, PC e o que não se conhece) e CD na capinha (consoles de disco), modeladas por código no Blender (`ferramentas/3d`). Paradas são imagem; em movimento são malha, num renderizador próprio pequeno, sem biblioteca.
+- **Jogar:** a peça sai de onde está, gira no centro e encaixa na fenda da borda de baixo; então o jogo abre (1,8 s; dá pra desligar em Ajustes, e some com as animações do Android desligadas).
+- **Deitado não é o em pé esticado:** barra em cima com L/R, prateleira no Início, consoles ao lado da grade em Descobrir, lista e ficha na Biblioteca, grupos e opções em Ajustes.
+- **Matéria:** uma luz só, de cima à esquerda, em painéis, botões, rebaixos e peças; a luz do ambiente muda com o jogo em foco.
+- **Controle e toque:** L2/R2 pulam a lista, o analógico direito (ou o dedo) gira a peça, gavetas fecham arrastando.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

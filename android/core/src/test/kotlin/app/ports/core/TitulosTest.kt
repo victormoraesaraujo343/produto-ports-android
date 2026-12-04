@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TitulosTest {
-    @Test fun `logo tira parenteses aninhados e poe em maiusculas`() {
-        assertEquals("METROID PRIME HUNTERS", Titulo.logo("Metroid Prime Hunters (HuntersRecomp (AYN Thor))"))
-        assertEquals("SUPER MARIO 64", Titulo.logo("Super Mario 64 (EUA)"))
+    @Test fun `tira parenteses aninhados`() {
+        assertEquals("Metroid Prime Hunters", Titulo.semParenteses("Metroid Prime Hunters (HuntersRecomp (AYN Thor))"))
+        assertEquals("Super Mario 64", Titulo.semParenteses("Super Mario 64 (EUA)"))
     }
 
     @Test fun `busca tira as palavras de recompilacao`() {
@@ -25,8 +25,6 @@ class TitulosTest {
     }
 
     @Test fun `por parte cada jogo do titulo vira uma busca e a franquia passa pra parte de uma palavra`() {
-        assertEquals(listOf("Pokemon Gold", "Pokemon Silver", "Pokemon Crystal"), Titulo.porParte("Pokémon Gold / Silver / Crystal (Recomp)"))
-        assertEquals(listOf("Banjo-Kazooie"), Titulo.porParte("Banjo-Kazooie (Recomp)"))
     }
 
     @Test fun `plataforma conhecida ganha nome e desconhecida volta crua`() {

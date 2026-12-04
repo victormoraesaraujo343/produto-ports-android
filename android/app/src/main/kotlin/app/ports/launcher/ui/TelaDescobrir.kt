@@ -21,37 +21,25 @@ import app.ports.core.Veredito
 import app.ports.launcher.R
 import app.ports.launcher.dados.AppNaTela
 
+fun filtrados(d: Dados, nav: Navegacao) = d.sugeridos.filter { j -> (nav.filtro != FiltroLista.VALE || j.principal.veredito?.nivel == Nivel.VALE) && (nav.console == null || j.fontes.any { it.port.plataforma == nav.console }) }
+
+/** Em pé: filtros em linha e uma coluna de cartões. Deitado é `DescobrirDeitado`. */
 @Composable
-fun TelaDescobrir(d: Dados) {
+fun DescobrirEmPe(d: Dados) {
     val nav = LocalNav.current
-    val emPe = LocalEmPe.current
-    val lista = remember(d, nav.filtro, nav.console) {
-        d.sugeridos.filter { j -> (nav.filtro != FiltroLista.VALE || j.principal.veredito?.nivel == Nivel.VALE) && (nav.console == null || j.fontes.any { it.port.plataforma == nav.console }) }
-    }
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(start = if (emPe) 18.dp else 10.dp, top = 20.dp)) {
-            val filtros: @Composable () -> Unit = {
-                Filtro("Todos", "f-todos", nav.filtro == FiltroLista.TODOS) { nav.filtrar(FiltroLista.TODOS) }
-                Filtro("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE) { nav.filtrar(FiltroLista.VALE) }
-                Filtro("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS) { nav.filtrar(FiltroLista.VARIOS) }
-                Filtro(nav.console ?: "Console", "f-console", nav.console != null, R.drawable.ph_caret_down) { nav.mostrar(Gaveta.Consoles) }
-            }
-            if (emPe) {
-                Busca(Modifier.fillMaxWidth().padding(end = 18.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp, end = 18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { filtros() }
-            } else Row(Modifier.padding(end = 26.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Busca(Modifier.weight(1f)); filtros() }
-            val lado = if (emPe) 18.dp else 26.dp
-            if (nav.filtro == FiltroLista.VARIOS) LazyVerticalGrid(
-                GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("varios"), contentPadding = PaddingValues(0.dp, 12.dp, lado, 60.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
-            else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.fillMaxSize()) { BotaoTexto("Limpar filtros", "limpar", inicial = true) { nav.filtrar(FiltroLista.TODOS, null) } }
-            else LazyVerticalGrid(
-                GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("jogos"), contentPadding = PaddingValues(0.dp, 12.dp, lado, 60.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { items(lista, key = { it.chave }) { j -> CartaoJogo(j, "j-${j.chave}", j == lista.first()) } }
+    val lista = remember(d, nav.filtro, nav.console) { filtrados(d, nav) }
+    val folga = PaddingValues(18.dp, 12.dp, 18.dp, 30.dp)
+    Column(Modifier.fillMaxSize().padding(top = 20.dp)) {
+        Busca(Modifier.fillMaxWidth().padding(horizontal = 18.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(18.dp, 8.dp, 18.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Filtro("Todos", "f-todos", nav.filtro == FiltroLista.TODOS) { nav.filtrar(FiltroLista.TODOS) }
+            Filtro("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE) { nav.filtrar(FiltroLista.VALE) }
+            Filtro("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS) { nav.filtrar(FiltroLista.VARIOS) }
+            Filtro(nav.console ?: "Console", "f-console", nav.console != null, R.drawable.ph_caret_down) { nav.mostrar(Gaveta.Consoles) }
         }
-        RodapeDicas(Botao.A to "Abrir", Botao.X to "Buscar", Botao.MENU to "Opções")
+        if (nav.filtro == FiltroLista.VARIOS) LazyVerticalGrid(GridCells.Fixed(1), state = nav.grade("varios"), contentPadding = folga, verticalArrangement = Arrangement.spacedBy(12.dp)) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
+        else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.fillMaxSize()) { BotaoTexto("Limpar filtros", "limpar", inicial = true) { nav.filtrar(FiltroLista.TODOS, null) } }
+        else LazyVerticalGrid(GridCells.Fixed(1), state = nav.grade("jogos"), contentPadding = folga, verticalArrangement = Arrangement.spacedBy(12.dp)) { items(lista, key = { it.chave }) { j -> CartaoJogo(j, "j-${j.chave}", j == lista.first()) } }
     }
 }
 
@@ -59,7 +47,7 @@ fun TelaDescobrir(d: Dados) {
 private fun Busca(modifier: Modifier) {
     val nav = LocalNav.current
     Row(
-        modifier.height(52.dp).apertavel("busca") { nav.abrir(Tela.Busca) }.clip(RoundedCornerShape(14.dp)).background(cores.afunda).padding(horizontal = 14.dp),
+        modifier.height(52.dp).apertavel("busca") { nav.abrir(Tela.Busca) }.rebaixo().padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) { Icone(R.drawable.ph_magnifying_glass, 22.dp, cores.texto2); Texto("Buscar", Tipo.corpo, Modifier.weight(1f), cor = cores.texto2, linhas = 1); Glifo(Botao.X, cor = cores.texto2) }
 }
@@ -87,13 +75,13 @@ fun CartaoJogo(j: JogoNaTela, foco: String, inicial: Boolean = false) {
 fun vereditoDoApp(a: AppNaTela): Veredito? = a.jogos.firstOrNull()?.veredito?.takeIf { it.nivel == Nivel.PEDE_MAIS || it.nivel == Nivel.NAO_RODA }
 
 @Composable
-private fun CartaoApp(a: AppNaTela, inicial: Boolean) {
+fun CartaoApp(a: AppNaTela, inicial: Boolean) {
     val nav = LocalNav.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 88.dp).apertavel("app-${a.id}", inicial, raio = 20.dp, folga = 0.dp) { nav.abrir(Tela.DoApp(a.id)) }.painel().padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(cores.sobe), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 32.dp) }
+        Box(Modifier.size(56.dp).placa(cores.sobe, 14.dp, .35f), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 32.dp) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Texto(a.nome, Tipo.forte, linhas = 1)
             Texto("${a.jogos.size} jogos de ${a.plataforma.removePrefix("Nintendo ")}", Tipo.miudo, cor = cores.texto2, linhas = 1)
@@ -112,7 +100,7 @@ fun TelaApp(a: AppNaTela, d: Dados) {
     val jogos = remember(a, d) { a.jogos.mapNotNull { d.jogoDe(it.port.id) }.distinctBy { it.chave } }
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("app-${a.id}"), contentPadding = PaddingValues(if (emPe) 18.dp else 10.dp, 20.dp, if (emPe) 18.dp else 26.dp, 60.dp),
+            GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("app-${a.id}"), contentPadding = PaddingValues(if (emPe) 18.dp else MargemLado, 22.dp, if (emPe) 18.dp else MargemLado, 60.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
