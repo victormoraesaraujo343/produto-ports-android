@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v2 · três direções visuais (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Noto+Sans:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700;800&display=swap">
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#070707; color:#d0d1d7; font:14px/1.45 "Noto Sans",sans-serif; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left }
+main { display:flex; flex-direction:column; align-items:center; gap:14px; padding:18px 20px 40px }
+.barra { display:flex; gap:26px; flex-wrap:wrap; justify-content:center }
+.barra div { display:flex; gap:6px }
+.barra button { border:1px solid rgba(255,255,255,.22); border-radius:8px; padding:7px 13px; font-weight:600; font-size:13px }
+.barra button[aria-pressed=true] { background:#f0f1f7; color:#121212; border-color:#f0f1f7 }
+.nota { max-width:960px; margin:0; text-align:center; font-size:13px; color:#a4a5ad }
+.nota b { color:#f0f1f7 }
+.caixa { position:relative }
+#tela { position:absolute; left:0; top:0; transform-origin:0 0; width:960px; height:540px; overflow:hidden; border-radius:22px; outline:8px solid #1d1d1d; user-select:none }
+#tela button:focus-visible { outline:none }
+svg { display:block; flex:none }
+
+/* peças comuns */
+.topo { position:absolute; inset:0 0 auto; height:52px; padding:0 34px; display:flex; align-items:center; gap:22px; z-index:5; font-size:15px }
+.topo .s { opacity:.68; font-weight:500 } .topo .s.on { opacity:1; font-weight:700 }
+.topo .sist { margin-left:auto; display:flex; gap:12px; align-items:center; font-size:14px; font-variant-numeric:tabular-nums }
+.ombro { font-size:11px; font-weight:700; padding:2px 7px; border-radius:5px; background:rgba(255,255,255,.2) }
+.g { display:inline-grid; place-items:center; width:21px; height:21px; border-radius:50%; font:700 11px "Noto Sans"; background:rgba(255,255,255,.2); color:#fff; flex:none }
+.dicas { position:absolute; right:34px; bottom:15px; display:flex; gap:18px; font-size:13px; z-index:6 }
+.dicas > span { display:flex; gap:7px; align-items:center }
+.v { display:inline-flex; gap:7px; align-items:center; font-weight:600; white-space:nowrap }
+.v.vale { color:#6fe6a4 } .v.ress { color:#ffcf4a } .v.cedo { color:#c3c6d4 } .v.nao { color:#ff98a2 }
+.prim { display:inline-flex; gap:11px; align-items:center; background:#f0f1f7; color:#121212; font-weight:700; font-size:16px; height:46px; padding:0 24px 0 15px; border-radius:8px }
+.prim .g { background:#121212 }
+.sec { display:inline-flex; gap:9px; align-items:center; height:46px; padding:0 17px; font-weight:600; border-radius:8px; background:rgba(255,255,255,.14) }
+h1,h2,p { margin:0 } h1 { text-wrap:balance }
+@keyframes surge { from { opacity:.25; transform:scale(1.035) } to { opacity:1; transform:none } }
+@keyframes sobe { from { transform:translateY(16px) } to { transform:none } }
+@media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
+
+/* ================= A · PALCO ================= */
+.A { font-family:"Noto Sans"; color:#f0f1f7 }
+.A .arte { position:absolute; inset:0; background:center 25%/cover no-repeat; animation:surge .5s cubic-bezier(.16,1,.3,1) }
+.A .arte.retro { filter:blur(1.5px) saturate(1.1); inset:-4px }
+.A .veu { position:absolute; inset:0; background:linear-gradient(90deg,rgba(10,10,12,.9) 0,rgba(10,10,12,.62) 36%,transparent 68%),linear-gradient(0deg,rgba(10,10,12,.96) 0,rgba(10,10,12,.72) 26%,transparent 56%),linear-gradient(180deg,rgba(10,10,12,.6),transparent 18%) }
+.A .info { position:absolute; left:34px; top:108px; width:470px }
+.A h1 { font-size:46px; line-height:1.04; font-weight:700; letter-spacing:-.02em }
+.A .meta { display:flex; gap:16px; margin:13px 0 21px; font-size:15px } .A .meta .d { color:#d5d6dd }
+.A .acoes { display:flex; gap:10px }
+.A .fila { position:absolute; left:34px; bottom:54px; display:flex; gap:12px; align-items:flex-end }
+.A .fila button { width:88px; height:118px; border-radius:7px; background:#222 center/cover; opacity:.82; transition:all .22s cubic-bezier(.16,1,.3,1); flex:none }
+.A .fila button.f { width:114px; height:152px; opacity:1; outline:3px solid #f0f1f7; outline-offset:3px }
+.A .desc { position:absolute; inset:0; padding:66px 34px 0; background:#101013 }
+.A h2 { font-size:18px; font-weight:700; margin:0 0 12px }
+.A .larga { display:grid; grid-template-columns:repeat(6,1fr); gap:13px; margin-bottom:24px }
+.A .larga button .c { display:block; aspect-ratio:3/4; border-radius:7px; background:#222 center/cover; margin-bottom:9px }
+.A .larga button.f .c { outline:3px solid #f0f1f7; outline-offset:3px }
+.A .larga button { font-size:13px; color:#c9cad2 }
+.A .multi { display:grid; grid-template-columns:1.7fr 1fr; gap:13px }
+.A .multi > div { position:relative; height:146px; border-radius:8px; overflow:hidden; background:#1d1d22; padding:18px 20px }
+.A .multi h3 { margin:0 0 3px; font-size:20px } .A .multi p { color:#c9cad2 } .A .multi > div:first-child p { max-width:150px }
+.A .multi .leque { position:absolute; right:0; top:0; bottom:0; display:flex } .A .multi .leque i { width:80px; background:center/cover }
+.A .jogo { position:absolute; left:34px; top:78px; width:390px } .A .jogo h1 { font-size:40px }
+.A .jogo .porque { margin:14px 0 22px; font-size:15px; line-height:1.55; color:#dcdde3 }
+.A .opcoes { position:absolute; right:34px; top:78px; width:430px; display:grid; gap:10px }
+.A .op { background:rgba(16,16,19,.88); border-radius:10px; padding:15px 18px; display:grid; gap:7px; border:2px solid transparent }
+.A .op.f { border-color:#f0f1f7; background:rgba(32,32,38,.94) }
+.A .op .l { display:flex; justify-content:space-between; align-items:center } .A .op b { font-size:17px } .A .op .d { color:#c9cad2; font-size:13.5px }
+.A .cheio { position:absolute; inset:0; background:rgba(10,10,12,.2) }
+
+/* ================= B · ESTANTE ================= */
+.B { font-family:"Archivo"; color:#fff; background:var(--cor); transition:background .45s cubic-bezier(.16,1,.3,1) }
+.B h1 { font-size:54px; line-height:.95; font-weight:800; font-stretch:118%; letter-spacing:-.025em }
+.B .cab { position:absolute; left:34px; top:74px; right:34px; display:flex; justify-content:space-between; align-items:flex-start; gap:30px }
+.B .cab h1 { max-width:600px }
+.B .lado { display:grid; gap:12px; justify-items:end; padding-top:4px; flex:none }
+.B .etq { display:inline-flex; gap:8px; align-items:center; background:#fff; color:#15161a; font-weight:700; font-size:14px; padding:7px 13px 7px 10px; border-radius:6px }
+.B .etq .v { color:inherit }
+.B .prim { border-radius:6px; background:#15161a; color:#fff } .B .prim .g { background:#fff; color:#15161a }
+.B .sub { font-size:15px; margin-top:13px; font-weight:500 }
+.B .prat { position:absolute; left:0; right:0; bottom:50px; height:258px; display:flex; align-items:flex-end; gap:15px; padding:0 34px; border-bottom:7px solid rgba(0,0,0,.34) }
+.B .prat button { flex:none; transition:transform .25s cubic-bezier(.16,1,.3,1) }
+.B .prat img { display:block; height:148px; width:auto; border-radius:3px 3px 0 0; box-shadow:0 5px 14px rgba(0,0,0,.35) }
+.B .prat button.f img { height:228px; box-shadow:0 12px 30px rgba(0,0,0,.5); animation:sobe .3s cubic-bezier(.16,1,.3,1) }
+.B .consoles { position:absolute; left:34px; top:74px; width:168px; display:grid; gap:2px; font-size:17px; font-weight:600 }
+.B .consoles span { display:flex; justify-content:space-between; padding:8px 12px; border-radius:6px } .B .consoles span.on { background:#fff; color:#15161a }
+.B .consoles small { font-size:14px; font-variant-numeric:tabular-nums }
+.B .est { position:absolute; left:232px; right:0; display:flex; align-items:flex-end; gap:15px; border-bottom:7px solid rgba(0,0,0,.34); padding-left:8px; overflow:hidden }
+.B .est img { display:block; height:128px; border-radius:3px 3px 0 0 }
+.B .est button.f img { outline:4px solid #fff }
+.B .est button { display:grid; gap:7px; justify-items:start; padding-top:5px } .B .est .v { color:#fff; font-size:13px }
+.B .ficha { position:absolute; left:34px; top:78px; bottom:58px; width:250px; display:flex; align-items:flex-end; border-bottom:7px solid rgba(0,0,0,.34) }
+.B .ficha img { max-width:100%; max-height:370px; border-radius:3px 3px 0 0; box-shadow:0 12px 30px rgba(0,0,0,.45) }
+.B .dir { position:absolute; left:322px; right:34px; top:78px } .B .dir h1 { font-size:42px; margin-bottom:14px }
+.B table { width:100%; border-collapse:collapse; margin:20px 0; font-size:15px } .B td,.B th { padding:8.5px 14px; text-align:left; border-bottom:1px solid rgba(255,255,255,.26); font-weight:500 }
+.B th { font-size:18px; font-weight:800 } .B td:first-child { padding-left:0; opacity:.9 } .B .esc { background:rgba(255,255,255,.17) }
+
+/* ================= C · PAINEL ================= */
+.C { font-family:"Red Hat Display"; color:#1b1e28; background:#e6e8ee; font-weight:500 }
+.C .ombro { background:#cdd1dc } .C .g { background:#1b1e28 } .C .topo .s { opacity:.75 }
+.C .v.vale { color:#0b6b41 } .C .v.ress { color:#7d5000 } .C .v.cedo { color:#4d5266 } .C .v.nao { color:#a81f33 }
+.C .grade { position:absolute; left:34px; right:34px; top:60px; height:424px; display:grid; grid-template-columns:repeat(12,1fr); grid-template-rows:262px 1fr; gap:12px }
+.C .q { position:relative; border-radius:16px; overflow:hidden; background:#fff center/cover; padding:18px 20px }
+.C .q h3 { margin:0; font-size:19px; font-weight:800; letter-spacing:-.01em; line-height:1.15 } .C .q p { font-size:14px; margin-top:4px; color:#474c5e }
+.C .q.f { outline:4px solid #2b4bf2; outline-offset:3px }
+.C .cont { grid-column:span 7; color:#fff; display:flex; align-items:flex-end; justify-content:space-between }
+.C .cont::before { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,10,18,.86),transparent 66%) } .C .cont > * { position:relative }
+.C .cont h1 { font-size:34px; font-weight:800; letter-spacing:-.02em; line-height:1.05 } .C .cont p { color:#fff }
+.C .prim { background:#2b4bf2; color:#fff; border-radius:23px } .C .prim .g { background:#fff; color:#1b1e28 }
+.C .atu { grid-column:span 5; display:grid; grid-template-rows:auto 1fr; gap:10px }
+.C .linha { display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center; padding:7px 0 } .C .linha i { width:40px; height:40px; border-radius:9px; background:center/cover } .C .linha b { display:block; font-weight:700 } .C .linha small { font-size:13px; color:#474c5e }
+.C .pe { grid-column:span 7; background:#ffd447 } .C .pe p { max-width:170px; color:#3d3200 } .C .pe .ms { position:absolute; right:18px; top:20px; display:flex; gap:8px } .C .pe .ms i { width:80px; height:110px; border-radius:9px; background:center/cover }
+.C .vale4 { grid-column:span 5; background:#14734a; color:#fff } .C .vale4 p { color:#fff } .C .vale4 strong { font-size:44px; line-height:1; font-weight:800; letter-spacing:-.03em; display:block; margin-bottom:6px }
+.C .filtros { position:absolute; left:34px; right:34px; top:62px; display:flex; gap:8px } .C .filtros span { background:#fff; padding:8px 15px; border-radius:18px; font-weight:700; font-size:14px } .C .filtros .on { background:#1b1e28; color:#fff }
+.C .lista { position:absolute; left:34px; width:530px; top:112px; display:grid; gap:4px }
+.C .it { display:grid; grid-template-columns:44px 1fr auto; gap:14px; align-items:center; padding:7px 16px 7px 8px; border-radius:12px } .C .it i { width:44px; height:52px; border-radius:7px; background:center/cover } .C .it b { font-size:16px; font-weight:700; display:block } .C .it small { font-size:13px; color:#474c5e }
+.C .it.f { background:#fff; outline:3px solid #2b4bf2 }
+.C .prev { position:absolute; right:34px; top:112px; width:336px; height:372px; background:#fff; border-radius:16px; overflow:hidden } .C .prev .im { height:176px; background:center/cover } .C .prev .tx { padding:16px 20px; display:grid; gap:9px } .C .prev h3 { margin:0; font-size:22px; font-weight:800; line-height:1.1 }
+.C .faixa { position:absolute; left:34px; right:34px; top:60px; height:174px; border-radius:16px; background:center/cover; color:#fff; display:flex; align-items:flex-end; justify-content:space-between; padding:20px 22px; overflow:hidden } .C .faixa::before { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,10,18,.84),transparent 85%) } .C .faixa > * { position:relative } .C .faixa h1 { font-size:36px; font-weight:800; letter-spacing:-.02em }
+.C .duas { position:absolute; left:34px; right:34px; top:248px; height:236px; display:grid; grid-template-columns:1fr 1fr; gap:12px } .C .duas .q { display:grid; align-content:start; gap:9px } .C .duas .cb { display:flex; justify-content:space-between; align-items:center } .C ul { margin:4px 0 0; padding:0; list-style:none; display:grid; gap:7px; font-size:14.5px } .C li { display:flex; gap:9px; align-items:center }
+</style>
+</head>
+<body>
+<main>
+  <div class="barra"><div id="bd"></div><div id="bt"></div></div>
+  <div class="caixa" id="caixa"><div id="tela"></div></div>
+  <p class="nota" id="nota"></p>
+  <p class="nota">Teclas: <b>1 2 3</b> troca a direção, <b>Q E</b> troca a tela, <b>← →</b> move o foco, <b>Enter</b> abre o jogo, <b>Esc</b> volta. Dados de exemplo: os vereditos, os jogos instalados e as atualizações são ilustrativos. No app, as capas vêm do SteamGridDB, já no formato certo; aqui algumas aparecem cortadas.</p>
+</main>
+<script>
+const L = (s, t, k = "Named_Boxarts") => `https://raw.githubusercontent.com/libretro-thumbnails/${s}/master/${k}/${encodeURIComponent(t).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29")}.png`;
+const S = (id, f) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/${f}.jpg`;
+const N64 = "Nintendo_-_Nintendo_64";
+const retro = (t, s, n, cor, con, via, v) => ({ t, con, via, v, cor, box: L(s, n), hero: L(s, n, "Named_Snaps"), retro: true });
+const steam = (t, id, cor, via, v) => ({ t, con: "Switch", via, v, cor, box: S(id, "library_600x900"), hero: S(id, "library_hero") });
+const J = [
+  steam("Dead Cells", 588650, "#8a2f3d", "Peanuts Native", "vale"),
+  retro("Ocarina of Time", N64, "Legend of Zelda, The - Ocarina of Time (USA)", "#7a5a12", "Nintendo 64", "Ship of Harkinian", "vale"),
+  retro("Mario Kart Wii", "Nintendo_-_Wii", "Mario Kart Wii (USA)", "#1763a6", "Wii", "KartPad", "vale"),
+  steam("Cult of the Lamb", 1313140, "#a3202b", "Peanuts Native", "vale"),
+  retro("Super Mario 64", N64, "Super Mario 64 (USA)", "#1f5fae", "Nintendo 64", "SM64CoopDX", "vale"),
+  retro("Animal Crossing", "Nintendo_-_GameCube", "Animal Crossing (USA)", "#2c6e3f", "GameCube", "Nookery", "vale"),
+  retro("Silent Hill", "Sony_-_PlayStation", "Silent Hill (USA)", "#3d444d", "PlayStation", "SilentHillNativePCPort", "ress"),
+  retro("Perfect Dark", N64, "Perfect Dark (USA)", "#5a2436", "Nintendo 64", "Perfect Dark Port", "ress"),
+  retro("Star Fox 64", N64, "Star Fox 64 (USA)", "#23407a", "Nintendo 64", "Starship", "ress"),
+  retro("Banjo-Kazooie", N64, "Banjo-Kazooie (USA)", "#8c4a14", "Nintendo 64", "Banjo: Recompiled", "ress"),
+];
+const MK = J[2], multi = [1229240, 1868140, 731490, 1313140].map((i) => S(i, "library_600x900"));
+const ic = { vale: '<path d="M4.5 8.3l2.4 2.4 4.8-5"/>', ress: '<path d="M8 4.2v4.6M8 11.6v.1"/>', cedo: '<path d="M8 4.4V8l2.5 1.6"/>', nao: '<path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6"/>' };
+const nomeV = { vale: "Vale a pena", ress: "Com ressalvas", cedo: "Ainda é cedo", nao: "Não roda no seu Odin" };
+const V = (v) => `<span class="v ${v}"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.9"/>${ic[v]}</svg>${nomeV[v]}</span>`;
+const bg = (u) => `style="background-image:url('${u}')"`;
+const G = (b) => `<span class="g">${b}</span>`;
+const telas = ["Início", "Descobrir", "Jogo"], dirs = { A: "Palco", B: "Estante", C: "Painel" };
+const teses = {
+  A: "<b>A · Palco.</b> O jogo em foco toma a tela inteira e o resto some. É a evolução direta do Hydra que você já usa.",
+  B: "<b>B · Estante.</b> Os jogos são caixas numa prateleira, cada uma na proporção real do console, e a tela inteira pega a cor do jogo em foco.",
+  C: "<b>C · Painel.</b> Um resumo claro do que jogar, atualizar e conhecer. É a mais informativa e a mais distante do Hydra.",
+};
+let d = location.hash[1] || "A", t = +(location.hash[2] || 0), f = +(location.hash[3] || 0), ant = 0;
+
+const topo = () => `<div class="topo"><span class="ombro">L1</span>${["Início", "Descobrir", "Biblioteca"].map((s, i) => `<button class="s ${(t === 2 ? ant : t) === i ? "on" : ""}" ${i < 2 ? `data-t="${i}"` : ""}>${s}</button>`).join("")}<span class="ombro">R1</span><span class="sist"><span>21:14</span><span>82%</span></span></div>`;
+const dicas = (...p) => `<div class="dicas">${p.map(([b, x]) => `<span>${G(b)}${x}</span>`).join("")}</div>`;
+const jogar = `<button class="prim">${G("A")}Jogar</button>`;
+const R = {
+  A: [
+    () => { const j = J[f]; return `<div class="arte ${j.retro ? "retro" : ""}" ${bg(j.hero)}></div><div class="veu"></div>${topo()}
+      <div class="info"><h1>${j.t}</h1><div class="meta">${V(j.v)}<span class="d">${j.con}, pelo ${j.via}</span></div><div class="acoes">${jogar}</div></div>
+      <div class="fila">${J.slice(0, 8).map((x, i) => `<button data-f="${i}" aria-label="${x.t}" class="${i === f ? "f" : ""}" ${bg(x.box)}></button>`).join("")}</div>${dicas(["Y", "Detalhes"], ["☰", "Opções"])}`; },
+    () => `<div class="desc"><h2>Valem a pena no seu Odin 2</h2><div class="larga">${[0, 1, 2, 3, 4, 5].map((i) => `<button data-f="${i}" class="${i === f ? "f" : ""}"><span class="c" ${bg(J[i].box)}></span>${J[i].con}</button>`).join("")}</div>
+      <h2>Um app, vários jogos</h2><div class="multi"><div><h3>Peanuts Native</h3><p>153 jogos de Switch com um app só</p><span class="leque">${multi.map((u) => `<i ${bg(u)}></i>`).join("")}</span></div><div><h3>Banana Native</h3><p>Jogos de Switch 2. Pede 12 GB de memória.</p><br>${V("nao")}</div></div></div>${topo()}`,
+    () => `<div class="arte retro" ${bg(MK.hero)}></div><div class="veu"></div><div class="cheio"></div>${topo()}
+      <div class="jogo"><h1>Mario Kart Wii</h1><p class="porque">Duas recomps rodam este jogo. O KartPad é a melhor escolha para o seu Odin 2: já dá para jogar e foi atualizado hoje.</p><div class="acoes"><button class="prim">${G("A")}Instalar KartPad</button></div></div>
+      <div class="opcoes"><div class="op f"><div class="l"><b>KartPad</b>${V("vale")}</div><span class="d">Jogável, atualizado hoje, 778 estrelas</span><span class="d">Feito com ajuda de IA</span></div><div class="op"><div class="l"><b>DriftDroid</b>${V("vale")}</div><span class="d">Jogável, atualizado há 4 dias, 187 estrelas</span><span class="d">Feito com ajuda de IA</span></div></div>${dicas(["X", "Ver no GitHub"], ["B", "Voltar"])}`,
+  ],
+  B: [
+    () => { const j = J[f]; return `${topo()}<div class="cab"><div><h1>${j.t}</h1><p class="sub">${j.con}, pelo ${j.via}</p></div><div class="lado"><span class="etq">${V(j.v)}</span>${jogar}</div></div>
+      <div class="prat">${J.map((x, i) => [x, i]).slice(Math.max(0, f - 1)).map(([x, i]) => `<button data-f="${i}" class="${i === f ? "f" : ""}"><img src="${x.box}" alt="${x.t}"></button>`).join("")}</div>${dicas(["Y", "Detalhes"], ["☰", "Opções"])}`; },
+    () => { const a = [1, 4, 7, 8, 9], b = [0, 3, 2, 5, 6]; const est = (l, top) => `<div class="est" style="top:${top}px">${l.map((i) => `<button data-f="${i}" class="${i === f ? "f" : ""}">${V(J[i].v)}<img src="${J[i].box}" alt="${J[i].t}"></button>`).join("")}</div>`;
+      return `${topo()}<div class="consoles"><span class="on">Todos <small>442</small></span><span>Xbox 360 <small>45</small></span><span>Nintendo 64 <small>30</small></span><span>PS2 <small>24</small></span><span>GameCube <small>18</small></span><span>Switch <small>17</small></span><span>GBA <small>16</small></span><span>Wii <small>12</small></span></div>${est(a, 74)}${est(b, 272)}${dicas(["A", "Ver o jogo"], ["X", "Buscar"])}`; },
+    () => `${topo()}<div class="ficha"><img src="${MK.box}" alt="Mario Kart Wii"></div><div class="dir"><h1>Mario Kart Wii</h1><span class="etq">${V("vale")}</span>
+      <table><tr><td>Recomp</td><th class="esc">KartPad</th><th>DriftDroid</th></tr><tr><td>Estado</td><td class="esc">Jogável</td><td>Jogável</td></tr><tr><td>Atualizado</td><td class="esc">Hoje</td><td>Há 4 dias</td></tr><tr><td>Estrelas</td><td class="esc">778</td><td>187</td></tr><tr><td>Feito com IA</td><td class="esc">Sim</td><td>Sim</td></tr></table>
+      <button class="prim">${G("A")}Instalar KartPad</button></div>${dicas(["X", "Ver no GitHub"], ["B", "Voltar"])}`,
+  ],
+  C: [
+    () => { const j = J[f]; return `${topo()}<div class="grade"><button class="q cont f" ${bg(j.hero)}><span><h1>${j.t}</h1><p>${j.con}, pelo ${j.via}</p></span><span class="prim">${G("A")}Jogar</span></button>
+      <div class="q atu"><h3>Atualizações</h3><div>${[[1, "Ship of Harkinian"], [5, "Nookery"], [4, "SM64CoopDX"]].map(([i, n]) => `<div class="linha"><i ${bg(J[i].box)}></i><span><b>${J[i].t}</b><small>${n}</small></span><b>Atualizar</b></div>`).join("")}</div></div>
+      <div class="q pe"><h3>Peanuts Native</h3><p>153 jogos de Switch com um app só</p><span class="ms">${multi.slice(0, 3).map((u) => `<i ${bg(u)}></i>`).join("")}</span></div>
+      <div class="q vale4"><strong>231</strong><h3>jogáveis no catálogo</h3><p>Ver os que valem a pena no seu Odin 2</p></div></div>${dicas(["Y", "Detalhes"], ["☰", "Opções"])}`; },
+    () => { const l = [0, 1, 2, 3, 4, 5], j = J[l.includes(f) ? f : 0]; return `${topo()}<div class="filtros"><span class="on">Vale a pena</span><span>Todos os consoles</span><span>Um app, vários jogos</span><span>Sem IA</span></div>
+      <div class="lista">${l.map((i) => `<button data-f="${i}" class="it ${J[i] === j ? "f" : ""}"><i ${bg(J[i].box)}></i><span><b>${J[i].t}</b><small>${J[i].con}, pelo ${J[i].via}</small></span>${V(J[i].v)}</button>`).join("")}</div>
+      <div class="prev"><div class="im" ${bg(j.hero)}></div><div class="tx"><h3>${j.t}</h3>${V(j.v)}<span>Roda pelo ${j.via}.</span><span class="prim" style="justify-self:start">${G("A")}Ver o jogo</span></div></div>`; },
+    () => `${topo()}<div class="faixa" ${bg(MK.hero)}><h1>Mario Kart Wii</h1><span class="prim">${G("A")}Instalar KartPad</span></div>
+      <div class="duas">${[["KartPad", "Atualizado hoje", "778", 1], ["DriftDroid", "Atualizado há 4 dias", "187", 0]].map(([n, a, e, s]) => `<div class="q ${s ? "f" : ""}"><div class="cb"><h3>${n}</h3>${V("vale")}</div><ul><li>Jogável, segundo o projeto</li><li>${a}</li><li>${e} estrelas no GitHub</li><li>Feito com ajuda de IA</li></ul></div>`).join("")}</div>${dicas(["X", "Ver no GitHub"], ["B", "Voltar"])}`,
+  ],
+};
+const el = (i) => document.getElementById(i);
+function pinta() {
+  const T = el("tela"); T.className = d; T.style.setProperty("--cor", t === 2 ? MK.cor : t === 1 ? "#34404f" : J[f].cor); T.innerHTML = R[d][t]();
+  el("bd").innerHTML = Object.entries(dirs).map(([k, n]) => `<button data-d="${k}" aria-pressed="${k === d}">${k} · ${n}</button>`).join("");
+  el("bt").innerHTML = telas.map((n, i) => `<button data-t="${i}" aria-pressed="${i === t}">${n}</button>`).join("");
+  el("nota").innerHTML = teses[d]; history.replaceState(0, "", `#${d}${t}${f}`);
+}
+function vai(n) { if (n === 2 && t !== 2) ant = t; t = n; pinta(); }
+function escala() { const k = Math.min(1.6, (innerWidth - 60) / 960, Math.max(.5, (innerHeight - 170) / 540)); el("tela").style.transform = `scale(${k})`; el("caixa").style.cssText = `width:${960 * k}px;height:${540 * k}px;margin:${8 * k}px`; }
+addEventListener("click", (e) => { const b = e.target.closest("[data-d],[data-t],[data-f]"); if (!b) return; if (b.dataset.d) { d = b.dataset.d; pinta(); } else if (b.dataset.t) vai(+b.dataset.t); else { f = +b.dataset.f; pinta(); } });
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase(), max = d === "A" ? (t ? 5 : 7) : J.length - 1;
+  if ("123".includes(k)) { d = "ABC"[k - 1]; f = Math.min(f, 5); pinta(); }
+  else if (k === "q" || k === "e") vai((t + (k === "e" ? 1 : 2)) % 3);
+  else if (k === "arrowright" || k === "arrowleft") { e.preventDefault(); f = Math.max(0, Math.min(max, f + (k === "arrowright" ? 1 : -1))); pinta(); }
+  else if (k === "enter" && t !== 2) { e.preventDefault(); vai(2); } else if (k === "escape" && t === 2) vai(ant);
+});
+addEventListener("resize", escala); escala(); pinta();
+</script>
+</body>
+</html>

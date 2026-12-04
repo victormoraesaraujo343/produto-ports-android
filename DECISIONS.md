@@ -101,6 +101,28 @@
 
 **Limite:** o agrupamento depende do título do catálogo. Entradas com o nome do repositório no lugar do título (ex.: "ZeldaWWHDRecompAndroid") não se juntam ao jogo.
 
+## D-011 — v2: biblioteca completa de recomps, quase um segundo launcher
+
+**Status:** aceita (pedido do Victor) · **Data:** 2026-12-03 · desenho em `docs/v2/DESENHO.md`
+
+**Decisão:** o app passa a ajudar a decidir (veredito automático, com a nota do jogador mandando), a gerenciar (atualizar, trocar, desinstalar) e a incluir apps que rodam vários jogos. Não substitui a tela inicial do Android.
+
+**Consequência:** D-001 continua valendo; um app de vários jogos é só mais um APK oficial.
+
+## D-012 — Visual próprio, no lugar do visual do Hydra
+
+**Status:** aceita (protótipo `laboratorio/v2`) · **Data:** 2026-12-03 · substitui a parte visual da D-002
+
+**Decisão:** cada jogo é um objeto (cartucho, cartão ou estojo) que funciona sem capa; ícones Phosphor; botões do controle com o desenho de cada controle; temas escuro e claro; menu ao lado do polegar esquerdo. O mockup `_mockups/05-v2-direcoes.html` foi rejeitado.
+
+**Anotado pra depois (Victor):** ainda está "flat demais" e dá pra melhorar. Não mexer agora.
+
+## D-013 — Entram na lista de um jogo só o que dá pra verificar
+
+**Status:** proposta (escolha da IA) · **Data:** 2026-12-03
+
+**Decisão:** requisitos vêm do APK; memória só quando conferida à mão; port sem avaliação aparece como "Sem avaliação". Peanuts Native pede 12 GB, e o Odin 2 do Victor tem 8: aparece com aviso.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

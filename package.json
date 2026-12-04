@@ -7,7 +7,11 @@
     "lab": "vite --config laboratorio/vite.config.mjs --port 5192 --open /laboratorio/index.html"
   },
   "devDependencies": {
+    "@fontsource-variable/onest": "^5.3.1",
+    "@phosphor-icons/core": "^2.1.1",
     "vite": "6.4.3"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

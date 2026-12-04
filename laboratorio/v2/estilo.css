@@ -1,0 +1,123 @@
+/* PORTS v2 · sistema
+   Petróleo quase neutro no fundo, creme no que se aperta, cor só quando é estado.
+   1 unidade = 4px. Alvo de toque mínimo 48. Raios concêntricos: 20 painel, 14 controle, 10 miúdo. */
+:root {
+  --fundo: oklch(.2 .022 205); --plano: oklch(.252 .024 205); --sobe: oklch(.318 .026 205); --afunda: oklch(.17 .02 205);
+  --texto: oklch(.965 .012 95); --texto2: oklch(.79 .018 200); --fio: oklch(.95 .02 200 / .1); --brilho: oklch(1 0 0 / .06);
+  --prim: oklch(.95 .024 95); --na-prim: oklch(.22 .03 205); --prim-pe: oklch(.8 .035 95);
+  --bom: oklch(.85 .13 168); --meio: oklch(.85 .13 82); --ruim: oklch(.77 .13 25); --neutro: oklch(.84 .03 230);
+  --casca: oklch(.43 .022 205); --casca-fio: oklch(.56 .022 205); --sulco: oklch(.31 .022 205);
+  --sombra: 0 10px 24px -8px oklch(.1 .02 205 / .6); --sai: cubic-bezier(.16, 1, .3, 1);
+}
+[data-tema="claro"] {
+  --fundo: oklch(.915 .009 200); --plano: oklch(.972 .005 200); --sobe: oklch(.885 .012 200); --afunda: oklch(.86 .013 200);
+  --texto: oklch(.25 .032 205); --texto2: oklch(.45 .026 205); --fio: oklch(.25 .03 205 / .13); --brilho: oklch(1 0 0 / .8);
+  --prim: oklch(.31 .04 205); --na-prim: oklch(.975 .012 95); --prim-pe: oklch(.2 .035 205);
+  --bom: oklch(.46 .1 165); --meio: oklch(.49 .1 65); --ruim: oklch(.5 .17 25); --neutro: oklch(.45 .04 240);
+  --casca: oklch(.78 .014 200); --casca-fio: oklch(.9 .01 200); --sulco: oklch(.66 .018 200);
+  --sombra: 0 10px 22px -10px oklch(.3 .03 205 / .4);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100% }
+body { background: oklch(.13 .012 205); display: grid; grid-template-rows: auto 1fr; place-items: center; gap: 12px; padding: 14px 0 22px; overflow: hidden; font: 500 15px/1.35 "Onest Variable", sans-serif }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation }
+button:focus { outline: none }
+ul { list-style: none; padding: 0 }
+.ic { flex: none; display: block }
+.lab { display: flex; gap: 18px; font-size: 13px; color: oklch(.8 .01 200) }
+.lab div { display: flex; background: oklch(.2 .012 205); border-radius: 9px; padding: 3px }
+.lab button { padding: 5px 12px; border-radius: 7px } .lab [aria-pressed=true] { background: oklch(.36 .02 205); color: #fff }
+
+.tela { position: relative; transform-origin: 0 0; overflow: hidden; border-radius: 24px; background: var(--fundo); color: var(--texto); user-select: none; -webkit-user-select: none; outline: 1px solid oklch(.35 .015 205) }
+.cheio body { display: block; padding: 0 } .cheio .lab { display: none } .cheio .palco, .cheio .tela { width: 100vw; height: 100dvh; border-radius: 0; outline: 0 }
+.app { position: absolute; inset: 0; display: grid; grid-template-columns: 92px 1fr }
+main { min-width: 0; min-height: 0; position: relative } main > div { position: absolute; inset: 0; padding: 24px 28px 0 12px }
+main.entra > div { animation: entra .26s var(--sai) } @keyframes entra { from { transform: translateY(10px); opacity: .4 } }
+h1 { font-size: 30px; line-height: 1.08; font-weight: 700; letter-spacing: -.022em; text-wrap: balance } h2 { font-size: 16px; font-weight: 650; color: var(--texto2); margin-bottom: 10px }
+small { font-size: 13.5px; color: var(--texto2); font-weight: 450 } b { font-weight: 650 }
+.tx { min-width: 0; flex: 1; display: grid; gap: 2px } .tx > b, .tx > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* ---------- foco: anel + elevação; some no toque ---------- */
+[data-foco] { transition: transform .18s var(--sai), background-color .15s, box-shadow .18s }
+[data-entrada="controle"] .focado { outline: 3px solid var(--texto); outline-offset: 3px; z-index: 3; position: relative }
+[data-entrada="controle"] .segmentos .focado { outline-offset: -1px }
+/* o A só aparece no botão que ele vai mesmo apertar */
+.inicio:has(.focado:not(.primario, [data-peca])) .primario .bt, .pagina:has(.focado:not(.primario)) .primario .bt, .trilho:has(.focado) ~ main .primario .bt { display: none }
+[data-foco]:active, .apertado { transform: scale(.97) }
+[data-entrada="toque"] :is(.bt, .dicas, .ombro) { display: none }
+.bt { display: inline-flex } .bt svg { display: none } [data-botoes="xbox"] .bt-xbox, [data-botoes="playstation"] .bt-playstation, [data-botoes="nintendo"] .bt-nintendo { display: block !important }
+
+/* ---------- trilho ---------- */
+.trilho { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px }
+.trilho button { width: 68px; height: 64px; border-radius: 16px; display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 12px; color: var(--texto2) }
+.trilho .ativa { color: var(--texto); background: var(--sobe); box-shadow: inset 0 1px 0 var(--brilho); font-weight: 650 } .ombro { color: var(--texto2); padding: 6px }
+
+/* ---------- controles ---------- */
+.b { min-height: 52px; padding: 0 18px; border-radius: 14px; background: var(--sobe); box-shadow: inset 0 1px 0 var(--brilho); display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 650; font-size: 16px; white-space: nowrap }
+.b.so-icone { width: 52px; padding: 0; flex: none }
+.b.primario { background: var(--prim); color: var(--na-prim); box-shadow: inset 0 -3px 0 var(--prim-pe); padding: 0 20px 2px } .b.primario:active, .b.primario.apertado { box-shadow: inset 0 -1px 0 var(--prim-pe) }
+.b.perigo, .linha.perigo { color: var(--ruim) } .b.largo { min-width: 250px; min-height: 56px; font-size: 17px }
+.painel { background: var(--plano); border-radius: 20px; box-shadow: inset 0 1px 0 var(--brilho) }
+.linha { width: 100%; min-height: 60px; padding: 8px 14px; display: flex; align-items: center; gap: 14px; border-radius: 14px } .linha > .ic:last-child { color: var(--texto2) }
+.selo { width: 44px; height: 44px; border-radius: 12px; background: var(--sobe); display: grid; place-items: center; flex: none } .selo.maior { width: 60px; height: 60px; border-radius: 16px }
+.veredito { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 14.5px; white-space: nowrap } .vale { color: var(--bom) } .ress { color: var(--meio) } .cedo { color: var(--neutro) } .nao { color: var(--ruim) }
+.segmentos { display: flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--afunda) }
+.segmentos button { min-height: 48px; padding: 0 15px; border-radius: 10px; display: flex; flex: 1; align-items: center; justify-content: center; gap: 7px; color: var(--texto2); font-weight: 600; font-size: 14.5px; white-space: nowrap } .segmentos [aria-checked=true] { background: var(--sobe); color: var(--texto); box-shadow: inset 0 1px 0 var(--brilho), 0 2px 5px -1px oklch(.1 .02 205 / .35) } [data-tema="claro"] .segmentos [aria-checked=true] { background: var(--plano) }
+.trilha { width: 52px; height: 32px; border-radius: 16px; background: var(--afunda); padding: 4px; flex: none; transition: background-color .18s; box-shadow: inset 0 0 0 1.5px var(--fio) } .trilha i { width: 24px; height: 24px; border-radius: 12px; background: var(--texto2); display: grid; place-items: center; transition: transform .22s var(--sai); color: transparent }
+[aria-checked=true] > .trilha { background: var(--bom) } [aria-checked=true] > .trilha i { transform: translateX(20px); background: var(--plano); color: var(--bom) }
+.dicas { position: absolute; right: 28px; bottom: 11px; display: flex; gap: 20px; font-size: 14px; color: var(--texto2) } .dicas span { display: flex; align-items: center; gap: 6px } .dicas .bt { color: var(--texto) }
+[data-entrada="controle"] .tela:not(.empe) .rolagem { margin-bottom: 48px !important; padding-bottom: 14px !important; mask-image: linear-gradient(#000 calc(100% - 22px), transparent) }
+.rolagem { overflow: auto; scrollbar-width: none; scroll-padding: 12px; overscroll-behavior: contain } .rolagem::-webkit-scrollbar, .fileira::-webkit-scrollbar { display: none }
+.vazio { color: var(--texto2); padding: 24px 4px }
+
+/* ---------- mídia: o jogo como objeto ---------- */
+.midia { position: relative; display: block; width: 104px; aspect-ratio: 120/150; container-type: inline-size; flex: none; filter: drop-shadow(0 5px 7px oklch(.1 .02 205 / .34)) }
+.midia > svg { position: absolute; inset: 0; width: 100%; height: 100% } .casca { fill: var(--casca); stroke: var(--casca-fio); stroke-width: 1.5 } .sulco { stroke: var(--sulco); stroke-width: 3; stroke-linecap: round; fill: none } .seta { fill: var(--sulco) }
+.etiqueta { position: absolute; overflow: hidden; background: oklch(.82 .085 var(--tom)); color: oklch(.24 .05 var(--tom)); display: flex; flex-direction: column; justify-content: space-between }
+.cartucho .etiqueta { left: 11.500%; right: 11.500%; top: 11%; height: 56%; border-radius: 10cqw 10cqw 4cqw 4cqw } .cartao .etiqueta { left: 14%; right: 14%; top: 12.500%; height: 72%; border-radius: 4cqw } .disco .etiqueta { left: 19%; right: 10%; top: 5.500%; height: 89%; border-radius: 2.500cqw }
+.etiqueta b { padding: 7cqw 6cqw 0; font-size: 12.200cqw; line-height: 1.03; font-weight: 750; letter-spacing: -.025em; overflow-wrap: break-word } .etiqueta small { background: oklch(.34 .06 var(--tom)); color: oklch(.95 .03 var(--tom)); font-size: 8.400cqw; font-weight: 600; padding: 3cqw 6cqw; white-space: nowrap }
+.etiqueta img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: oklch(.82 .085 var(--tom)) } .cartucho img { object-position: 0 50% } [data-capas="nao"] .etiqueta img { display: none }
+.midia.mini { width: 56px; filter: none } .mini .etiqueta b, .mini .etiqueta small { font-size: 0; min-height: 13cqw } .midia.grande { width: 150px } .midia.enorme { width: 204px }
+
+/* ---------- início ---------- */
+.inicio { display: grid; grid-template: 248px 1fr / minmax(0, 1fr) 262px; gap: 18px 22px }
+.continuar { min-width: 0; display: flex; align-items: center; gap: 20px; padding: 16px 20px } .sobre { min-width: 0; display: grid; gap: 6px } .sobre p { color: var(--texto2); font-size: 15.5px } .fatos { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14.5px; margin: 2px 0 12px } .fatos li { display: flex; gap: 6px; align-items: center } .acoes { display: flex; gap: 10px }
+.cuidar { min-width: 0 } .cuidar .linha { padding: 8px 4px; margin-bottom: 4px }
+.estante { grid-column: 1/-1; min-width: 0 } .estante h2 { margin-bottom: 4px } .fileira { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 14px 8px 12px; margin: -6px -28px 0 -8px; scroll-padding: 0 40px }
+.peca { border-radius: 16px; padding: 8px 10px; flex: none } .peca.escolhida { background: var(--plano) } [data-entrada="controle"] .peca.focado { transform: translateY(-4px); background: var(--sobe) }
+.achar { width: 124px; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; color: var(--texto2); box-shadow: inset 0 0 0 1.5px var(--fio); font-size: 14px }
+
+/* ---------- descobrir ---------- */
+.descobrir { display: flex; flex-direction: column } .barra { display: flex; gap: 14px; padding-bottom: 12px } .busca { flex: 1; min-width: 0; height: 52px; border-radius: 14px; background: var(--afunda); display: flex; align-items: center; gap: 10px; padding: 0 14px; color: var(--texto2) } .busca span:not(.bt) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.filtros { display: flex; gap: 6px } .filtro { height: 52px; padding: 0 14px; border-radius: 14px; color: var(--texto2); font-weight: 600; white-space: nowrap } .filtro[aria-pressed=true] { background: var(--sobe); color: var(--texto); box-shadow: inset 0 1px 0 var(--brilho) }
+.descobrir .rolagem { flex: 1; margin: 0 -28px 0 -8px; padding: 8px 28px 56px 8px } .dupla, .lista { display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .varios { margin-bottom: 22px }
+.multiapp { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px } .varios .tx b { font-size: 17px } .varios .tx small { white-space: normal } .item { display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 12px; min-height: 92px; position: relative } .item .tx > b { font-size: 16.5px } .item .veredito { margin-top: 3px; font-size: 14px } .tem { position: absolute; right: 16px; bottom: 13px; display: flex; gap: 5px; align-items: center; font-size: 13.5px; color: var(--texto2) }
+
+/* ---------- biblioteca ---------- */
+.biblioteca { display: flex; flex-direction: column } .cab { display: flex; justify-content: space-between; align-items: center } .cab p { color: var(--texto2); margin-top: 3px } .espaco { display: flex; gap: 3px; height: 12px; margin: 16px 0 10px } .espaco i { background: oklch(.74 .1 var(--tom)); border-radius: 3px } .espaco i:first-child { border-radius: 6px 3px 3px 6px } .espaco i:last-child { border-radius: 3px 6px 6px 3px }
+.biblioteca .rolagem { flex: 1; margin: 0 -28px 0 -12px; padding: 4px 28px 56px 4px } .reg { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--fio) } .reg:last-child { border: 0 } .abre { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 2px 8px; border-radius: 14px } .abre .midia { width: 48px } .tam { display: flex; align-items: center; gap: 8px; width: 92px; font-variant-numeric: tabular-nums } .cor { width: 10px; height: 10px; border-radius: 3px; background: oklch(.74 .1 var(--tom)) } .ok { white-space: nowrap; width: 128px; display: flex; gap: 6px; align-items: center; color: var(--texto2); font-size: 14px } .reg > .b:not(.so-icone) { width: 128px }
+
+/* ---------- ajustes ---------- */
+.ajustes { display: flex; flex-direction: column; gap: 14px } .colunas { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin: 0 -8px; padding: 4px 8px 56px } .ajustes section { margin-bottom: 18px } .grupo { padding: 6px } .linha.empilha { flex-wrap: wrap; gap: 8px } .empilha .tx, .empilha .segmentos { flex: 1 0 100% } .chave .tx > small { white-space: normal } .ficha { display: grid; grid-template-columns: auto auto; justify-content: space-between; white-space: nowrap; gap: 16px 12px; padding: 18px } .ficha div { display: flex; gap: 10px; align-items: center; font-size: 14.5px }
+
+/* ---------- página do jogo ---------- */
+.pagina { display: grid; grid-template: 1fr 80px / 232px 1fr; gap: 0 26px } .lado { display: grid; justify-items: center; align-content: start; gap: 12px; padding-top: 4px } .voltar { justify-self: start } .corpo { min-width: 0; min-height: 0 } .corpo header { display: flex; justify-content: space-between; gap: 20px; align-items: center } .corpo header .veredito { font-size: 17px } .frase { color: var(--texto2); font-size: 16px; margin: 8px 0 14px }
+.fatores { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 14px 18px; margin-bottom: 14px } .fatores li { display: flex; align-items: center; gap: 9px } .fatores span { display: grid } .fatores small { font-size: 12.5px } .fatores b { font-size: 14.5px; white-space: nowrap } .fatores .ic { color: var(--texto2) } .fatores .bom .ic { color: var(--bom) } .fatores .meio .ic { color: var(--meio) }
+.recomps { display: grid; gap: 10px } .op { display: flex; align-items: center; padding-right: 8px } .op > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 68px; border-radius: 20px } .op.sel { background: var(--sobe) } .op .so-icone { background: none; box-shadow: none } .op em { font-style: normal; font-size: 12.5px; background: var(--prim); color: var(--na-prim); border-radius: 7px; padding: 2px 8px; margin-left: 9px } .radio { width: 24px; height: 24px; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--texto2); flex: none } [aria-checked=true] > .radio { box-shadow: inset 0 0 0 7px var(--texto) }
+.rodape { grid-column: 1/-1; display: flex; align-items: center; justify-content: flex-end; gap: 10px } .rodape .dicas { position: static; margin-right: auto; padding-left: 6px } .baixando { position: relative; overflow: hidden; width: 320px; height: 56px; border-radius: 14px; background: var(--afunda); display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-weight: 600 } .baixando > i { position: absolute; inset: 0; background: var(--sobe); transform-origin: 0 0; transform: scaleX(var(--p)); transition: transform .12s linear } .baixando > :not(i) { position: relative; font-variant-numeric: tabular-nums }
+
+/* ---------- camadas ---------- */
+.veu { position: absolute; inset: 0; z-index: 10; background: oklch(.12 .02 205 / .62); animation: some .18s } @keyframes some { from { opacity: 0 } }
+.gaveta { position: absolute; inset: 12px 12px 12px auto; width: 372px; border-radius: 22px; background: var(--plano); padding: 14px; box-shadow: var(--sombra); overflow: auto; scrollbar-width: none; animation: lado .26s var(--sai) } @keyframes lado { from { transform: translateX(40px) } } .gaveta header { display: flex; gap: 12px; align-items: center; padding: 2px 2px 12px 6px } .gaveta header b { font-size: 17px } .minha { display: grid; gap: 8px; padding: 0 2px 12px } .minha > b { padding-left: 6px } .minha .segmentos button { padding: 0 8px } .menu .linha { min-height: 54px } .menu .linha > .ic:first-child { color: inherit }
+.pergunta { height: 100%; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; padding: 0 12px } .pergunta h2 { color: var(--texto); font-size: 22px; margin: 8px 0 0; line-height: 1.15 } .pergunta p { color: var(--texto2); margin-bottom: 10px } .pergunta .b { width: 100% }
+.aviso { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; z-index: 12; background: var(--texto); color: var(--fundo); border-radius: 14px; padding: 13px 18px; display: flex; gap: 10px; align-items: center; font-weight: 600; white-space: nowrap; box-shadow: var(--sombra); animation: entra .24s var(--sai) }
+.abrindo { position: absolute; inset: 0; z-index: 11; background: var(--fundo); display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; animation: some .2s } .abrindo .midia { animation: encaixa .7s var(--sai); margin-bottom: 12px } .abrindo p { color: var(--texto2) } @keyframes encaixa { from { transform: translateY(-60px) } }
+
+/* ---------- em pé ---------- */
+.empe .app { grid-template: 1fr 84px / 1fr } .empe .app > main { grid-row: 1 } .empe .trilho { grid-row: 2; flex-direction: row; border-top: 1px solid var(--fio); gap: 8px } .empe .trilho button { width: 82px } .empe .ombro { display: none } .empe .dicas { display: none } .empe main > div { padding: 22px 18px 0 }
+.empe .inicio { display: block; overflow: auto; scrollbar-width: none } .empe .continuar { display: grid; grid-template: 1fr auto auto 1fr auto / 118px minmax(0, 1fr); gap: 4px 18px; padding: 18px } .empe .continuar .midia { width: 118px; grid-area: 1 / 1 / 5 / 2 } .empe .continuar .sobre { display: contents } .empe .continuar h1 { grid-area: 1 / 2; align-self: end; font-size: 26px } .empe .continuar .sobre p { grid-area: 2 / 2 } .empe .fatos { grid-area: 3 / 2; margin: 4px 0 0 } .empe .acoes { grid-area: 5 / 1 / 6 / 3; margin-top: 14px } .empe .acoes .primario { flex: 1 } .empe .cuidar { margin: 22px 0 } .empe .fileira { margin: 0 -18px 0 -8px }
+.empe .barra { flex-direction: column; gap: 8px } .empe .busca { flex: none } .empe .filtros { overflow: auto; scrollbar-width: none; margin: 0 -18px } .empe .filtros::before { content: ""; flex: 0 0 12px } .empe .dupla, .empe .lista, .empe .colunas { grid-template-columns: minmax(0, 1fr) } .empe .multiapp { flex-wrap: wrap; gap: 8px 14px } .empe .multiapp .tx { flex: 1 0 200px } .empe .multiapp .veredito { margin-left: 74px } .empe .ficha { font-size: 14px; gap: 16px 8px } .empe .ficha div { font-size: 13.5px } .empe .descobrir .rolagem { margin: 0 -18px; padding: 4px 18px 24px } .empe .colunas { gap: 0 }
+.empe .tam { display: none } .empe .reg { gap: 8px } .empe .biblioteca .rolagem { margin: 0 -10px; padding: 0 4px 20px } .empe .reg > .b:not(.so-icone), .empe .ok { width: 112px; padding: 0 } .empe .abre { gap: 10px; padding: 2px }
+.empe .pagina { display: flex; flex-direction: column; gap: 14px } .empe .lado { grid-template-columns: 52px 1fr 52px; align-items: start } .empe .enorme { width: 168px } .empe .corpo { flex: 1; overflow: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px } .empe .corpo header { display: grid; gap: 8px } .empe .fatores { grid-template-columns: 1fr 1fr; gap: 14px } .empe .rodape { padding: 0 0 12px } .empe .rodape .largo, .empe .baixando { flex: 1; width: auto }
+.empe .gaveta { inset: auto 0 0; width: auto; border-radius: 24px 24px 0 0; padding: 18px 16px 22px; animation-name: sobe } @keyframes sobe { from { transform: translateY(60px) } } .empe .aviso { bottom: 98px; white-space: normal; width: calc(100% - 36px) }
+@media (prefers-reduced-motion: reduce) { *, ::before { animation-duration: .01s !important; transition-duration: .01s !important } }
