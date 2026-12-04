@@ -52,7 +52,7 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, s
     val foco = LocalFocusManager.current
     // L2 e R2 andam quatro linhas de uma vez
     SideEffect { nav.pular = { n -> repeat(4) { foco.moveFocus(if (n > 0) FocusDirection.Down else FocusDirection.Up) } } }
-    Ambiente(tomDoAmbiente(nav, d)) {
+    Ambiente(tomDoAmbiente(nav, d), arteDoFundo(nav, d), longe = nav.tela is Tela.DoJogo) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val emPe = maxHeight > maxWidth
             val base = LocalDensity.current
@@ -68,10 +68,10 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, s
                 val recuo by animateFloatAsState(if (encaixando) .955f else if (nav.gaveta != null) .985f else 1f, spring(.9f, 260f), label = "recuo")
                 Box(Modifier.fillMaxSize().graphicsLayer { scaleX = recuo; scaleY = recuo }) {
                     CompositionLocalProvider(LocalCamadaAtiva provides (nav.gaveta == null)) {
-                        if (emPe) Column(Modifier.fillMaxSize().safeDrawingPadding()) { Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, true) }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela)) { AbasDeBaixo(nav) } }
+                        if (emPe) Column(Modifier.fillMaxSize().safeDrawingPadding()) { Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, true) }; val anel = remember { Anel() }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela), LocalAnel provides anel) { Box(Modifier.comAnel(anel)) { AbasDeBaixo(nav) } } }
                         else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
                             // página de jogo, app e busca usam a tela toda: têm o próprio caminho de volta
-                            AnimatedVisibility(nav.tela is Tela.DeSecao, enter = slideInVertically(tween(260, easing = Sai)) { -it } + fadeIn(tween(160)) + androidx.compose.animation.expandVertically(tween(260, easing = Sai)), exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(180))) { CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela)) { BarraDeCima(nav, d) } }
+                            AnimatedVisibility(nav.tela is Tela.DeSecao, enter = slideInVertically(tween(260, easing = Sai)) { -it } + fadeIn(tween(160)) + androidx.compose.animation.expandVertically(tween(260, easing = Sai)), exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(180))) { val anel = remember { Anel() }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela), LocalAnel provides anel) { Box(Modifier.comAnel(anel)) { BarraDeCima(nav, d) } } }
                             Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, false) }
                         }
                     }
@@ -79,7 +79,9 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, s
                 Gavetas(nav, d)
                 nav.encaixando?.let { p ->
                     val acoes = LocalAcoes.current
-                    Encaixe(p, nav.pecas.onde[p.id] ?: androidx.compose.ui.geometry.Rect.Zero, aoComecar = { nav.pecas.voando = p.id }, aoEncaixar = { acoes.abrirAgora(p.id) })
+                    val de = remember(p.id) { nav.pecas.lugarDe(p.id) ?: androidx.compose.ui.geometry.Rect.Zero }
+                    val comecar = { nav.pecas.voando = p.id }; val abrir = { acoes.abrirAgora(p.id) }
+                    if (LocalRepositorio.current.ajustes.capasSimples) AberturaSimples(p, de, comecar, abrir) else Encaixe(p, de, comecar, abrir)
                 }
                 Aviso(aviso, emPe)
             }
@@ -90,9 +92,21 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, s
 /** A luz do ambiente vem do jogo que está em primeiro plano. */
 @Composable
 private fun tomDoAmbiente(nav: Navegacao, d: Dados?): Float? {
-    val chave = when (val t = nav.tela) { is Tela.DoJogo -> t.chave; Tela.DeSecao(Secao.INICIO) -> nav.destaque ?: d?.instalados?.firstOrNull()?.chave; else -> null } ?: return null
+    val chave = when (val t = nav.tela) { is Tela.DoJogo -> t.chave; is Tela.Capas -> t.chave; Tela.DeSecao(Secao.INICIO) -> nav.destaque ?: d?.instalados?.firstOrNull()?.chave; else -> null } ?: return null
     val j = d?.jogo(chave) ?: return null
     return remember(chave) { Formas.tom(Jogos.chave(j.principal.titulo)).toFloat() }
+}
+
+/** A arte atrás da tela, no Início e na página do jogo. Espera o jogador parar num jogo: quem passa rápido não carrega nada. */
+@Composable
+private fun arteDoFundo(nav: Navegacao, d: Dados?): String? {
+    val repo = LocalRepositorio.current
+    val j = when (val t = nav.tela) { is Tela.DoJogo -> d?.jogo(t.chave); Tela.DeSecao(Secao.INICIO) -> d?.let { it.jogo(nav.destaque.orEmpty()) ?: it.instalados.firstOrNull().takeIf { _ -> nav.destaque == null } }; else -> null }
+    val p = j?.let { q -> (nav.tela as? Tela.DoJogo)?.let { t -> q.fontes.find { it.port.id == nav.escolhas[t.chave] } } ?: q.principal }
+    val url = p?.port?.fundo?.takeIf { repo.ajustes.fundo }
+    var pronta by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(p?.port?.id, url) { kotlinx.coroutines.delay(220); p?.port?.id?.let(repo::pedirArtes); pronta = url }
+    return pronta
 }
 
 @Composable
@@ -113,7 +127,8 @@ private fun Telas(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, semAnimacao
     ) { t ->
         val camada = nav.camada(t)
         // a tela que está saindo não disputa foco com a que entra
-        CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (LocalCamadaAtiva.current && t == nav.tela)) {
+        val anel = remember { Anel() }
+        CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (LocalCamadaAtiva.current && t == nav.tela), LocalAnel provides anel) { Box(Modifier.fillMaxSize().comAnel(anel)) {
             when {
                 t == Tela.DeSecao(Secao.AJUSTES) -> if (emPe) AjustesEmPe(d) else AjustesDeitado(d)
                 d == null -> SemLista(estado)
@@ -127,9 +142,10 @@ private fun Telas(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, semAnimacao
                 t is Tela.DoJogo -> d.jogo(t.chave)?.let { TelaJogo(it, d) } ?: LaunchedEffect(Unit) { if (nav.tela == t) nav.voltar() }
                 t is Tela.DoApp -> d.apps.find { it.id == t.id }?.let { TelaApp(it, d) } ?: LaunchedEffect(Unit) { if (nav.tela == t) nav.voltar() }
                 t == Tela.Busca -> TelaBusca(d)
+                t is Tela.Capas -> d.jogo(t.chave)?.let { j -> TelaCapas(j, j.fontes.find { it.port.id == t.id } ?: j.principal) } ?: LaunchedEffect(Unit) { if (nav.tela == t) nav.voltar() }
             }
             GuardaDeFoco(camada)
-        }
+        } }
     }
 }
 
@@ -161,7 +177,7 @@ private fun AbasDeBaixo(nav: Navegacao) {
                 val ativa = s == nav.secao
                 val sobe by animateFloatAsState(if (ativa) 1f else 0f, spring(.6f, 420f), label = "aba")
                 Column(
-                    Modifier.weight(1f).height(58.dp).apertavel("s-${s.name}", raio = 18.dp, folga = (-2).dp, papel = Role.Tab, selecionado = ativa, lembrar = false, cresce = 1f) { nav.ir(s) }.then(if (ativa) Modifier.placa(c.sobe, 18.dp, .3f) else Modifier),
+                    Modifier.weight(1f).height(58.dp).apertavel("s-${s.name}", raio = 18.dp, folga = (-2).dp, papel = Role.Tab, selecionado = ativa, lembrar = false) { nav.ir(s) }.then(if (ativa) Modifier.placa(c.sobe, 18.dp, .3f) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) { Icone(if (ativa) s.iconeAtivo else s.icone, 25.dp, if (ativa) c.texto else c.texto2, Modifier.graphicsLayer { translationY = -sobe * 1.5.dp.toPx(); scaleX = 1 + .08f * sobe; scaleY = 1 + .08f * sobe }); Texto(s.nome, Tipo.trilho, cor = if (ativa) c.texto else c.texto2, linhas = 1) }
             }

@@ -113,7 +113,7 @@ fun Linha(
     titulo: String, foco: String, modifier: Modifier = Modifier, icone: Int? = null, sub: String? = null, cor: Color = cores.texto, inicial: Boolean = false,
     papel: Role = Role.Button, selecionado: Boolean? = null, aoApertar: () -> Unit, fim: @Composable RowScope.() -> Unit = {},
 ) = Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp).apertavel(foco, inicial, papel = papel, selecionado = selecionado, folga = (-2).dp, cresce = 1f, aoApertar = aoApertar).padding(horizontal = 14.dp, vertical = 8.dp),
+    modifier.fillMaxWidth().heightIn(min = 56.dp).apertavel(foco, inicial, papel = papel, selecionado = selecionado, folga = (-2).dp, aoApertar = aoApertar).padding(horizontal = 14.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     if (icone != null) Icone(icone, 24.dp, cor)
@@ -155,7 +155,7 @@ fun <T> Segmentos(foco: String, opcoes: List<Opcao<T>>, atual: T?, modifier: Mod
                 val sel = i == qual
                 Row(
                     Modifier.weight(o.nome.length + 5f).onGloballyPositioned { lugares[i] = it.positionInParent().x.toInt() to it.size.width }.height(48.dp)
-                        .apertavel("$foco-${o.nome}", raio = 10.dp, folga = (-3).dp, papel = Role.RadioButton, selecionado = sel, cresce = 1f) { aoEscolher(o.valor) }.padding(horizontal = 4.dp),
+                        .apertavel("$foco-${o.nome}", raio = 10.dp, folga = (-3).dp, papel = Role.RadioButton, selecionado = sel) { aoEscolher(o.valor) }.padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     (if (sel) o.iconeAtivo else o.icone)?.let { Icone(it, 20.dp, if (sel) c.texto else c.texto2) }

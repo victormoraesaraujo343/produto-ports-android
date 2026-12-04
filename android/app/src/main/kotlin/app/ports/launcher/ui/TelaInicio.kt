@@ -62,7 +62,7 @@ private fun Destaque(j: JogoNaTela, modifier: Modifier) {
 
 /** O A aparece no botão principal só quando é ele que o A aciona: com o foco nele ou na estante. */
 @Composable
-private fun glifoNoDestaque(): Botao? = Botao.A.takeIf { LocalNav.current.foco.let { it == null || it == "jogar" || it.startsWith("peca-") } }
+private fun glifoNoDestaque(): Botao? = Botao.A.takeIf { focoDaTela().let { it == null || it == "jogar" || it.startsWith("peca-") } }
 
 @Composable
 private fun Cabeca(p: PortNaTela, modifier: Modifier = Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {

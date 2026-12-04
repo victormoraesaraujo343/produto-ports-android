@@ -4,43 +4,37 @@
 
 ## Onde estamos
 
-**v2.0.0 na `main`**, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`), ao lado da 0.2.0. O robô novo também está na `main` do `ports-catalogue`. Ainda não há APK publicado em Releases.
+**v2.2.0 na branch `v2.2`**, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). O robô que conserta as capas está na branch `capas-certas` do `ports-catalogue`. Ainda não há APK publicado em Releases.
 
-**2.1.0 (2026-12-04):** sons de interface (D-018), montada e testada em emulador. Ainda não usada no celular nem no Odin.
+## O que a v2.2 traz
 
-## O que a v2 faz
-
-- 549 jogos na lista, com veredito pro aparelho; 3 apps de vários jogos (172 jogos).
-- Instalar, atualizar, trocar, abrir, dar nota e desinstalar, com download que continua atrás de um jogo.
-- Interface de console deitada e versão própria em pé, controle e toque, temas escuro e claro (D-016).
-- Peças 3D do Blender e encaixe ao jogar.
-- Jogo é nome e ano: 289 dos 439 ports têm ano, e nenhum ficou ambíguo. 208 capas conferidas a olho.
+- Capas pela versão de que o port saiu: 246 de 452 ports com capa (eram 226), 321 com ano (eram 296), nenhuma caixa de portátil fora de lugar. As 30 capas que mudaram foram conferidas a olho.
+- Trocar a capa de um jogo pelo app, com SteamGridDB e IGDB.
+- Arte do jogo no fundo; arte e capturas oficiais na galeria com a chave do IGDB.
+- Peças 3D ou capas simples.
+- Prateleira e foco refeitos.
+- `ports://port/<id>` pra Lista de jogos.
 
 ## Evidência
 
 | O quê | Selo |
 |---|---|
-| Navegação por controle, rolagem, encaixe com cartucho e CD, abrir e voltar | `TESTADO NO APARELHO` (por comandos, sem mão humana) |
-| Instalar, atualizar, cancelar, desinstalar, em segundo plano, sem rede, girar, processo morto | testado em emulador (Android 15) |
-| 24 mil eventos aleatórios sem travar | emulador |
-| Sons: qual toca em cada ação, trocar de conjunto, desligar, erro sem rede | testado em emulador (por registro, sem ouvir) |
-| Sons: como soam no aparelho, e o de instalação pronta | `PENDENTE` |
-| Última versão instalada (anos dos jogos, volta do jogo sem tela preta) | `PENDENTE` no aparelho: o Odin estava bloqueado |
+| Prateleira, foco, gavetas, capas simples, encaixe, link de fora, deitado e em pé, toque e controle | testado em emulador (Android 15), quadro a quadro |
+| Regras de capa, galeria e leitura do IGDB | testes automáticos |
+| Uso da 2.2.0 no Odin | `PENDENTE`: instalada, mas o aparelho estava bloqueado |
+| IGDB e troca de capa com o SteamGridDB ao vivo | `PENDENTE`: precisam da chave do Victor |
 | Analógico direito girando a peça | `PENDENTE`: só testado com o dedo |
 | Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
-- Ligar "Permitir desta fonte" na primeira instalação.
-- Listar na issue #14 as animações que ficaram estranhas no uso.
+- Usar a 2.2.0 e dizer o que ainda incomoda nas animações (#14).
+- Colar as chaves em Ajustes › Aparência: SteamGridDB e IGDB.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
 - Conferir D-005, D-013 e D-015.
 
 ## Próximo
 
-- Desempenho em celulares simples: issue #15. O Victor usou a v2 no Odin, gostou do conjunto e sentiu o app um pouco pesado.
-- Capas: console errado (#11), trocar pelo app (#12), IGDB (#13).
-- Refino de animações e visual: #14.
-- Títulos com o nome do projeto no lugar do jogo ("ZeldaWWHDRecompAndroid", "Ico-PC"): corrigir em `cover-overrides.json`.
-- 216 ports ainda sem capa.
-- Issue #6 (desktop).
+- Ports pra PC, começando pelo Linux: #6.
+- Desempenho em celulares simples: #15.
+- 206 ports ainda sem capa.

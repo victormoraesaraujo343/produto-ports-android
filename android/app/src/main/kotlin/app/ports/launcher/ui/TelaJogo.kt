@@ -13,8 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,7 +69,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
             Spacer(Modifier.height(8.dp))
         }
     }
-    val principal: @Composable (Modifier) -> Unit = { m -> AcaoPrincipal(p, "principal", m, Botao.A.takeIf { nav.foco == null || nav.foco == "principal" }, inicial = true, app = app, acima = ultima.takeIf { galeria.isNotEmpty() || variasLinhas }) }
+    val principal: @Composable (Modifier) -> Unit = { m -> AcaoPrincipal(p, "principal", m, Botao.A.takeIf { focoDaTela().let { it == null || it == "principal" } }, inicial = true, app = app, acima = ultima.takeIf { galeria.isNotEmpty() || variasLinhas }) }
     val atualizar: @Composable () -> Unit = { if (p.port.appMulti == null && p.estado == Estado.ATUALIZAR) BotaoTexto("Atualizar", "atualizar", icone = R.drawable.ph_arrows_clockwise, reserva = "principal") { acoes.instalar(p.port.id) } }
     if (LocalEmPe.current) Column(Modifier.fillMaxSize().padding(18.dp, 18.dp, 18.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -151,7 +152,8 @@ private fun Galeria(urls: List<String>, chamada: FocusRequester, grande: Boolean
 @Composable
 fun ImagemDaRede(url: String, largura: Int, escala: ContentScale, modifier: Modifier = Modifier) {
     val repo = LocalRepositorio.current
-    val img by produceState<ImageBitmap?>(null, url, largura) { value = repo.imagens.carregarInsistindo(url, largura) }
+    var img by remember(url, largura) { mutableStateOf(repo.imagens.pronta(url, largura)) }
+    LaunchedEffect(url, largura) { if (img == null) img = repo.imagens.carregarInsistindo(url, largura) }
     // pixel art pequena fica nítida; imagem grande suaviza
     img?.let { Image(it, null, modifier, contentScale = escala, filterQuality = if (it.width < 400) FilterQuality.None else FilterQuality.Low) }
 }

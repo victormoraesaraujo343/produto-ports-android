@@ -28,6 +28,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
@@ -94,15 +100,17 @@ private val grao by lazy {
 
 /** O fundo do app. `tom`: matiz do jogo em foco; a luz do ambiente muda com ele, devagar. */
 @Composable
-fun Ambiente(tom: Float?, conteudo: @Composable BoxScope.() -> Unit) {
+fun Ambiente(tom: Float?, arte: String?, longe: Boolean, conteudo: @Composable BoxScope.() -> Unit) {
     val c = cores
     val x by animateFloatAsState(tom?.let { kotlin.math.cos(Math.toRadians(it.toDouble())).toFloat() } ?: 0f, tween(900), label = "tomX")
     val y by animateFloatAsState(tom?.let { kotlin.math.sin(Math.toRadians(it.toDouble())).toFloat() } ?: 0f, tween(900), label = "tomY")
     val forca = kotlin.math.hypot(x, y).coerceAtMost(1f)
     val matiz = Math.toDegrees(kotlin.math.atan2(y, x).toDouble()).toFloat()
     val luz = if (c.escuro) oklch(.40f, .03f + .045f * forca, if (forca > .05f) matiz else 205f) else oklch(.99f, .004f + .02f * forca, if (forca > .05f) matiz else 205f)
+    Box(Modifier.fillMaxSize().background(c.fundo)) {
+    Arte(arte, longe)
     Box(
-        Modifier.fillMaxSize().background(c.fundo).drawBehind {
+        Modifier.fillMaxSize().drawBehind {
             drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .62f else .95f), Color.Transparent), Offset(size.width * .26f, -size.height * .12f), size.maxDimension * .78f))
             drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .20f else .4f), Color.Transparent), Offset(size.width * 1.02f, size.height * .5f), size.maxDimension * .5f))
             drawRect(Brush.verticalGradient(0f to Color.Transparent, .55f to Color.Transparent, 1f to Color.Black.copy(alpha = if (c.escuro) .34f else .05f)))
@@ -110,6 +118,28 @@ fun Ambiente(tom: Float?, conteudo: @Composable BoxScope.() -> Unit) {
         },
         content = conteudo,
     )
+    }
+}
+
+/** A arte do jogo, acesa em cima à direita e apagada onde há texto e peças. `longe`: há texto por toda a tela, e ela fica só de clima. */
+@Composable
+private fun Arte(url: String?, longe: Boolean) {
+    val repo = LocalRepositorio.current
+    val c = cores
+    // a imagem nova só troca depois de pronta: o fundo não pisca vazio no meio
+    val img by produceState<ImageBitmap?>(null, url) { value = url?.let { repo.imagens.carregar(it, 1280) } }
+    val veu by animateFloatAsState(if (longe) 1f else 0f, tween(420), label = "veu")
+    Crossfade(img, animationSpec = tween(620), label = "arte") { i ->
+        if (i != null) Image(i, null, Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            val v = c.fundo
+            // arte pequena, de jogo antigo, fica mais longe: ampliada, ela só serve de clima
+            val base = (if (i.width < 700) .62f else .42f) + if (c.escuro) 0f else .22f
+            drawRect(v.copy(alpha = (base + (.84f - base) * veu).coerceAtMost(.9f)))
+            drawRect(Brush.horizontalGradient(0f to v.copy(alpha = .62f), .55f to Color.Transparent))
+            drawRect(Brush.verticalGradient(0f to v.copy(alpha = .45f), .22f to Color.Transparent, .42f to Color.Transparent, .8f to v))
+        }, contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium)
+    }
 }
 
 /** A prateleira em que as peças ficam de pé: tampo com luz na quina e sombra por baixo. */

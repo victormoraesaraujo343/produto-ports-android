@@ -70,7 +70,7 @@ private fun Teclado(modifier: Modifier) {
 }
 
 @Composable
-fun Campo(valor: String, dica: String, modifier: Modifier = Modifier, editavel: Boolean = true, aoConcluir: () -> Unit = {}, aoMudar: (String) -> Unit) {
+fun Campo(valor: String, dica: String, modifier: Modifier = Modifier, editavel: Boolean = true, primeiro: Boolean = true, aoConcluir: () -> Unit = {}, aoMudar: (String) -> Unit) {
     val nav = LocalNav.current
     val pedir = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
@@ -82,7 +82,7 @@ fun Campo(valor: String, dica: String, modifier: Modifier = Modifier, editavel: 
                     valor, aoMudar, Modifier.fillMaxWidth().focusRequester(pedir), singleLine = true, textStyle = Tipo.forte.copy(color = cores.texto), cursorBrush = SolidColor(cores.texto),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false), keyboardActions = KeyboardActions(onDone = { teclado?.hide(); aoConcluir() }),
                 )
-                LaunchedEffect(Unit) { runCatching { pedir.requestFocus() } }
+                if (primeiro) LaunchedEffect(Unit) { runCatching { pedir.requestFocus() } }
                 DisposableEffect(Unit) { nav.digitando = true; onDispose { nav.digitando = false } }
             } else Texto(valor, Tipo.forte, linhas = 1)
         }

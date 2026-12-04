@@ -3,7 +3,6 @@ package app.ports.launcher.ui
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -21,16 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -58,6 +53,15 @@ enum class Entrada { XBOX, PLAYSTATION, NINTENDO, TOQUE }
 class EstadoEntrada { var atual by mutableStateOf(Entrada.XBOX) }
 val LocalEntrada = compositionLocalOf { EstadoEntrada() }
 val comControle: Boolean @Composable get() = LocalEntrada.current.atual != Entrada.TOQUE
+
+/** O foco da tela, sem mudar quando ele passa pra gaveta: o que está atrás fica como estava. */
+@Composable
+fun focoDaTela(): String? {
+    val nav = LocalNav.current
+    val guardado = remember { arrayOfNulls<String>(1) }
+    if (LocalCamadaAtiva.current) guardado[0] = nav.foco
+    return guardado[0]
+}
 
 class Camada {
     var ultimo: String? = null
@@ -104,7 +108,6 @@ fun Modifier.apertavel(
     lembrar: Boolean = true,
     chamada: FocusRequester? = null,
     acima: FocusRequester? = null,
-    cresce: Float = 1.025f,
     anelado: Boolean = true,
     reserva: String? = null,
     som: Som = Som.CONFIRMAR,
@@ -114,19 +117,18 @@ fun Modifier.apertavel(
 ): Modifier = composed {
     val camada = LocalCamada.current
     val ativa = LocalCamadaAtiva.current
-    val toque = !comControle
     val vibrar = LocalVibrar.current
     val sons = LocalSons.current
     val vista = LocalView.current
-    val c = cores
     val nav = LocalNavOpcional.current
     val proprio = remember { FocusRequester() }
     val pedir = chamada ?: proprio
     var focado by remember { mutableStateOf(false) }
     var dedo by remember { mutableStateOf(false) }
     var tecla by remember { mutableStateOf(false) }
-    val escala by animateFloatAsState(if (dedo || tecla) .965f else if (focado && !toque) cresce else 1f, spring(.55f, 700f), label = "aperto")
-    val anel by animateFloatAsState(if (focado && !toque) 1f else 0f, if (focado) spring(.7f, 900f) else tween(90), label = "anel")
+    val escala by animateFloatAsState(if (dedo || tecla) .965f else 1f, spring(.55f, 700f), label = "aperto")
+    val anel = LocalAnel.current
+    val (caixa, lugar) = rememberLugar(raio, folga)
     val apertar by rememberUpdatedState { if (vibrar) vista.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); sons?.pedir(som); aoApertar() }
     val segurar by rememberUpdatedState(aoSegurar)
 
@@ -144,18 +146,10 @@ fun Modifier.apertavel(
     // o item em foco sumiu da tela (virou outro botão, foi desinstalado): o foco vai pra `reserva` ou pro inicial
     val focadoAgora by rememberUpdatedState(focado)
     DisposableEffect(camada) { onDispose { if (focadoAgora && nav != null && nav.camadaAtual === camada) camada.refocar(reserva ?: foco) } }
+    DisposableEffect(anel, lugar) { if (focadoAgora && anelado) anel?.pousar(lugar); onDispose { anel?.sair(lugar) } }
     this
+        .onGloballyPositioned { caixa[0] = it; if (focado) anel?.let { a -> a.rolou++ } }
         .graphicsLayer { scaleX = escala; scaleY = escala; clip = false }
-        .drawWithContent {
-            drawContent()
-            if (anelado && anel > .01f) {
-                // o anel chega de fora e assenta; em volta dele, um halo curto o descola do fundo
-                val g = (folga + 1.5.dp).toPx() + (1 - anel) * 7.dp.toPx()
-                val r = CornerRadius(raio.toPx() + g); val o = Offset(-g, -g); val t = Size(size.width + 2 * g, size.height + 2 * g)
-                drawRoundRect(c.texto.copy(alpha = .07f * anel), o, t, r, Stroke(13.dp.toPx())); drawRoundRect(c.texto.copy(alpha = .10f * anel), o, t, r, Stroke(7.dp.toPx()))
-                drawRoundRect(c.texto.copy(alpha = anel), o, t, r, Stroke(2.75.dp.toPx()))
-            }
-        }
         .semantics(mergeDescendants = true) {
             role = papel
             if (rotulo != null) contentDescription = rotulo
@@ -165,7 +159,10 @@ fun Modifier.apertavel(
         .focusRequester(pedir)
         .focusProperties { canFocus = ativa && ligado; if (acima != null) up = acima }
         .onFocusChanged {
+            // ao abrir a gaveta ou trocar de tela, o Compose passeia o foco pela de trás antes de soltar: não conta
+            if (it.isFocused && nav != null && nav.camadaAtual !== camada) return@onFocusChanged
             if (it.isFocused && !focado) { if (lembrar) camada.ultimo = foco; nav?.foco = foco; sons?.focou(); aoFocar() }
+            if (it.isFocused != focado && anelado) { if (it.isFocused) anel?.pousar(lugar) else anel?.sair(lugar) }
             focado = it.isFocused
             if (!focado) tecla = false
         }

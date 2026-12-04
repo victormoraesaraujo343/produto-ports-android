@@ -19,7 +19,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,12 +80,17 @@ private fun peca(id: Int): ImageBitmap {
 }
 
 /** Onde cada peça está na tela: é de lá que ela sai voando ao jogar. */
-class PecasNaTela { val onde = HashMap<String, Rect>(); var voando by mutableStateOf<String?>(null) }
+class PecasNaTela {
+    internal val onde = HashMap<String, androidx.compose.ui.layout.LayoutCoordinates>()
+    /** Medido na hora: a peça pode ter andado sem a tela ser montada de novo. */
+    fun lugarDe(id: String): Rect? = onde[id]?.takeIf { it.isAttached }?.boundsInWindow()
+    var voando by mutableStateOf<String?>(null)
+}
 val LocalPecasNaTela = compositionLocalOf { PecasNaTela() }
 
 /** `destaque`: peça em foco. No CD, ele sai um pouco mais da capinha. `origem`: é desta que a peça sai ao jogar. */
 @Composable
-fun Objeto(p: Port, largura: Dp, modifier: Modifier = Modifier, destaque: Boolean = false, origem: Boolean = false) {
+fun Objeto(p: Port, largura: Dp, modifier: Modifier = Modifier, destaque: Boolean = false, origem: Boolean = false, previa: String? = null) {
     val repo = LocalRepositorio.current
     val c = cores
     val capas = repo.ajustes.capas
@@ -97,13 +101,20 @@ fun Objeto(p: Port, largura: Dp, modifier: Modifier = Modifier, destaque: Boolea
     val u = largura / 120f // unidade da grade
     val px = with(LocalDensity.current) { largura.roundToPx() }
     LaunchedEffect(p.id, capas) { if (capas) repo.pedirCapa(p.id) }
-    val url = p.capaUrl.takeIf { capas }
-    val img by produceState<ImageBitmap?>(null, url, px) { value = url?.let { repo.imagens.carregarInsistindo(it, px) } }
+    val url = previa ?: p.capaUrl.takeIf { capas }
+    // cada endereço tem o próprio estado: a capa do jogo anterior nunca aparece na peça do novo
+    var img by remember(url, px) { mutableStateOf(url?.let { repo.imagens.pronta(it, px) }) }
+    LaunchedEffect(url, px) { if (img == null && url != null) img = repo.imagens.carregarInsistindo(url, px) }
     val pecas = LocalPecasNaTela.current
-    if (origem) DisposableEffect(p.id) { onDispose { pecas.onde.remove(p.id) } }
+    // a tela que sai não apaga o lugar que a que entrou já marcou
+    val meu = remember(p.id) { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    if (origem) DisposableEffect(p.id) { onDispose { if (pecas.onde[p.id] === meu[0]) pecas.onde.remove(p.id) } }
+    if (repo.ajustes.capasSimples) return Box(
+        modifier.size(largura, largura * 1.25f).graphicsLayer { alpha = if (origem && pecas.voando == p.id) 0f else 1f }, contentAlignment = Alignment.Center,
+    ) { CapaPlana(p, titulo, tom, img, url, largura * 1.25f, if (origem) Modifier.onGloballyPositioned { meu[0] = it; pecas.onde[p.id] = it } else Modifier) }
     Box(
         modifier.size(largura, largura * 1.25f)
-            .then(if (origem) Modifier.onGloballyPositioned { pecas.onde[p.id] = it.boundsInWindow() } else Modifier)
+            .then(if (origem) Modifier.onGloballyPositioned { meu[0] = it; pecas.onde[p.id] = it } else Modifier)
             .graphicsLayer { alpha = if (origem && pecas.voando == p.id) 0f else 1f }
             // sombra de contato: prende a peça no plano em que ela está
             .drawBehind {

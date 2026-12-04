@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun PecaGiravel(p: Port, largura: Dp) {
+    if (LocalRepositorio.current.ajustes.capasSimples) return Objeto(p, largura, destaque = true, origem = true)
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val c = cores

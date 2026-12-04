@@ -12,9 +12,10 @@
 9. **v2** — veredito, biblioteca, apps de vários jogos, interface de console, peças 3D. ✓ em código; falta o uso real no Odin e publicar
    - Issues cobertas: #3, #4, #5, #7, #9, #10 e parte da #2 (sem IGDB).
    - Da #7 ficou fora o arquivo do jogo dentro do launcher (o port pede) e o primeiro uso virou a permissão na hora de instalar.
+10. **v2.2** — capas pela versão certa (#11), trocar capa (#12), IGDB (#13 e #2), capas simples, refino de animações (#14), link pra Lista de jogos. ✓ em código
 
 ## Depois (anotado, sem data)
 
-- **Desktop:** levar os avanços (lista com 673 ports, galeria de gameplay, capas, filtro por console) pra aba Ports do fork do Hydra ou pra um launcher de desktop próprio. Issue #6.
-- Capas trocadas entre jogos com nomes parecidos (#5), IGDB pra arte oficial e gameplay de Xbox 360 (#2), limite da galeria (#3), galeria sem depender do GitHub no aparelho (#4).
+- **Desktop:** levar os avanços (lista com 673 ports, galeria de gameplay, capas, filtro por console) pra um app próprio no PC, começando pelo Linux (escolha do Victor em 2026-12-04; o Hydra recusou a aba Ports). Issue #6.
+- Desempenho em celulares simples (#15).
 

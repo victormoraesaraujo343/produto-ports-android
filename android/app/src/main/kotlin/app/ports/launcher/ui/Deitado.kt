@@ -152,102 +152,6 @@ fun BarraDeDicas(vararg itens: Pair<Botao, String>, antes: @Composable () -> Uni
     Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = MargemLado), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { antes() }; Dicas(*itens) }
 }
 
-/* ------------------------------------------------------------ início: a prateleira */
-private val Peca = 182.dp
-private val PecaQuieta = 120.dp
-
-/** O foco fica parado no começo da prateleira e os jogos passam por ele. */
-@OptIn(ExperimentalFoundationApi::class)
-private class FocoParado(private val margem: Float) : BringIntoViewSpec {
-    override val scrollAnimationSpec = spring<Float>(.86f, 300f)
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = offset - margem
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun InicioDeitado(d: Dados) {
-    val nav = LocalNav.current
-    val acoes = LocalAcoes.current
-    val controle = comControle
-    val temInstalado = d.instalados.isNotEmpty()
-    // sem nada instalado, a prateleira já mostra por onde começar
-    val lista = if (temInstalado) d.instalados else d.sugeridos.take(14)
-    val destaque = lista.find { it.chave == nav.destaque } ?: lista.firstOrNull()
-    val estado = nav.lista("estante")
-    LaunchedEffect(lista.firstOrNull()?.chave) { val p = lista.firstOrNull()?.chave; if (nav.primeiraDaEstante != null && p != nav.primeiraDaEstante) { estado.requestScrollToItem(0); nav.destaque = p }; nav.primeiraDaEstante = p }
-    // no toque, quem para no começo da prateleira entra em destaque
-    LaunchedEffect(estado, controle) {
-        if (controle) return@LaunchedEffect
-        androidx.compose.runtime.snapshotFlow { estado.isScrollInProgress }.collect { rola -> if (!rola && estado.lastScrolledForward or estado.lastScrolledBackward) lista.getOrNull(estado.firstVisibleItemIndex + if (estado.firstVisibleItemScrollOffset > 60) 1 else 0)?.let { nav.destaque = it.chave } }
-    }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().weight(1f).prateleira(13.dp)) {
-            if (!temInstalado) Texto("Valem a pena", Tipo.secao, Modifier.padding(MargemLado, 2.dp), cor = cores.texto2)
-            CompositionLocalProvider(LocalBringIntoViewSpec provides with(LocalDensity.current) { remember(this) { FocoParado((MargemLado - 4.dp).toPx()) } }) {
-                LazyRow(
-                    Modifier.fillMaxSize().padding(bottom = 8.dp), state = estado, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(start = MargemLado - 4.dp, end = 560.dp), flingBehavior = rememberSnapFlingBehavior(estado, SnapPosition.Start),
-                ) {
-                    items(lista, key = { it.chave }) { j ->
-                        val p = j.principal; val sel = j == destaque
-                        val larg by animateDpAsState(if (sel) Peca + 46.dp else PecaQuieta + 20.dp, spring(.74f, 320f), label = "largura")
-                        val k by animateFloatAsState(if (sel) 1f else PecaQuieta / Peca, spring(.62f, 320f), label = "escala")
-                        val luz by animateFloatAsState(if (sel) 1f else .74f, tween(260), label = "luz")
-                        val aceso by animateFloatAsState(if (sel && controle && nav.foco == "peca-${j.chave}") 1f else 0f, spring(.8f, 500f), label = "aceso")
-                        val claro = cores.texto
-                        Box(
-                            Modifier.animateItem().width(larg).height(Peca * 1.25f + 22.dp).apertavel(
-                                "peca-${j.chave}", inicial = j == lista.first(), raio = 18.dp, rotulo = p.titulo, cresce = 1f, anelado = false,
-                                aoFocar = { nav.destaque = j.chave }, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) },
-                            ) { if (controle || sel) { if (p.instalado) acoes.jogar(p.port.id) else nav.abrir(Tela.DoJogo(j.chave)) } else nav.destaque = j.chave },
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            // o foco na prateleira é luz: um facho atrás da peça e a quina do tampo acesa sob ela
-                            Box(Modifier.matchParentSize().drawBehind {
-                                if (aceso < .01f) return@drawBehind
-                                val x = size.width / 2; val y = size.height * .56f; val r = size.height * .62f
-                                drawCircle(Brush.radialGradient(listOf(claro.copy(alpha = .17f * aceso), Color.Transparent), Offset(x, y), r), r, Offset(x, y))
-                                val l = size.width * .86f * (.5f + .5f * aceso); val b = size.height + 1.dp.toPx()
-                                drawRoundRect(claro.copy(alpha = .22f * aceso), Offset(x - l / 2 - 5.dp.toPx(), b - 3.dp.toPx()), Size(l + 10.dp.toPx(), 10.dp.toPx()), CornerRadius(5.dp.toPx()))
-                                drawRoundRect(claro.copy(alpha = aceso), Offset(x - l / 2, b), Size(l, 4.dp.toPx()), CornerRadius(2.dp.toPx()))
-                            })
-                            Box(Modifier.requiredSize(Peca, Peca * 1.25f).graphicsLayer { scaleX = k; scaleY = k; alpha = luz; transformOrigin = TransformOrigin(.5f, 1f) }) { Objeto(p.port, Peca, destaque = sel, origem = sel) }
-                            if (p.progresso != null) Box(Modifier.padding(bottom = 16.dp).placa(cores.sobe, 10.dp, .4f).padding(9.dp, 4.dp)) { Texto(if (p.progresso!! < 100) "${p.progresso}%" else "Instalando", Tipo.miudo) }
-                        }
-                    }
-                    item(key = "descobrir") {
-                        Column(
-                            Modifier.padding(bottom = 4.dp).size(PecaQuieta + 6.dp, PecaQuieta * 1.25f - 6.dp).apertavel("peca-descobrir", raio = 18.dp, folga = 1.dp) { nav.ir(Secao.DESCOBRIR) }.placa(raio = 18.dp, nivel = .35f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
-                        ) { Icone(R.drawable.ph_compass, 28.dp, cores.texto2); Texto("Descobrir", Tipo.miudo, cor = cores.texto2) }
-                    }
-                }
-            }
-        }
-        Box(Modifier.fillMaxWidth().padding(start = MargemLado, end = MargemLado, top = 20.dp)) {
-            AnimatedContent(destaque?.chave, transitionSpec = { (fadeIn(tween(200, 40)) + slideInVertically(tween(260)) { it / 7 }) togetherWith fadeOut(tween(90)) }, label = "destaque") { chave ->
-                val j = lista.find { it.chave == chave } ?: return@AnimatedContent
-                val p = j.principal
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(1f).heightIn(min = 60.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        // título comprido diminui antes de ser cortado
-                        val k = (25f / p.titulo.length).coerceIn(.74f, 1.14f)
-                        Texto(p.titulo, Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * k, lineHeight = Tipo.titulo.lineHeight * k), linhas = if (p.titulo.length > 36) 2 else 1)
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { p.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }; if (!p.instalado) SeloVeredito(p.veredito) else if (p.estado == Estado.ATUALIZAR) Texto("Versão ${p.port.versaoMaisNova} disponível", Tipo.corpo, cor = cores.bom, linhas = 1) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BotaoIcone(R.drawable.ph_dots_three, "Opções", "mais") { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }
-                        if (p.instalado) BotaoTexto("Detalhes", "detalhes") { nav.abrir(Tela.DoJogo(j.chave)) }
-                        val glifo = Botao.A.takeIf { nav.foco.let { it == null || it == "jogar" || it.startsWith("peca-") } }
-                        if (p.instalado) AcaoPrincipal(p, "jogar", Modifier.widthIn(min = 170.dp), glifo) else BotaoTexto("Detalhes", "jogar", Modifier.widthIn(min = 170.dp), Estilo.PRIMARIO, tecla = glifo) { nav.abrir(Tela.DoJogo(j.chave)) }
-                    }
-                }
-            }
-        }
-        if (comControle) BarraDeDicas(Botao.Y to "Detalhes", Botao.MENU to "Opções", Botao.X to "Buscar") else Spacer(Modifier.height(22.dp))
-    }
-}
-
 /* ------------------------------------------------------------ descobrir: consoles à esquerda, jogos em grade */
 @Composable
 fun DescobrirDeitado(d: Dados) {
@@ -269,14 +173,14 @@ fun DescobrirDeitado(d: Dados) {
             }
         }
         // o nome inteiro de quem está em foco: na grade ele não cabe
-        val foco = nav.foco?.takeIf { it.startsWith("j-") }?.let { d.jogo(it.removePrefix("j-")) }
+        val foco = focoDaTela()?.takeIf { it.startsWith("j-") }?.let { d.jogo(it.removePrefix("j-")) }
         BarraDeDicas(Botao.A to "Abrir", Botao.X to "Buscar", Botao.MENU to "Opções") { foco?.principal?.let { p -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1); p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) } } } }
     }
 }
 
 @Composable
 private fun FiltroLateral(nome: String, foco: String, ativo: Boolean, n: Int, aoApertar: () -> Unit) = Row(
-    Modifier.fillMaxWidth().height(46.dp).apertavel(foco, raio = 13.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, cresce = 1f, aoApertar = aoApertar).then(if (ativo) Modifier.placa(cores.sobe, 13.dp, .25f) else Modifier).padding(horizontal = 13.dp),
+    Modifier.fillMaxWidth().height(46.dp).apertavel(foco, raio = 13.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, aoApertar = aoApertar).then(if (ativo) Modifier.placa(cores.sobe, 13.dp, .25f) else Modifier).padding(horizontal = 13.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) { Texto(nome, Tipo.corpo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.weight(1f), cor = if (ativo) cores.texto else cores.texto2, linhas = 1); Texto("$n", Tipo.miudo.copy(fontFeatureSettings = "tnum"), cor = cores.texto2) }
 
@@ -285,7 +189,7 @@ fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier) 
     val nav = LocalNav.current
     val p = j.principal
     val foco = "j-${j.chave}"
-    val focado = nav.foco == foco && comControle
+    val focado = focoDaTela() == foco && comControle
     Column(
         modifier.fillMaxWidth().apertavel(foco, inicial, raio = 18.dp, rotulo = "${p.titulo}, ${p.veredito?.rotulo.orEmpty()}", folga = (-3).dp, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }) { nav.abrir(Tela.DoJogo(j.chave)) }.padding(8.dp, 10.dp, 8.dp, 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -352,7 +256,7 @@ fun BibliotecaDeitada(d: Dados) {
 private fun LinhaDaLista(foco: String, escolhida: Boolean, inicial: Boolean, aoFocar: () -> Unit, aoSegurar: (() -> Unit)?, modifier: Modifier, aoAgir: (Boolean) -> Unit, conteudo: @Composable RowScope.() -> Unit) {
     val controle = comControle
     Row(
-        modifier.fillMaxWidth().apertavel(foco, inicial, raio = 16.dp, folga = 0.dp, cresce = 1f, aoFocar = aoFocar, aoSegurar = aoSegurar) { aoAgir(controle || escolhida) }.then(if (escolhida) Modifier.placa(cores.sobe, 16.dp, .25f) else Modifier).padding(10.dp, 8.dp, 16.dp, 8.dp),
+        modifier.fillMaxWidth().apertavel(foco, inicial, raio = 16.dp, folga = 0.dp, aoFocar = aoFocar, aoSegurar = aoSegurar) { aoAgir(controle || escolhida) }.then(if (escolhida) Modifier.placa(cores.sobe, 16.dp, .25f) else Modifier).padding(10.dp, 8.dp, 16.dp, 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically, content = conteudo,
     )
 }
@@ -415,7 +319,7 @@ fun AjustesDeitado(d: Dados?) {
                 grupos.forEachIndexed { i, g ->
                     val ativo = i == nav.ajuste
                     Row(
-                        Modifier.fillMaxWidth().height(54.dp).apertavel("g-$i", inicial = i == nav.ajuste, raio = 16.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, cresce = 1f, aoFocar = { nav.ajuste = i }) { nav.ajuste = i }.then(if (ativo) Modifier.placa(cores.sobe, 16.dp, .25f) else Modifier).padding(horizontal = 14.dp),
+                        Modifier.fillMaxWidth().height(54.dp).apertavel("g-$i", inicial = i == nav.ajuste, raio = 16.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, aoFocar = { nav.ajuste = i }) { nav.ajuste = i }.then(if (ativo) Modifier.placa(cores.sobe, 16.dp, .25f) else Modifier).padding(horizontal = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically,
                     ) { Icone(g.icone, 24.dp, if (ativo) cores.texto else cores.texto2); Texto(g.nome, Tipo.forte, cor = if (ativo) cores.texto else cores.texto2, linhas = 1) }
                 }

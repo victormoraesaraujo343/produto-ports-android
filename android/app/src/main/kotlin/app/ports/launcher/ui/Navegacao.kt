@@ -27,6 +27,8 @@ sealed interface Tela {
     data class DoJogo(val chave: String) : Tela
     data class DoApp(val id: String) : Tela
     data object Busca : Tela
+    /** Trocar a capa do jogo `chave`, a partir da recomp `id`. */
+    data class Capas(val chave: String, val id: String) : Tela
 }
 
 sealed interface Gaveta {
@@ -34,6 +36,8 @@ sealed interface Gaveta {
     data class Opcoes(val chave: String, val id: String) : Gaveta
     data object Consoles : Gaveta
     data object ChaveCapas : Gaveta
+    data object ChaveIgdb : Gaveta
+    data class NomeDaCapa(val nome: String) : Gaveta
     data object Licencas : Gaveta
     data object Permissao : Gaveta
     data class NaoAbriu(val id: String) : Gaveta
@@ -72,6 +76,8 @@ class Navegacao {
     var filtro by mutableStateOf(FiltroLista.TODOS)
     var console by mutableStateOf<String?>(null)
     var busca by mutableStateOf("")
+    /** Nome procurado na troca de capa. Nulo: o do próprio jogo. */
+    var nomeDaCapa by mutableStateOf<String?>(null)
     /** Campo de texto em uso: as letras do teclado não viram atalhos. */
     var digitando by mutableStateOf(false)
     /** O item em foco agora, pra o desenho do A só aparecer onde ele age. */
@@ -105,13 +111,13 @@ class Navegacao {
 
     /* Se o Android fechar o launcher com um jogo aberto, a volta é no mesmo lugar. */
     fun guardar(): android.os.Bundle = android.os.Bundle().apply {
-        putStringArrayList("pilha", ArrayList(pilha.map { t -> when (t) { is Tela.DeSecao -> "s:${t.secao.name}"; is Tela.DoJogo -> "j:${t.chave}"; is Tela.DoApp -> "a:${t.id}"; Tela.Busca -> "b:" } }))
+        putStringArrayList("pilha", ArrayList(pilha.map { t -> when (t) { is Tela.DeSecao -> "s:${t.secao.name}"; is Tela.DoJogo -> "j:${t.chave}"; is Tela.DoApp -> "a:${t.id}"; is Tela.Capas -> "c:${t.chave}\n${t.id}"; Tela.Busca -> "b:" } }))
         putString("filtro", filtro.name); putString("console", console); putString("busca", busca); putString("destaque", destaque)
         putStringArrayList("escolhas", ArrayList(escolhas.flatMap { listOf(it.key, it.value) }))
     }
 
     fun restaurar(b: android.os.Bundle) {
-        val telas = b.getStringArrayList("pilha").orEmpty().mapNotNull { t -> val v = t.drop(2); when (t.take(2)) { "s:" -> Secao.entries.find { it.name == v }?.let { Tela.DeSecao(it) }; "j:" -> Tela.DoJogo(v); "a:" -> Tela.DoApp(v); "b:" -> Tela.Busca; else -> null } }
+        val telas = b.getStringArrayList("pilha").orEmpty().mapNotNull { t -> val v = t.drop(2); when (t.take(2)) { "s:" -> Secao.entries.find { it.name == v }?.let { Tela.DeSecao(it) }; "j:" -> Tela.DoJogo(v); "a:" -> Tela.DoApp(v); "b:" -> Tela.Busca; "c:" -> v.split("\n").takeIf { it.size == 2 }?.let { Tela.Capas(it[0], it[1]) }; else -> null } }
         if (telas.firstOrNull() is Tela.DeSecao) { pilha.clear(); pilha.addAll(telas) }
         filtro = FiltroLista.entries.find { it.name == b.getString("filtro") } ?: filtro
         console = b.getString("console"); busca = b.getString("busca").orEmpty(); destaque = b.getString("destaque")
@@ -122,6 +128,9 @@ class Navegacao {
     fun vizinha(n: Int) { if (gaveta == null) Secao.entries.let { ir(it[(secao.ordinal + n + it.size) % it.size]) } }
     fun abrir(t: Tela) { gaveta = null; if (t == tela) return; som(Som.CONFIRMAR); rumo = 2; camadas[t.toString()] = Camada(); pilha.add(t) }
     fun mostrar(g: Gaveta) { som(if (g is Gaveta.NaoAbriu) Som.ERRO else Som.CONFIRMAR); camadas["gaveta"] = Camada(); gaveta = g }
+    fun inicio() { gaveta = null; if (tela != Tela.DeSecao(Secao.INICIO)) { rumo = -2; pilha.clear(); pilha.add(Tela.DeSecao(Secao.INICIO)); camada(tela).refocar() } }
+    /** Pedido de outro app: a página do jogo por cima do Início, com a recomp pedida escolhida. */
+    fun mostrarDeFora(chave: String, id: String) { escolhas[chave] = id; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(Secao.INICIO)); rumo = 2; val t = Tela.DoJogo(chave); camadas[t.toString()] = Camada(); pilha.add(t) }
     val podeVoltar get() = gaveta != null || pilha.size > 1 || secao != Secao.INICIO
     fun voltar() {
         som(Som.VOLTAR)

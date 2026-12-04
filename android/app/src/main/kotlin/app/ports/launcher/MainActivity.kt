@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity(), Acoes {
     private var semAnimacao = false
     /** Recomp aberta e quando, pra perceber se ela fechou na hora. */
     private var aberta: Pair<String, Long>? = null
+    /** Recomp que outro app pediu pra ver (`ports://port/<id>`), até a lista estar pronta. */
+    private var pedido by mutableStateOf<String?>(null)
     /** Instalação parada à espera da permissão do Android. */
     private var esperando: String? = null
 
@@ -84,14 +86,19 @@ class MainActivity : ComponentActivity(), Acoes {
         savedInstanceState?.let { b -> b.getBundle("nav")?.let(nav::restaurar); esperando = b.getString("esperando") }
         volumeControlStream = AudioManager.STREAM_MUSIC
         sons = Sons(applicationContext).also { it.usar(repo.ajustes.sons); nav.som = it::pedir }
-        if (savedInstanceState == null) sons.pedir(Som.ABRIR)
+        if (savedInstanceState == null) { sons.pedir(Som.ABRIR); lerPedido(intent) }
         repo.limparSobras()
         semAnimacao = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
         setContent {
             val estado by repo.estado.collectAsState()
             // a cada volta: só vai à rede se a lista tem mais de 6 h
-            LaunchedEffect(voltas) { repo.atualizar() }
+            LaunchedEffect(voltas) {
+                val antes = pedido
+                repo.atualizar()
+                // nem na lista nova: fica no Início, sem erro
+                if (antes != null && pedido == antes) { delay(500); if (pedido == antes) { pedido = null; nav.inicio() } }
+            }
             LaunchedEffect(Unit) { repo.avisos.collect { aviso = it } }
             LaunchedEffect(Unit) { repo.instalados.collect { sons.pedir(Som.PRONTO) } }
             // o aviso espera o jogador voltar pra começar a contar
@@ -99,6 +106,7 @@ class MainActivity : ComponentActivity(), Acoes {
             val pronto = estado as? EstadoCatalogo.Pronto
             val d = remember(pronto, repo.ajustes.mostrarIA, voltas) { pronto?.let(::preparar) }
             dados = d
+            LaunchedEffect(pedido, d) { val id = pedido ?: return@LaunchedEffect; d?.jogoDe(id)?.let { pedido = null; if (nav.encaixando == null) nav.mostrarDeFora(it.chave, id) } }
             BackHandler(enabled = nav.podeVoltar) { nav.voltar() }
             CompositionLocalProvider(
                 LocalCores provides if (repo.ajustes.escuro) Escuro else Claro, LocalEntrada provides entrada, LocalRepositorio provides repo,
@@ -119,6 +127,7 @@ class MainActivity : ComponentActivity(), Acoes {
         voltas++
         naTela = true; sons.naTela = true
         if (nav.encaixando != null && aberta != null) soltarPeca()
+        esconderBarras()
         repo.entrouNaTela()
         esperando?.let { id -> if (repo.podeInstalar()) { esperando = null; nav.gaveta = null; nav.camada(nav.tela).refocar(); if (id == TODAS) atualizarTodos() else pedirInstalacao(id.removePrefix(DO_APP), !id.startsWith(DO_APP)) } }
         aberta?.let { (id, quando) ->
@@ -126,6 +135,10 @@ class MainActivity : ComponentActivity(), Acoes {
             if (SystemClock.elapsedRealtime() - quando < FECHOU_LOGO_MS) nav.mostrar(Gaveta.NaoAbriu(id)) else nav.camada(nav.tela).refocar()
         }
     }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); lerPedido(intent) }
+
+    private fun lerPedido(i: Intent?) { val u = i?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return; if (u.scheme == "ports" && u.host == "port") pedido = u.lastPathSegment }
 
     override fun onPause() { super.onPause(); naTela = false; sons.naTela = false; repo.saiuDaTela() }
 
@@ -148,7 +161,7 @@ class MainActivity : ComponentActivity(), Acoes {
         if (nav.encaixando != null) return
         val p = dados?.recomp(id)?.port
         // sem a peça na tela, ou com as animações do Android desligadas, abre direto
-        if (p == null || !repo.ajustes.encaixe || semAnimacao || nav.pecas.onde[id] == null) abrirAgora(id) else { sons.pedir(Som.CALADO); nav.gaveta = null; nav.encaixando = p }
+        if (p == null || !repo.ajustes.encaixe || semAnimacao || nav.pecas.lugarDe(id) == null) abrirAgora(id) else { sons.pedir(Som.CALADO); nav.gaveta = null; nav.encaixando = p }
     }
 
     override fun abrirAgora(id: String) {
@@ -259,7 +272,7 @@ class MainActivity : ComponentActivity(), Acoes {
         val f = nav.foco ?: return null
         return when {
             f.startsWith("j-") -> f.removePrefix("j-")
-            nav.tela == Tela.DeSecao(Secao.INICIO) -> f.removePrefix("peca-").takeIf { dados?.jogo(it) != null } ?: nav.destaque
+            nav.tela == Tela.DeSecao(Secao.INICIO) -> f.removePrefix("peca-").takeIf { dados?.jogo(it) != null } ?: nav.destaque?.takeIf { dados?.jogo(it) != null }
             nav.tela == Tela.DeSecao(Secao.BIBLIOTECA) -> dados?.jogoDe(f.drop(2))?.chave
             else -> null
         }

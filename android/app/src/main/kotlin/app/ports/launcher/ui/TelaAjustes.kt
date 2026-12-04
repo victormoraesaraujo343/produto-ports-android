@@ -27,9 +27,12 @@ fun gruposDeAjustes(d: Dados?): List<GrupoDeAjustes> {
     return listOf(
         GrupoDeAjustes("Aparência", R.drawable.ph_image_duotone, listOf(
             { Row(Modifier.padding(14.dp, 6.dp, 8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) { Texto("Tema", Tipo.forte, Modifier.weight(1f)); Segmentos("tema", listOf(Opcao(false, "Claro"), Opcao(true, "Escuro")), a.escuro, Modifier.width(200.dp)) { a.escuro = it } } },
-            { Chave("Capas dos jogos", "capas", a.capas) { a.capas = it } },
+            { Row(Modifier.padding(14.dp, 6.dp, 8.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) { Texto("Jogos como", Tipo.forte, Modifier.weight(1f)); Segmentos("jogos", listOf(Opcao(false, "Peças 3D"), Opcao(true, "Capas")), a.capasSimples, Modifier.width(200.dp)) { a.capasSimples = it } } },
+            { Chave("Imagens das capas", "capas", a.capas) { a.capas = it } },
+            { Chave("Arte do jogo no fundo", "fundo", a.fundo) { a.fundo = it } },
             { Chave("Animação ao jogar", "encaixe", a.encaixe) { a.encaixe = it } },
-            { Linha("Chave do SteamGridDB", "chave", sub = if (repo.chaveSteamGridDb.isEmpty()) "Capas que faltam" else "Configurada", aoApertar = { nav.mostrar(Gaveta.ChaveCapas) }) { Icone(R.drawable.ph_caret_right, 18.dp, cores.texto2) } },
+            { Linha("SteamGridDB", "chave", sub = if (repo.temSteamGridDb) "Conectado" else "Capas que faltam e outras para escolher", aoApertar = { nav.mostrar(Gaveta.ChaveCapas) }) { Icone(R.drawable.ph_caret_right, 18.dp, cores.texto2) } },
+            { Linha("IGDB", "igdb", sub = if (repo.temIgdb) "Conectado" else "Capas e artes oficiais", aoApertar = { nav.mostrar(Gaveta.ChaveIgdb) }) { Icone(R.drawable.ph_caret_right, 18.dp, cores.texto2) } },
         )),
         // trocar já toca uma amostra do conjunto novo
         GrupoDeAjustes("Sons", R.drawable.ph_speaker_high_duotone, listOf(

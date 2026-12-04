@@ -30,6 +30,9 @@ class Imagens(contexto: Context) {
     // uma trava por URL: a mesma imagem pedida em paralelo (fundo, visor e miniatura) não baixa duas vezes no mesmo .parcial
     private val travas = ConcurrentHashMap<String, Mutex>()
 
+    /** Já decodificada: dá pra desenhar no primeiro quadro. */
+    fun pronta(url: String, larguraMax: Int): ImageBitmap? = memoria.get("$url@$larguraMax")?.asImageBitmap()
+
     /** Imagem com largura de no máximo `larguraMax` pixels, ou nulo se não deu. */
     suspend fun carregar(url: String, larguraMax: Int): ImageBitmap? = withContext(Dispatchers.IO) {
         val chave = "$url@$larguraMax"

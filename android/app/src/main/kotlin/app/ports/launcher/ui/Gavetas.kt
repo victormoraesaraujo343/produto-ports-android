@@ -60,7 +60,8 @@ fun Gavetas(nav: Navegacao, d: Dados?) {
     if (nav.gaveta != null) ultima = nav.gaveta
     val abre by animateFloatAsState(if (nav.gaveta != null) 1f else 0f, if (nav.gaveta != null) spring(.82f, 380f) else tween(170), label = "gaveta") { if (it == 0f) ultima = null }
     val g = ultima ?: return
-    CompositionLocalProvider(LocalCamada provides nav.camada("gaveta"), LocalCamadaAtiva provides (nav.gaveta != null)) { GavetaAberta(g, d, abre.coerceAtMost(1.02f)); if (nav.gaveta != null) GuardaDeFoco(nav.camada("gaveta")) }
+    val anel = remember { Anel() }
+    CompositionLocalProvider(LocalCamada provides nav.camada("gaveta"), LocalCamadaAtiva provides (nav.gaveta != null), LocalAnel provides anel) { GavetaAberta(g, d, abre.coerceAtMost(1.02f)); if (nav.gaveta != null) GuardaDeFoco(nav.camada("gaveta")) }
 }
 
 /** Deitado, a gaveta vem da direita, perto do polegar; em pé, sobe de baixo. O dedo arrasta pra fechar. */
@@ -81,6 +82,7 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
                     onDragStopped = { v -> if (puxa.value > limite || v > 1400f) nav.voltar() else puxa.animateTo(0f, spring(.75f, 420f)) },
                 )
                 .then(if (emPe) Modifier.fillMaxWidth().heightIn(max = 640.dp) else Modifier.width(380.dp).fillMaxHeight())
+                .comAnel(LocalAnel.current!!)
                 .placa(raio = 26.dp, nivel = 1f)
                 .pointerInput(Unit) { detectTapGestures { } } // tocar dentro não fecha
                 .padding(14.dp),
@@ -90,6 +92,8 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
                 is Gaveta.Opcoes -> Opcoes(g, d)
                 Gaveta.Consoles -> Consoles(d)
                 Gaveta.ChaveCapas -> ChaveCapas()
+                Gaveta.ChaveIgdb -> ChaveIgdb()
+                is Gaveta.NomeDaCapa -> NomeDaCapa(g)
                 Gaveta.Licencas -> Licencas()
                 Gaveta.Permissao -> Permissao()
                 is Gaveta.NaoAbriu -> NaoAbriu(g, d)
@@ -130,7 +134,8 @@ private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
         if (m == null && p.estado == Estado.ATUALIZAR) Linha("Atualizar", "o-atualizar", icone = R.drawable.ph_arrows_clockwise, sub = p.port.versaoMaisNova, inicial = true, aoApertar = { nav.voltar(); acoes.instalar(g.id) })
         if (!naTela) Linha("Detalhes", "o-detalhes", icone = R.drawable.ph_info, inicial = p.estado != Estado.ATUALIZAR || m != null, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
         if (j.fontes.size > 1 && !naTela) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
-        Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, inicial = naTela && (p.estado != Estado.ATUALIZAR || m != null), aoApertar = { acoes.pagina(paginaDe(p)) })
+        Linha("Trocar capa", "o-capa", icone = R.drawable.ph_image_duotone, inicial = naTela && (p.estado != Estado.ATUALIZAR || m != null), aoApertar = { nav.nomeDaCapa = null; nav.abrir(Tela.Capas(g.chave, g.id)) })
+        Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, aoApertar = { acoes.pagina(paginaDe(p)) })
         if (p.instalado) Linha(if (m == null) "Desinstalar" else "Tirar da biblioteca", "o-remover", icone = R.drawable.ph_trash, cor = cores.ruim, aoApertar = { nav.voltar(); acoes.remover(g.id) })
     }
 }
@@ -164,6 +169,37 @@ private fun ChaveCapas() {
         BotaoTexto("Salvar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = comControle) { salvar() }
         BotaoTexto("Criar uma chave", "criar", Modifier.fillMaxWidth(), icone = R.drawable.ph_arrow_square_out) { acoes.pagina("https://www.steamgriddb.com/profile/preferences/api") }
         if (tem) BotaoTexto("Remover a chave", "remover", Modifier.fillMaxWidth(), Estilo.PERIGO) { repo.chaveSteamGridDb = ""; nav.voltar() }
+    }
+}
+
+@Composable
+private fun ChaveIgdb() {
+    val nav = LocalNav.current
+    val repo = LocalRepositorio.current
+    val acoes = LocalAcoes.current
+    var id by remember { mutableStateOf(repo.igdbId) }
+    var segredo by remember { mutableStateOf("") }
+    val salvar = { if (id.isNotBlank() && segredo.isNotBlank()) { repo.usarIgdb(id, segredo); nav.voltar() } }
+    Cabecalho("IGDB")
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp, 0.dp, 4.dp, 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Texto("Crie um app no site da Twitch e cole aqui o Client ID e o Client Secret.", Tipo.corpo, cor = cores.texto2)
+        Campo(id, "Client ID", Modifier.fillMaxWidth()) { id = it.trim() }
+        Campo(segredo, if (repo.temIgdb) "Colar outro Client Secret" else "Client Secret", Modifier.fillMaxWidth(), primeiro = false, aoConcluir = salvar) { segredo = it.trim() }
+        BotaoTexto("Salvar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = comControle) { salvar() }
+        BotaoTexto("Criar o app na Twitch", "criar", Modifier.fillMaxWidth(), icone = R.drawable.ph_arrow_square_out) { acoes.pagina("https://dev.twitch.tv/console/apps/create") }
+        if (repo.temIgdb) BotaoTexto("Desconectar", "remover", Modifier.fillMaxWidth(), Estilo.PERIGO) { repo.usarIgdb("", ""); nav.voltar() }
+    }
+}
+
+@Composable
+private fun NomeDaCapa(g: Gaveta.NomeDaCapa) {
+    val nav = LocalNav.current
+    var nome by remember { mutableStateOf(g.nome) }
+    val buscar = { if (nome.isNotBlank()) { nav.nomeDaCapa = nome.trim(); nav.voltar() } }
+    Cabecalho("Procurar capas de")
+    Column(Modifier.padding(4.dp, 0.dp, 4.dp, 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Campo(nome, "Nome do jogo", Modifier.fillMaxWidth(), aoConcluir = buscar) { nome = it }
+        BotaoTexto("Procurar", "procurar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = comControle) { buscar() }
     }
 }
 
@@ -209,7 +245,7 @@ private fun Visor(g: Gaveta.Imagem, abre: Float) {
     val n = g.urls.size
     fun mudar(i: Int) { nav.som(Som.MOVER); nav.gaveta = g.copy(indice = (i + n) % n) }
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = abre.coerceIn(0f, 1f); val k = .94f + .06f * abre; scaleX = k; scaleY = k }.background(Color(0xF2060B0C)).onPreviewKeyEvent { e ->
+        Modifier.fillMaxSize().comAnel(LocalAnel.current!!).graphicsLayer { alpha = abre.coerceIn(0f, 1f); val k = .94f + .06f * abre; scaleX = k; scaleY = k }.background(Color(0xF2060B0C)).onPreviewKeyEvent { e ->
             if (e.key != Key.DirectionRight && e.key != Key.DirectionLeft) return@onPreviewKeyEvent false
             if (e.type == KeyEventType.KeyDown) mudar(g.indice + if (e.key == Key.DirectionRight) 1 else -1)
             true

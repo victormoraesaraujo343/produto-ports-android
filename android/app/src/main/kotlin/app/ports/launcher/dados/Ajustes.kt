@@ -17,6 +17,14 @@ class Ajustes(contexto: Context) {
     private var _capas by mutableStateOf(prefs.getBoolean("capas", true))
     var capas: Boolean get() = _capas; set(v) { _capas = v; gravar("capas", v) }
 
+    /** Capas retas no lugar de cartucho, cartão e CD. */
+    private var _capasSimples by mutableStateOf(prefs.getBoolean("capasSimples", false))
+    var capasSimples: Boolean get() = _capasSimples; set(v) { _capasSimples = v; gravar("capasSimples", v) }
+
+    /** A arte do jogo em destaque atrás do Início e da página dele. */
+    private var _fundo by mutableStateOf(prefs.getBoolean("fundo", true))
+    var fundo: Boolean get() = _fundo; set(v) { _fundo = v; gravar("fundo", v) }
+
     private var _vibrar by mutableStateOf(prefs.getBoolean("vibrar", true))
     var vibrar: Boolean get() = _vibrar; set(v) { _vibrar = v; gravar("vibrar", v) }
 

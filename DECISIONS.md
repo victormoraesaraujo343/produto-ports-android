@@ -168,6 +168,47 @@
 
 **Escolha da IA, a conferir:** Cristal vem ligado de fábrica.
 
+## D-019 — A capa é da versão de que o port saiu
+
+**Status:** aceita (pedido do Victor, #11) · **Data:** 2026-12-04 · completa a D-015 e a D-017
+
+**Decisão:** quando o catálogo não diz o console, o robô lê o nome, a descrição e o começo do README do projeto. Port de PC ou de console de mesa nunca mostra caixa de portátil. Sem capa da própria versão, entra a de outro console de mesa, marcada como provisória (`coverFrom`), e o app a troca se o SteamGridDB ou o IGDB tiver outra.
+
+**Atenção antes de distribuir:** seis capas de PC fixadas à mão em `cover-overrides.json` apontam pro LaunchBox, que não tem licença clara pra uso em outros apps. Pedir permissão ou trocar.
+
+## D-020 — Quem manda na capa
+
+**Status:** aceita (pedido do Victor, #12 e #13) · **Data:** 2026-12-04
+
+**Decisão:** a ordem é a escolhida pelo jogador, a do robô, o SteamGridDB, o IGDB e, por último, a provisória do robô. A escolha vale pro jogo inteiro (todas as recomps), fica no aparelho com cópia da imagem e só sai com "Automática". As chaves do SteamGridDB e do IGDB são de cada pessoa e ficam só no aparelho.
+
+## D-021 — Peças 3D ou capas simples
+
+**Status:** aceita (pedido do Victor) · **Data:** 2026-12-04
+
+**Decisão:** em Ajustes › Aparência, os jogos aparecem como peças 3D (padrão) ou como capas simples, no desenho da Lista de jogos. A capa ocupa a mesma caixa da peça, então nenhuma tela muda de medida. Com capas simples não há giro nem encaixe: ao jogar, a capa vem ao centro e a tela apaga em meio segundo.
+
+## D-022 — Um movimento só
+
+**Status:** aceita (pedido do Victor, #14) · **Data:** 2026-12-04
+
+**Decisão:**
+- A prateleira do Início sai de um número só (a posição). Lugar, tamanho e luz das peças são conta em cima dele, feita no desenho; o lugar de destaque é fixo e os jogos passam por ele.
+- O foco é um anel só por tela, que desliza de um item pro outro.
+- O que está atrás de uma gaveta não muda enquanto ela está aberta. Botões não piscam quando o jogo em destaque troca.
+
+## D-023 — Arte do jogo no fundo
+
+**Status:** aceita (pedido do Victor, #2) · **Data:** 2026-12-04
+
+**Decisão:** o Início e a página do jogo têm a arte dele no fundo: a oficial do IGDB, se houver chave; senão, gameplay. Apagada onde há texto. Dá pra desligar em Ajustes.
+
+## D-024 — Outros apps abrem um jogo aqui
+
+**Status:** aceita (pedido do Victor, pela Lista de jogos) · **Data:** 2026-12-04
+
+**Decisão:** `ports://port/<id>` abre a página do jogo com aquela recomp escolhida. Como vem de fora, só navega: não instala nem abre jogo. Id desconhecido fica no Início.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.
