@@ -1,10 +1,10 @@
 # Status
 
-*Atualizado em 2026-12-03.*
+*Atualizado em 2026-12-04.*
 
 ## Onde estamos
 
-**v2.0.0 pronta na branch `v2`**, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`), ao lado da 0.2.0. Nada foi publicado: nem a branch, nem o robô novo do `ports-catalogue` (branch local `android-json`).
+**v2.0.0 na `main`**, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`), ao lado da 0.2.0. O robô novo também está na `main` do `ports-catalogue`. Ainda não há APK publicado em Releases.
 
 ## O que a v2 faz
 
@@ -27,13 +27,16 @@
 
 ## Esperando o Victor
 
-- Testar no Odin com as mãos e ligar "Permitir desta fonte" na primeira instalação.
-- Publicar ou não: enviar as duas branches pro GitHub. Sem o robô publicado, o app usa a lista embutida de 2026-12-03 pra requisitos, capas e anos.
-- Assinatura definitiva antes de publicar (hoje é a chave de debug deste PC).
+- Ligar "Permitir desta fonte" na primeira instalação.
+- Listar na issue #14 as animações que ficaram estranhas no uso.
+- Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
 - Conferir D-005, D-013 e D-015.
 
 ## Próximo
 
+- Desempenho em celulares simples: issue #15. O Victor usou a v2 no Odin, gostou do conjunto e sentiu o app um pouco pesado.
+- Capas: console errado (#11), trocar pelo app (#12), IGDB (#13).
+- Refino de animações e visual: #14.
 - Títulos com o nome do projeto no lugar do jogo ("ZeldaWWHDRecompAndroid", "Ico-PC"): corrigir em `cover-overrides.json`.
 - 216 ports ainda sem capa.
 - Issue #6 (desktop).
