@@ -120,6 +120,9 @@ class MainActivity : ComponentActivity(), Acoes {
 
     override fun onPause() { super.onPause(); naTela = false; repo.saiuDaTela() }
 
+    /** O jogo já cobriu a tela: a volta encontra o launcher como ele era, e não o fim escuro do encaixe. */
+    override fun onStop() { super.onStop(); if (nav.encaixando != null && aberta != null) soltarPeca() }
+
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putBundle("nav", nav.guardar()); b.putString("esperando", esperando) }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) esconderBarras() }

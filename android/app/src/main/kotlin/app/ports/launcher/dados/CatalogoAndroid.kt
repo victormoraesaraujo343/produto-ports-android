@@ -70,6 +70,8 @@ class CatalogoAndroid(private val contexto: Context) {
         },
         capturas = o.enderecos("screenshots"), capa = o.optTexto("cover"), gameplay = o.enderecos("gameplay"),
         ano = o.inteiro("year"), mesmoNome = o.anos("sameName"),
+        // corrigidos à mão: há projeto com o nome dele no lugar do nome do jogo
+        titulo = o.optTexto("title"), plataforma = o.optTexto("platform").takeIf { o.has("release") && !o.has("games") },
     )
 
     private fun JSONObject.anos(chave: String) = optJSONArray(chave)?.let { a -> (0 until a.length()).map { a.optInt(it) } }.orEmpty().filter { it > 0 }

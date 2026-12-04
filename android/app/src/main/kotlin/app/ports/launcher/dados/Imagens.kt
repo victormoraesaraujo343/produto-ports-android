@@ -35,6 +35,12 @@ class Imagens(contexto: Context) {
         travas.getOrPut(url) { Mutex() }.withLock { abrir(url, larguraMax, chave) }?.asImageBitmap()
     }
 
+    /** Insiste um pouco: a rede pode estar voltando (aparelho acabou de acordar, Wi-Fi trocando). */
+    suspend fun carregarInsistindo(url: String, larguraMax: Int): ImageBitmap? {
+        for (espera in longArrayOf(0, 2_000, 8_000, 30_000)) { kotlinx.coroutines.delay(espera); carregar(url, larguraMax)?.let { return it } }
+        return null
+    }
+
     /** Baixa se preciso e decodifica. Chamado com a trava da URL. */
     private fun abrir(url: String, larguraMax: Int, chave: String): Bitmap? {
         memoria.get(chave)?.let { return it }

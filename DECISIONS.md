@@ -150,6 +150,12 @@
 - **Matéria:** uma luz só, de cima à esquerda, em painéis, botões, rebaixos e peças; a luz do ambiente muda com o jogo em foco.
 - **Controle e toque:** L2/R2 pulam a lista, o analógico direito (ou o dedo) gira a peça, gavetas fecham arrastando.
 
+## D-017 — Jogo é nome e ano
+
+**Status:** aceita (pedido do Victor) · **Data:** 2026-12-03
+
+**Decisão:** o robô descobre o ano de cada jogo (o que o projeto diz, Wikidata, época do console). Mesmo nome em anos diferentes são jogos separados, o ano aparece ao lado do console, e a capa só entra se o ano bater. Na dúvida, sem capa e com aviso. O que o projeto confirma e a regra não alcança se corrige em `cover-overrides.json`.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

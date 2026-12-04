@@ -1,24 +1,39 @@
 # Status
 
-*Atualizado em 2026-10-27.*
+*Atualizado em 2026-12-03.*
 
 ## Onde estamos
 
-**v0.2.0 publicada** (release no GitHub) e `TESTADO NO APARELHO` no Odin 2 em 2026-10-27. A lista online do `ports-catalogue` tem 194 ports com APK Android (eram 31), vindos da awesome-decomp-games (incluindo os feitos com IA, com etiqueta) e de buscas automáticas no GitHub: em inglês, português e espanhol, forks Android e outros ports do mesmo autor. Passou no gabarito do Naruto (`docs/validacao/GABARITO-NARUTO.md`). Detalhes com galeria de gameplay em cima do nome (D-009), filtro por console (incluindo PC e Outros), Ver os Detalhes antes de instalar (D-008).
+**v2.0.0 pronta na branch `v2`**, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`), ao lado da 0.2.0. Nada foi publicado: nem a branch, nem o robô novo do `ports-catalogue` (branch local `android-json`).
 
-**Issue #8 feita** (D-010), `TESTADO NO APARELHO` no Odin em 2026-10-27: a lista mostra 180 jogos (191 ports), Perfect Dark com 3 fontes e Mario Kart Wii com 2, a janela de fontes no Instalar e o "Trocar fonte" no jogo instalado. Também corrigido: o ↓ do controle parava na terceira fileira da lista de Ports (a capa em foco subia 3 dp no layout e as vizinhas pareciam "embaixo" dela).
+## O que a v2 faz
 
-## O que existe
+- 549 jogos na lista, com veredito pro aparelho; 3 apps de vários jogos (172 jogos).
+- Instalar, atualizar, trocar, abrir, dar nota e desinstalar, com download que continua atrás de um jogo.
+- Interface de console deitada e versão própria em pé, controle e toque, temas escuro e claro (D-016).
+- Peças 3D do Blender e encaixe ao jogar.
+- Jogo é nome e ano: 289 dos 439 ports têm ano, e nenhum ficou ambíguo. 208 capas conferidas a olho.
 
-- Os documentos do projeto (visão, decisões e arquitetura proposta).
-- `laboratorio/`: 8 telas (Início, Ports, Detalhes, Ajustes, Arquivo do jogo, Instalar/atualizar, Abrindo/não abriu, Primeiro uso), deitadas (controle: foco, L1/R1, botões que seguem o controle em uso) e em pé (toque: abas embaixo, Opções que sobem de baixo).
-- Painel de Refinamento do portfólio (D-006). R1 feita: o Victor aprovou 7 seções, todas na opção proposta.
-- `android/`: projeto Gradle (`core` + `app`). Foco por controle (A, B, Y, L1/R1; Q/E/Y/Enter/Esc no teclado), botões na tela que seguem o controle (Sony = PlayStation) e somem com toque. Abre o port pelo pacote, se ele estiver instalado.
+## Evidência
+
+| O quê | Selo |
+|---|---|
+| Navegação por controle, rolagem, encaixe com cartucho e CD, abrir e voltar | `TESTADO NO APARELHO` (por comandos, sem mão humana) |
+| Instalar, atualizar, cancelar, desinstalar, em segundo plano, sem rede, girar, processo morto | testado em emulador (Android 15) |
+| 24 mil eventos aleatórios sem travar | emulador |
+| Última versão instalada (anos dos jogos, volta do jogo sem tela preta) | `PENDENTE` no aparelho: o Odin estava bloqueado |
+| Analógico direito girando a peça | `PENDENTE`: só testado com o dedo |
+| Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
-- Conferir as escolhas da IA Q-a a Q-d e a stack D-005 (`DECISIONS.md`).
+- Testar no Odin com as mãos e ligar "Permitir desta fonte" na primeira instalação.
+- Publicar ou não: enviar as duas branches pro GitHub. Sem o robô publicado, o app usa a lista embutida de 2026-12-03 pra requisitos, capas e anos.
+- Assinatura definitiva antes de publicar (hoje é a chave de debug deste PC).
+- Conferir D-005, D-013 e D-015.
 
 ## Próximo
 
-Próximas issues (feitas por agentes Haiku, validadas pelo Opus): Opções (☰), versão em pé, e o catálogo de verdade (roadmap 4) com o pacote Android de cada port.
+- Títulos com o nome do projeto no lugar do jogo ("ZeldaWWHDRecompAndroid", "Ico-PC"): corrigir em `cover-overrides.json`.
+- 214 ports ainda sem capa.
+- Issue #6 (desktop).

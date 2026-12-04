@@ -98,7 +98,7 @@ fun Objeto(p: Port, largura: Dp, modifier: Modifier = Modifier, destaque: Boolea
     val px = with(LocalDensity.current) { largura.roundToPx() }
     LaunchedEffect(p.id, capas) { if (capas) repo.pedirCapa(p.id) }
     val url = p.capaUrl.takeIf { capas }
-    val img by produceState<ImageBitmap?>(null, url, px) { value = url?.let { repo.imagens.carregar(it, px) } }
+    val img by produceState<ImageBitmap?>(null, url, px) { value = url?.let { repo.imagens.carregarInsistindo(it, px) } }
     val pecas = LocalPecasNaTela.current
     if (origem) DisposableEffect(p.id) { onDispose { pecas.onde.remove(p.id) } }
     Box(

@@ -151,7 +151,7 @@ private fun Galeria(urls: List<String>, chamada: FocusRequester, grande: Boolean
 @Composable
 fun ImagemDaRede(url: String, largura: Int, escala: ContentScale, modifier: Modifier = Modifier) {
     val repo = LocalRepositorio.current
-    val img by produceState<ImageBitmap?>(null, url, largura) { value = repo.imagens.carregar(url, largura) }
+    val img by produceState<ImageBitmap?>(null, url, largura) { value = repo.imagens.carregarInsistindo(url, largura) }
     // pixel art pequena fica nítida; imagem grande suaviza
     img?.let { Image(it, null, modifier, contentScale = escala, filterQuality = if (it.width < 400) FilterQuality.None else FilterQuality.Low) }
 }

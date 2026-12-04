@@ -35,7 +35,7 @@ data class Release(
 )
 
 /** O que o robô descobriu lendo o APK de um port (`android.json`). */
-class InfoAndroid(val pacote: String?, val requisitos: Requisitos, val release: Release?, val capturas: List<String>, val capa: String? = null, val gameplay: List<String> = emptyList(), val ano: Int? = null, val mesmoNome: List<Int> = emptyList())
+class InfoAndroid(val pacote: String?, val requisitos: Requisitos, val release: Release?, val capturas: List<String>, val capa: String? = null, val gameplay: List<String> = emptyList(), val ano: Int? = null, val mesmoNome: List<Int> = emptyList(), val titulo: String? = null, val plataforma: String? = null)
 
 /** App que roda vários jogos (Peanuts Native e afins), como vem do `android.json`. */
 class AppVarios(
