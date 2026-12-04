@@ -12,11 +12,14 @@ import app.ports.core.Aparelho
 import app.ports.core.AppMulti
 import app.ports.core.Arquivo
 import app.ports.core.Atualizacao
+import app.ports.core.Casamento
 import app.ports.core.Emulador
 import app.ports.core.Estado
 import app.ports.core.Fatos
+import app.ports.core.Galeria
 import app.ports.core.Nivel
 import app.ports.core.Nota
+import app.ports.core.OrdemDaCapa
 import app.ports.core.Plataformas
 import app.ports.core.Port
 import app.ports.core.PortNaTela
@@ -67,6 +70,9 @@ class Repositorio(contexto: Context) {
     private val pacotes = Pacotes(app)
     private val instalador = Instalador(app)
     private val capasSgdb = Capas(app)
+    private val igdb = Igdb(app)
+    /** Capas que o jogador escolheu, por recomp (id -> url). */
+    private val escolhidas = app.getSharedPreferences("capas-escolhidas", Context.MODE_PRIVATE)
     private val uso = app.getSharedPreferences("uso", Context.MODE_PRIVATE)
     private val notas = app.getSharedPreferences("notas", Context.MODE_PRIVATE)
     private val meus = app.getSharedPreferences("meus", Context.MODE_PRIVATE)
@@ -97,7 +103,10 @@ class Repositorio(contexto: Context) {
     private var dados = CatalogoAndroid.Dados(emptyMap(), emptyList(), null)
     private var atualizadoEm: String? = null
     private val releasesNovas = HashMap<String, Release>() // por unidade, vindas do GitHub
-    private val capas = HashMap<String, String>()
+    private val capasAuto = HashMap<String, String>() // capa do SteamGridDB achada pela busca automática
+    private val igdbDe = HashMap<String, JogoIgdb>()  // jogo do IGDB por recomp: capa, artes e telas
+    private val provisorias = HashSet<String>()        // recomps cuja capa do robô é de outro console
+    private val artesPedidas = ConcurrentHashMap.newKeySet<String>()
     private val capasPedidas = ConcurrentHashMap.newKeySet<String>()
     private val limiteCapas = Semaphore(4)
     private val baixando = ConcurrentHashMap<String, Int>()
@@ -112,6 +121,7 @@ class Repositorio(contexto: Context) {
 
     init {
         escopo.launch { capasSgdb.chaveInvalida.collect { if (it) _avisos.emit("O SteamGridDB recusou a chave.") } }
+        escopo.launch { igdb.chaveInvalida.collect { if (it) _avisos.emit("O IGDB recusou a chave.") } }
         // instalou ou removeu por fora: a lista acompanha
         val filtro = IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_REPLACED); addDataScheme("package") }
         val ouvinte = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {
@@ -127,10 +137,9 @@ class Repositorio(contexto: Context) {
     companion object {
         @Volatile private var instancia: Repositorio? = null
         fun obter(contexto: Context): Repositorio = instancia ?: synchronized(this) { instancia ?: Repositorio(contexto).also { instancia = it } }
-        /** Limite da galeria (#3). */
-        private const val GALERIA_MAXIMA = 10
         private const val DOZE_HORAS = 12L * 60 * 60 * 1000
         private const val DOIS_DIAS = 2 * Validade.VINTE_QUATRO_HORAS
+        private const val MAXIMO_BUSCA = 12
     }
 
     var chaveSteamGridDb: String
@@ -162,13 +171,15 @@ class Repositorio(contexto: Context) {
         val lista = r.ports.filterNot { Vr.ehVr(it.titulo) || Emulador.eh(it.descricao) }.map { enriquecer(it, d.ports[it.id]) } + d.apps.flatMap(::jogosDoApp)
         val ordem = java.text.Collator.getInstance(java.util.Locale("pt", "BR"))
         val ordenada = lista.sortedWith(compareBy(ordem) { it.titulo })
-        synchronized(lock) { base = ordenada; dados = d; atualizadoEm = r.atualizadoEm }
+        val provisoriasNovas = r.ports.filter { d.ports[it.id]?.capaProvisoria == true }.map { it.id } +
+            d.apps.flatMap { a -> a.jogos.filter { it.capaProvisoria }.map { "${a.id}:${it.id}" } }
+        synchronized(lock) { base = ordenada; dados = d; atualizadoEm = r.atualizadoEm; provisorias.clear(); provisorias.addAll(provisoriasNovas) }
         republicar()
     }
 
     private fun enriquecer(p: Port, i: InfoAndroid?): Port = if (i == null) p else p.copy(
         titulo = i.titulo ?: p.titulo, plataforma = i.plataforma?.let(Plataformas::nome) ?: p.plataforma,
-        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).distinct().take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl, ano = i.ano, mesmoNome = i.mesmoNome,
+        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).distinct(), capaUrl = i.capa ?: p.capaUrl, ano = i.ano, mesmoNome = i.mesmoNome,
         atualizadoEm = i.release?.publicadoEm ?: p.atualizadoEm,
     )
 
@@ -355,17 +366,116 @@ class Repositorio(contexto: Context) {
 
     /* ------------------------------------------------------------ imagens */
 
-    /** Pede a capa uma vez por recomp. Só o que o robô não achou: SteamGridDB, se houver chave. */
+    /** Temos chave de alguma fonte de capa. Sem chave, nada é pedido. */
+    private val temAlgumaChave: Boolean get() = temSteamGridDb || temIgdb
+
+    /** Tem a chave do SteamGridDB. */
+    val temSteamGridDb: Boolean get() = capasSgdb.chave.isNotEmpty()
+
+    /** Tem o Client ID e o Client Secret do IGDB. */
+    val temIgdb: Boolean get() = igdb.configurado
+
+    /** Client ID do IGDB, pra preencher o campo de Ajustes. */
+    val igdbId: String get() = igdb.id
+
+    /** Credenciais do IGDB (vazias removem). Troca o que já foi pedido e volta a buscar as capas e artes. */
+    fun usarIgdb(id: String, segredo: String) {
+        igdb.configurar(id, segredo)
+        capasPedidas.clear()
+        artesPedidas.clear()
+        if (!igdb.configurado) synchronized(lock) { igdbDe.clear() }
+        republicar()
+    }
+
+    /**
+     * Pede a capa uma vez por recomp, quando o robô não achou ou a dele é de outro console (provisória).
+     * Consulta as fontes que têm chave: SteamGridDB e IGDB.
+     */
     fun pedirCapa(id: String) {
-        if (chaveSteamGridDb.isEmpty() || !capasPedidas.add(id)) return
+        if (!temAlgumaChave || !capasPedidas.add(id)) return
         escopo.launch {
             val p = port(id) ?: return@launch
-            if (p.capaUrl != null || synchronized(lock) { capas.containsKey(id) }) return@launch
+            if (p.capaUrl != null && synchronized(lock) { id !in provisorias }) return@launch
             limiteCapas.withPermit {
-                val url = capasSgdb.buscar(p.titulo, p.ano, p.mesmoNome.isNotEmpty()) ?: return@withPermit
-                synchronized(lock) { capas[id] = url }
+                val ambiguo = p.mesmoNome.isNotEmpty()
+                val capa = if (temSteamGridDb) capasSgdb.buscar(p.titulo, p.ano, ambiguo)?.capa else null
+                // o IGDB só entra quando a primeira fonte não tem: ele aceita poucos pedidos por segundo
+                val jogo = if (capa == null && temIgdb) igdb.buscar(p.titulo, p.ano, ambiguo) else null
+                if (capa == null && jogo == null) return@withPermit
+                synchronized(lock) { capa?.let { capasAuto[id] = it }; jogo?.let { igdbDe[id] = it } }
                 republicarLogo()
             }
+        }
+    }
+
+    /** A arte oficial do IGDB (fundo e galeria), uma vez por recomp. Só com o IGDB configurado. Republica quando chega. */
+    fun pedirArtes(id: String) {
+        if (!temIgdb || !artesPedidas.add(id)) return
+        escopo.launch {
+            val p = port(id) ?: return@launch
+            val jogo = igdb.buscar(p.titulo, p.ano, p.mesmoNome.isNotEmpty()) ?: return@launch
+            synchronized(lock) { igdbDe[id] = jogo }
+            republicarLogo()
+        }
+    }
+
+    /** O jogo que a busca automática usa pra essa recomp: id no SteamGridDB e jogo do IGDB, o que houver. Nulo se nenhuma fonte achou. */
+    suspend fun jogoDaCapa(id: String): JogoAchado? = withContext(Dispatchers.IO) {
+        val p = port(id) ?: return@withContext null
+        val ambiguo = p.mesmoNome.isNotEmpty()
+        val sgdb = if (temSteamGridDb) capasSgdb.buscar(p.titulo, p.ano, ambiguo) else null
+        val jogo = if (temIgdb) igdb.buscar(p.titulo, p.ano, ambiguo) else null
+        if (sgdb == null && jogo == null) null else JogoAchado(p.titulo, p.ano ?: jogo?.ano, sgdb?.id, jogo, sgdb?.capa)
+    }
+
+    /** Jogos pela busca livre, nas fontes com chave (SteamGridDB e IGDB), juntados por nome normalizado e ano. Até 12, mais parecidos primeiro. Vazio sem chave ou sem rede. */
+    suspend fun procurarJogos(nome: String): List<JogoAchado> = withContext(Dispatchers.IO) {
+        val consulta = nome.trim()
+        if (consulta.isEmpty()) return@withContext emptyList()
+        val sgdb = if (temSteamGridDb) capasSgdb.procurar(consulta) else emptyList()
+        val restantes = (if (temIgdb) igdb.pesquisar(consulta) else emptyList()).toMutableList()
+        val achados = sgdb.map { c ->
+            val par = restantes.firstOrNull { mesmoJogo(c.nome, c.ano, it.nome, it.ano) }?.also { restantes.remove(it) }
+            JogoAchado(c.nome, c.ano ?: par?.ano, c.id, par, null)
+        } + restantes.map { JogoAchado(it.nome, it.ano, null, it, null) }
+        achados.sortedByDescending { Casamento.pontuar(consulta, it.nome) ?: 0.0 }.take(MAXIMO_BUSCA)
+    }
+
+    private fun mesmoJogo(a: String, anoA: Int?, b: String, anoB: Int?): Boolean =
+        Casamento.normalizar(a) == Casamento.normalizar(b) && (anoA == null || anoB == null || anoA == anoB)
+
+    /**
+     * As capas que o jogador pode escolher pra essa recomp, sem repetir: a do catálogo, as do SteamGridDB
+     * (até 24, por nota) e a do IGDB. `j` vem de [procurarJogos] ou [jogoDaCapa].
+     */
+    suspend fun capasDe(id: String, j: JogoAchado?): List<CapaPossivel> = withContext(Dispatchers.IO) {
+        val achadas = LinkedHashMap<String, CapaPossivel>()
+        fun adicionar(c: CapaPossivel) { achadas.putIfAbsent(c.url, c) }
+        port(id)?.capaUrl?.let { adicionar(CapaPossivel(it, it, "Catálogo")) }
+        j?.sgdbId?.takeIf { temSteamGridDb }?.let { capasSgdb.grades(it).forEach(::adicionar) }
+        j?.igdb?.capa?.let { adicionar(CapaPossivel(it, it, "IGDB")) }
+        achadas.values.toList()
+    }
+
+    /** A capa que apareceria sem escolha nenhuma do jogador. */
+    fun capaAutomatica(id: String): String? = synchronized(lock) { port(id)?.let { OrdemDaCapa.escolher(null, it.capaUrl, id in provisorias, capasAuto[id], igdbDe[id]?.capa) } }
+
+    /** A capa que o jogador escolheu pra essa recomp, ou nulo (automática). */
+    fun capaEscolhida(id: String): String? = escolhidas.getString(id, null)
+
+    /**
+     * Capa escolhida pra esses ids (um jogo pode ter várias recomps). `url` nulo volta à automática.
+     * Só https. A imagem é copiada pro aparelho, e a cópia de uma capa que nenhum id usa mais é apagada.
+     */
+    fun escolherCapa(ids: List<String>, url: String?) {
+        if (url != null && !url.startsWith("https://")) return
+        val antigas = ids.mapNotNull { escolhidas.getString(it, null) }.toSet()
+        escolhidas.edit().apply { ids.forEach { if (url == null) remove(it) else putString(it, url) } }.apply()
+        escopo.launch {
+            if (url != null) imagens.fixar(url)
+            val usadas = escolhidas.all.values.filterIsInstance<String>().toSet()
+            (antigas - usadas).forEach(imagens::soltar)
+            republicar()
         }
     }
 
@@ -430,10 +540,15 @@ class Repositorio(contexto: Context) {
         // ter o app de vários jogos não é ter os 153 jogos: só os que o jogador escolheu
         val meu = i != null && (p0.appMulti == null || meus.getBoolean(p0.id, false))
         val atualizar = i != null && temAtualizacao(pacote, i, r)
+        val jogo = igdbDe[p0.id]
+        val artes = jogo?.artesDePaisagem.orEmpty()
         val p = p0.copy(
             pacote = pacote, versaoMaisNova = r?.let { it.versao ?: Versoes.semV(it.tag) },
             tamanho = Tamanhos.formatar(i?.bytes ?: r?.tamanhoBytes ?: 0L),
-            capaUrl = p0.capaUrl ?: capas[p0.id], atualizadoEm = r?.publicadoEm ?: p0.atualizadoEm,
+            capaUrl = OrdemDaCapa.escolher(capaEscolhida(p0.id), p0.capaUrl, p0.id in provisorias, capasAuto[p0.id], jogo?.capa),
+            capturas = Galeria.montar(artes, p0.capturas, jogo?.telas.orEmpty()),
+            fundo = Galeria.fundo(artes, p0.capturas),
+            atualizadoEm = r?.publicadoEm ?: p0.atualizadoEm,
         )
         val v = Vereditos.calcular(p.avaliacao, p.atualizadoEm, p.requisitos, aparelho, notaDe(p.id), agora)
         val progresso = baixando[p.unidade]

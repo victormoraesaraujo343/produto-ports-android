@@ -21,6 +21,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class Imagens(contexto: Context) {
     private val pasta = File(contexto.cacheDir, "imagens").apply { mkdirs() }
+    /** Cópias das capas que o jogador escolheu: não somem com a limpeza do cache. */
+    private val fixadas = File(contexto.filesDir, "capas-escolhidas").apply { mkdirs() }
     private val memoria = object : LruCache<String, Bitmap>(((Runtime.getRuntime().maxMemory() / 1024) / 8).toInt()) {
         override fun sizeOf(chave: String, valor: Bitmap): Int = valor.byteCount / 1024
     }
@@ -41,11 +43,29 @@ class Imagens(contexto: Context) {
         return null
     }
 
-    /** Baixa se preciso e decodifica. Chamado com a trava da URL. */
+    /** Copia a imagem pra pasta das capas escolhidas (só https). Verdadeiro se a cópia existe. */
+    suspend fun fixar(url: String): Boolean = withContext(Dispatchers.IO) {
+        if (!url.startsWith("https://")) return@withContext false
+        val destino = arquivoFixado(url)
+        if (destino.exists()) return@withContext true
+        travas.getOrPut(url) { Mutex() }.withLock {
+            // já baixada: copia, e a escolha vale até sem rede
+            val doCache = arquivoDe(url)
+            destino.exists() || (doCache.exists() && runCatching { doCache.copyTo(destino, overwrite = true) }.isSuccess) || baixar(url, destino)
+        }
+    }
+
+    /** Apaga a cópia de uma capa que nenhuma escolha usa mais. */
+    fun soltar(url: String) {
+        arquivoFixado(url).delete()
+    }
+
+    /** Baixa se preciso e decodifica. Chamado com a trava da URL. A cópia escolhida pelo jogador vem antes do cache. */
     private fun abrir(url: String, larguraMax: Int, chave: String): Bitmap? {
         memoria.get(chave)?.let { return it }
-        val arquivo = arquivoDe(url)
-        if (!arquivo.exists() && !baixar(url, arquivo)) return null
+        val fixada = arquivoFixado(url).takeIf { it.exists() }
+        val arquivo = fixada ?: arquivoDe(url)
+        if (fixada == null && !arquivo.exists() && !baixar(url, arquivo)) return null
         val bitmap = decodificar(arquivo, larguraMax) ?: run {
             // arquivo que não é imagem: apaga pra tentar de novo depois
             arquivo.delete()
@@ -73,8 +93,9 @@ class Imagens(contexto: Context) {
         return BitmapFactory.decodeFile(arquivo.path, BitmapFactory.Options().apply { inSampleSize = amostra })
     }
 
-    private fun arquivoDe(url: String): File {
-        val hash = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(pasta, hash)
-    }
+    private fun arquivoDe(url: String): File = File(pasta, hashDe(url))
+
+    private fun arquivoFixado(url: String): File = File(fixadas, hashDe(url))
+
+    private fun hashDe(url: String): String = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
 }

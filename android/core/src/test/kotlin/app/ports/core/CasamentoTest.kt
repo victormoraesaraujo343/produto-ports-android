@@ -92,4 +92,15 @@ class CasamentoTest {
             Casamento.melhor("Pokemon Gold / Silver / Crystal", listOf("Pokémon Silver Version", "Pokémon Gold Version")) { it },
         )
     }
+    @Test fun `com ano, o remake de outro ano nao casa (Most Wanted 2005 e 2012)`() {
+        val candidatos = listOf(2005 to "Need for Speed: Most Wanted", 2012 to "Need for Speed: Most Wanted")
+        val escolhido = Casamento.melhorDoAno("Need for Speed: Most Wanted", candidatos, 2005, false, { it.second }, { it.first })
+        assertEquals(2005, escolhido?.first)
+        assertNull(Casamento.melhorDoAno("Need for Speed: Most Wanted", listOf(2012 to "Need for Speed: Most Wanted"), 2005, false, { it.second }, { it.first }))
+    }
+
+    @Test fun `sem ano e com dois anos diferentes na mesma nota, nao escolhe (ambiguo)`() {
+        val candidatos = listOf(2005 to "Prey", 2017 to "Prey")
+        assertNull(Casamento.melhorDoAno("Prey", candidatos, null, false, { it.second }, { it.first }))
+    }
 }

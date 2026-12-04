@@ -16,10 +16,23 @@ internal object Rede {
     fun texto(url: String, cabecalhos: Map<String, String> = emptyMap()): Resposta {
         val con = abrir(url, cabecalhos)
         try {
-            val codigo = con.responseCode
-            val fluxo = if (codigo in 200..299) con.inputStream else con.errorStream
-            val corpo = fluxo?.bufferedReader()?.use { it.readText() }.orEmpty()
-            return Resposta(codigo, corpo)
+            return ler(con)
+        } finally {
+            con.disconnect()
+        }
+    }
+
+    /**
+     * Envia `corpo` por POST (o IGDB e a Twitch pedem o corpo, nunca a URL, pras credenciais).
+     * Não registra corpo nem cabeçalhos: quem chama é que sabe o que pode aparecer.
+     */
+    fun postar(url: String, corpo: String, cabecalhos: Map<String, String> = emptyMap()): Resposta {
+        val con = abrir(url, cabecalhos)
+        try {
+            con.requestMethod = "POST"
+            con.doOutput = true
+            con.outputStream.use { it.write(corpo.toByteArray(Charsets.UTF_8)) }
+            return ler(con)
         } finally {
             con.disconnect()
         }
@@ -57,6 +70,13 @@ internal object Rede {
         } finally {
             con.disconnect()
         }
+    }
+
+    private fun ler(con: HttpURLConnection): Resposta {
+        val codigo = con.responseCode
+        val fluxo = if (codigo in 200..299) con.inputStream else con.errorStream
+        val corpo = fluxo?.bufferedReader()?.use { it.readText() }.orEmpty()
+        return Resposta(codigo, corpo)
     }
 
     private fun abrir(url: String, cabecalhos: Map<String, String>): HttpURLConnection {

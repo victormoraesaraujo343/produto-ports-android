@@ -35,7 +35,7 @@ data class Release(
 )
 
 /** O que o robô descobriu lendo o APK de um port (`android.json`). */
-class InfoAndroid(val pacote: String?, val requisitos: Requisitos, val release: Release?, val capturas: List<String>, val capa: String? = null, val gameplay: List<String> = emptyList(), val ano: Int? = null, val mesmoNome: List<Int> = emptyList(), val titulo: String? = null, val plataforma: String? = null)
+class InfoAndroid(val pacote: String?, val requisitos: Requisitos, val release: Release?, val capturas: List<String>, val capa: String? = null, val gameplay: List<String> = emptyList(), val ano: Int? = null, val mesmoNome: List<Int> = emptyList(), val titulo: String? = null, val plataforma: String? = null, val capaProvisoria: Boolean = false)
 
 /** App que roda vários jogos (Peanuts Native e afins), como vem do `android.json`. */
 class AppVarios(
@@ -50,7 +50,16 @@ class AppVarios(
     val jogos: List<JogoDoApp>,
 )
 
-class JogoDoApp(val id: String, val nome: String, val avaliacao: String?, val capa: String?, val ano: Int?, val mesmoNome: List<Int>)
+class JogoDoApp(val id: String, val nome: String, val avaliacao: String?, val capa: String?, val ano: Int?, val mesmoNome: List<Int>, val capaProvisoria: Boolean = false)
+
+/** Capa que o jogador pode escolher. `fonte`: "Catálogo", "SteamGridDB" ou "IGDB". `miniatura` pode ser igual à `url`. */
+class CapaPossivel(val url: String, val miniatura: String, val fonte: String)
+
+/**
+ * Jogo achado numa busca (#12): junta o SteamGridDB e o IGDB pelo nome normalizado e pelo ano.
+ * Os ids e os dados ficam internos; a UI só mostra nome e ano.
+ */
+class JogoAchado(val nome: String, val ano: Int?, internal val sgdbId: Int?, internal val igdb: JogoIgdb?, internal val capaSgdb: String?)
 
 /** O app de vários jogos pronto pra tela. `jogos` são as recomps sintéticas dele. */
 data class AppNaTela(

@@ -72,6 +72,8 @@ class CatalogoAndroid(private val contexto: Context) {
         ano = o.inteiro("year"), mesmoNome = o.anos("sameName"),
         // corrigidos à mão: há projeto com o nome dele no lugar do nome do jogo
         titulo = o.optTexto("title"), plataforma = o.optTexto("platform").takeIf { o.has("release") && !o.has("games") },
+        // o robô só escreve `coverFrom` quando a capa é de outro console (provisória)
+        capaProvisoria = o.optTexto("coverFrom") != null,
     )
 
     private fun JSONObject.anos(chave: String) = optJSONArray(chave)?.let { a -> (0 until a.length()).map { a.optInt(it) } }.orEmpty().filter { it > 0 }
@@ -83,7 +85,7 @@ class CatalogoAndroid(private val contexto: Context) {
         return AppVarios(
             id = o.getString("id"), nome = o.getString("name"), repo = o.optTexto("repo"), pagina = o.getString("page"),
             plataforma = o.optString("platform"), info = info(o), classe = abrir?.optTexto("class"), extra = abrir?.optTexto("extra"),
-            jogos = o.optJSONArray("games")?.paraObjetos().orEmpty().map { JogoDoApp(it.getString("id"), it.getString("name"), it.optTexto("status"), it.optTexto("cover"), it.inteiro("year"), it.anos("sameName")) },
+            jogos = o.optJSONArray("games")?.paraObjetos().orEmpty().map { JogoDoApp(it.getString("id"), it.getString("name"), it.optTexto("status"), it.optTexto("cover"), it.inteiro("year"), it.anos("sameName"), it.optTexto("coverFrom") != null) },
         )
     }
 

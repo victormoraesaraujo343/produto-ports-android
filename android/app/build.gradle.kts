@@ -37,6 +37,9 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
+    // o leitor do IGDB usa org.json, que no Android é stub nos testes da JVM
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     buildFeatures {
         compose = true
         buildConfig = true // BuildConfig.DEBUG: catálogo de teste em debug (CatalogoOnline)
@@ -56,4 +59,5 @@ dependencies {
     implementation(libs.compose.animation)
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
 }

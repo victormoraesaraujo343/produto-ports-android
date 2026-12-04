@@ -16,6 +16,15 @@ import java.io.IOException
 import java.net.URLEncoder
 
 /**
+ * Chave do cache de capas (SteamGridDB) e do IGDB: nome limpo mais o ano; sem ano, "?" quando é
+ * ambíguo; senão só o nome. 2005 e 2012 guardam jogos diferentes.
+ */
+internal fun chaveDaBusca(titulo: String, ano: Int?, ambiguo: Boolean): String {
+    val limpo = Titulo.limparParaBusca(titulo)
+    return if (ano != null) "$limpo|$ano" else if (ambiguo) "$limpo|?" else limpo
+}
+
+/**
  * Capa do jogo no SteamGridDB (mesma lógica do fork do Hydra, com
  * escolha por nome e por nota). Sem chave, nada é buscado. Acertos ficam pra
  * sempre; faltas, 7 dias. Sem jogo parecido, não entra capa nenhuma.
@@ -23,15 +32,23 @@ import java.net.URLEncoder
 class Capas(contexto: Context) {
     private class ChaveRecusada : Exception()
 
+    /** Jogo achado: o id no SteamGridDB e a melhor capa (a de maior nota), se houver. */
+    class Achado(val id: Int, val capa: String?)
+
+    /** Resultado da busca livre: id, nome e ano do SteamGridDB. */
+    class Candidato(val id: Int, val nome: String, val ano: Int?)
+
+    private class Resposta(val achado: Achado?)
+
     private val ajustes = contexto.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
-    // v2: o cache antigo tinha o primeiro acerto da busca, que muitas vezes era outro jogo
-    private val arquivo = File(contexto.filesDir, "capas-v3.json")
+    // v4: o cache guarda o id, pra montar a lista de capas sem buscar de novo
+    private val arquivo = File(contexto.filesDir, "capas-v4.json")
     private val limite = Semaphore(3)
     private val lock = Any()
     private val cache: JSONObject by lazy { carregarCache() }
 
     init {
-        File(contexto.filesDir, "capas.json").delete(); File(contexto.filesDir, "capas-v2.json").delete()
+        File(contexto.filesDir, "capas.json").delete(); File(contexto.filesDir, "capas-v2.json").delete(); File(contexto.filesDir, "capas-v3.json").delete()
     }
 
     @Volatile private var chaveRecusada = false
@@ -47,38 +64,80 @@ class Capas(contexto: Context) {
             chaveInvalida.value = false
         }
 
-    /** Endereço da capa. Nulo quando não há chave, não acha ou a rede caiu. */
-    suspend fun buscar(titulo: String, ano: Int?, ambiguo: Boolean): String? = withContext(Dispatchers.IO) {
+    /** O jogo que casa com o título (id e capa), ou nulo se não acha, não há chave ou a rede caiu. */
+    suspend fun buscar(titulo: String, ano: Int?, ambiguo: Boolean): Achado? = withContext(Dispatchers.IO) {
         val key = chave.trim()
         val limpo = Titulo.limparParaBusca(titulo)
-        // o cache é do jogo, não do nome: 2005 e 2012 guardam capas diferentes
-        val busca = if (ano != null) "$limpo|$ano" else if (ambiguo) "$limpo|?" else limpo
         if (key.isEmpty() || limpo.isEmpty() || chaveRecusada) return@withContext null
-        doCache(busca)?.let { return@withContext it.capa }
+        // o cache é do jogo, não do nome: 2005 e 2012 guardam capas diferentes
+        val busca = chaveDaBusca(titulo, ano, ambiguo)
+        doCache(busca)?.let { return@withContext it.achado }
         limite.withPermit { consultar(titulo, ano, ambiguo, busca, key) }
     }
 
-    private class Resposta(val capa: String?)
+    /** Busca livre (o que o jogador digita). Vazio sem chave ou sem rede. */
+    suspend fun procurar(nome: String): List<Candidato> = withContext(Dispatchers.IO) {
+        val key = chave.trim()
+        if (key.isEmpty() || chaveRecusada || nome.isBlank()) return@withContext emptyList()
+        try {
+            val termo = URLEncoder.encode(nome.trim(), "UTF-8").replace("+", "%20")
+            val dados = limite.withPermit { pedir("search/autocomplete/$termo", key) }?.optJSONArray("data")?.paraObjetos().orEmpty()
+            dados.filter { it.optInt("id", -1) > 0 }.map { Candidato(it.optInt("id"), it.optString("name"), anoDe(it)) }
+        } catch (_: ChaveRecusada) {
+            recusar()
+            emptyList()
+        } catch (_: IOException) {
+            emptyList()
+        } catch (_: JSONException) {
+            emptyList()
+        }
+    }
+
+    /** Todas as grades do jogo, de maior nota pra menor (até 24), com a miniatura. Vazio sem chave ou sem rede. */
+    suspend fun grades(id: Int): List<CapaPossivel> = withContext(Dispatchers.IO) {
+        val key = chave.trim()
+        if (key.isEmpty() || chaveRecusada) return@withContext emptyList()
+        try {
+            val caminho = "grids/game/$id?dimensions=600x900,342x482,660x930&types=static&nsfw=false&humor=false"
+            val dados = limite.withPermit { pedir(caminho, key) }?.optJSONArray("data")?.paraObjetos().orEmpty()
+            dados.sortedByDescending { it.optDouble("score", Double.NEGATIVE_INFINITY) }.take(24).mapNotNull { o ->
+                val url = o.optTexto("url")?.takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+                CapaPossivel(url, o.optTexto("thumb")?.takeIf { it.startsWith("https://") } ?: url, "SteamGridDB")
+            }
+        } catch (_: ChaveRecusada) {
+            recusar()
+            emptyList()
+        } catch (_: IOException) {
+            emptyList()
+        } catch (_: JSONException) {
+            emptyList()
+        }
+    }
+
+    private fun recusar() {
+        chaveRecusada = true
+        chaveInvalida.value = true
+    }
 
     /** Resposta do cache, ou nulo se é preciso consultar de novo. */
     private fun doCache(busca: String): Resposta? {
         synchronized(lock) {
             val o = cache.optJSONObject(busca) ?: return null
-            if (o.optBoolean("achou")) return Resposta(o.optTexto("capa"))
-            if (Validade.fresco(o.optLong("buscadoEm"), System.currentTimeMillis(), Validade.SETE_DIAS)) return Resposta(null)
+            // jogo achado mas ainda sem capa: alguém pode enviar uma depois
+            if (o.optBoolean("achou") && !o.isNull("capa")) return Resposta(Achado(o.optInt("id"), o.optTexto("capa")))
+            if (Validade.fresco(o.optLong("buscadoEm"), System.currentTimeMillis(), Validade.SETE_DIAS)) return Resposta(if (o.optBoolean("achou")) Achado(o.optInt("id"), null) else null)
             return null
         }
     }
 
-    private fun consultar(titulo: String, ano: Int?, ambiguo: Boolean, busca: String, key: String): String? {
+    private fun consultar(titulo: String, ano: Int?, ambiguo: Boolean, busca: String, key: String): Achado? {
         return try {
             val id = procurarId(titulo, ano, ambiguo, key)
-            val capa = id?.let { melhorUrl("grids/game/$it?dimensions=600x900&types=static", key) }
-            gravar(busca, capa)
-            capa
+            val achado = id?.let { Achado(it, melhorUrl("grids/game/$it?dimensions=600x900&types=static", key)) }
+            gravar(busca, achado)
+            achado
         } catch (_: ChaveRecusada) {
-            chaveRecusada = true
-            chaveInvalida.value = true
+            recusar()
             null
         } catch (_: IOException) {
             // sem rede agora: não grava, tenta depois
@@ -122,13 +181,14 @@ class Capas(contexto: Context) {
         }
     }
 
-    private fun gravar(busca: String, capa: String?) {
+    private fun gravar(busca: String, achado: Achado?) {
         synchronized(lock) {
             cache.put(
                 busca,
                 JSONObject()
-                    .put("capa", capa ?: JSONObject.NULL)
-                    .put("achou", capa != null)
+                    .put("id", achado?.id ?: JSONObject.NULL)
+                    .put("capa", achado?.capa ?: JSONObject.NULL)
+                    .put("achou", achado != null)
                     .put("buscadoEm", System.currentTimeMillis()),
             )
             arquivo.writeText(cache.toString())
