@@ -66,7 +66,10 @@ class CatalogoAndroid(private val contexto: Context) {
             )
         },
         capturas = o.enderecos("screenshots"), capa = o.optTexto("cover"), gameplay = o.enderecos("gameplay"),
+        ano = o.inteiro("year"), mesmoNome = o.anos("sameName"),
     )
+
+    private fun JSONObject.anos(chave: String) = optJSONArray(chave)?.let { a -> (0 until a.length()).map { a.optInt(it) } }.orEmpty().filter { it > 0 }
 
     private fun JSONObject.enderecos(chave: String) = optJSONArray(chave)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().filter { it.startsWith("https://") }
 
@@ -75,7 +78,7 @@ class CatalogoAndroid(private val contexto: Context) {
         return AppVarios(
             id = o.getString("id"), nome = o.getString("name"), repo = o.optTexto("repo"), pagina = o.getString("page"),
             plataforma = o.optString("platform"), info = info(o), classe = abrir?.optTexto("class"), extra = abrir?.optTexto("extra"),
-            jogos = o.optJSONArray("games")?.paraObjetos().orEmpty().map { JogoDoApp(it.getString("id"), it.getString("name"), it.optTexto("status"), it.optTexto("cover")) },
+            jogos = o.optJSONArray("games")?.paraObjetos().orEmpty().map { JogoDoApp(it.getString("id"), it.getString("name"), it.optTexto("status"), it.optTexto("cover"), it.inteiro("year"), it.anos("sameName")) },
         )
     }
 

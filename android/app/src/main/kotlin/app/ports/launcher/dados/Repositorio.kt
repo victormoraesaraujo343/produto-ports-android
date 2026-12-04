@@ -152,7 +152,7 @@ class Repositorio(contexto: Context) {
     }
 
     private fun enriquecer(p: Port, i: InfoAndroid?): Port = if (i == null) p else p.copy(
-        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl,
+        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).take(GALERIA_MAXIMA), capaUrl = i.capa ?: p.capaUrl, ano = i.ano, mesmoNome = i.mesmoNome,
         atualizadoEm = i.release?.publicadoEm ?: p.atualizadoEm,
     )
 
@@ -164,7 +164,7 @@ class Repositorio(contexto: Context) {
             repo = a.repo.orEmpty(), descricao = "", arquivoQueServe = "", tamanho = "", versaoMaisNova = null, pacote = a.info.pacote,
             cores = Paleta.de(id), atualizadoEm = a.info.release?.publicadoEm, requisitos = a.info.requisitos,
             avaliacao = Vereditos.avaliacao(j.avaliacao, if (j.avaliacao == null) "github-app" else "curated"),
-            capaUrl = j.capa, appMulti = AppMulti(a.id, a.nome, a.pagina, j.id, a.classe, a.extra),
+            capaUrl = j.capa, ano = j.ano, mesmoNome = j.mesmoNome, appMulti = AppMulti(a.id, a.nome, a.pagina, j.id, a.classe, a.extra),
         )
     }
 
@@ -312,7 +312,7 @@ class Repositorio(contexto: Context) {
         if (p.capaUrl != null || synchronized(lock) { capas.containsKey(id) } || !capasPedidas.add(id)) return
         escopo.launch {
             limiteCapas.withPermit {
-                val url = capasSgdb.buscar(p.titulo).first ?: return@withPermit
+                val url = capasSgdb.buscar(p.titulo, p.ano, p.mesmoNome.isNotEmpty()).first ?: return@withPermit
                 synchronized(lock) { capas[id] = url }
                 republicarLogo()
             }

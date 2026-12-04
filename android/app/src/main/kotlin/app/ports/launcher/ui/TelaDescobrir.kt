@@ -75,7 +75,7 @@ fun CartaoJogo(j: JogoNaTela, foco: String, inicial: Boolean = false) {
         Objeto(p.port, 56.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Texto(p.titulo, Tipo.forte, linhas = 1)
-            p.console?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) }
+            p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) }
             SeloVeredito(p.veredito)
         }
         if (p.progresso != null) Texto("${p.progresso}%", Tipo.miudo, cor = cores.texto2)

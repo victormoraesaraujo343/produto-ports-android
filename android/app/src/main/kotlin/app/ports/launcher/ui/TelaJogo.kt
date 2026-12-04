@@ -54,7 +54,9 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
         Column(m.verticalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.titulo, Modifier.weight(1f), linhas = 2); if (!LocalEmPe.current) SeloVeredito(p.veredito, grande = true) }
+                p.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2) }
                 if (LocalEmPe.current) SeloVeredito(p.veredito, grande = true)
+                if (p.port.mesmoNome.isNotEmpty()) Texto("Há jogos com esse nome de ${emPortugues(p.port.mesmoNome)}. Confira na página do projeto qual é.", Tipo.corpo, cor = cores.meio)
                 // estado e data já estão nos fatos logo abaixo: o motivo só entra quando diz outra coisa (D-014)
                 p.veredito?.takeIf { it.nivel == Nivel.PEDE_MAIS || it.nivel == Nivel.NAO_RODA || LocalRepositorio.current.notaDe(p.port.id) != null }?.let { Texto(it.motivo, Tipo.corpo, cor = cores.texto2) }
             }
@@ -84,6 +86,8 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
         Row(Modifier.height(78.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Dicas(Botao.B to "Voltar", Botao.MENU to "Opções"); Spacer(Modifier.weight(1f)); atualizar(); Spacer(Modifier.width(10.dp)); principal(Modifier.widthIn(min = 230.dp, max = 400.dp)) }
     }
 }
+
+private fun emPortugues(anos: List<Int>) = if (anos.size < 2) anos.joinToString() else anos.dropLast(1).joinToString(", ") + " e " + anos.last()
 
 @Composable
 private fun Fatos(p: PortNaTela) {

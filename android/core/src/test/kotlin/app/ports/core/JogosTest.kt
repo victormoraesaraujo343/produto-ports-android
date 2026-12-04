@@ -155,4 +155,29 @@ class JogosTest {
 
     @Test fun `consoles da mesma epoca continuam juntos`() =
         assertEquals(1, Jogos.agrupar(listOf(no("a", "Perfect Dark", "Nintendo 64"), no("b", "Perfect Dark", "Xbox 360"))).size)
+
+    private fun doAno(id: String, titulo: String, ano: Int?, plataforma: String = "PC") = no(id, titulo, plataforma).let { it.copy(port = it.port.copy(ano = ano)) }
+
+    @Test fun `mesmo nome em anos diferentes sao jogos diferentes`() {
+        val jogos = Jogos.agrupar(listOf(doAno("a", "Need for Speed: Most Wanted", 2005), doAno("b", "Need for Speed: Most Wanted", 2012), doAno("c", "Need for Speed Most Wanted", 2005, "Xbox")))
+        assertEquals(setOf(setOf("a", "c"), setOf("b")), jogos.map { j -> j.fontes.map { it.port.id }.toSet() }.toSet())
+        assertEquals(2, jogos.map { it.chave }.toSet().size)
+    }
+
+    @Test fun `um ano de diferenca e o mesmo jogo lancado em outra regiao`() =
+        assertEquals(1, Jogos.agrupar(listOf(doAno("a", "Banjo", 1998), doAno("b", "Banjo", 1999))).size)
+
+    @Test fun `sem ano, fica com o jogo se so houver um`() =
+        assertEquals(1, Jogos.agrupar(listOf(doAno("a", "Mafia", 2002), doAno("b", "Mafia", null))).size)
+
+    @Test fun `sem ano e com mais de um jogo possivel, nao se junta a nenhum`() {
+        val jogos = Jogos.agrupar(listOf(doAno("a", "Prey", 2006), doAno("b", "Prey", 2017), doAno("c", "Prey", null)))
+        assertEquals(3, jogos.size)
+        assertEquals(3, jogos.map { it.chave }.toSet().size)
+    }
+
+    @Test fun `a ordem da lista nao muda a chave`() {
+        val l = listOf(doAno("a", "Prey", 2006), doAno("b", "Prey", 2017))
+        assertEquals(Jogos.agrupar(l).associate { it.principal.port.id to it.chave }, Jogos.agrupar(l.reversed()).associate { it.principal.port.id to it.chave })
+    }
 }

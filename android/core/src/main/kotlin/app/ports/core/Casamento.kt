@@ -58,6 +58,20 @@ object Casamento {
         return escolhido
     }
 
+    /**
+     * Como [melhor], mas conferindo o ano, porque remake costuma ter o nome do original.
+     * Com ano: só serve quem saiu nele (ou um ano ao lado). Sem ano: só serve se não houver
+     * dois jogos de anos diferentes com a mesma nota. Na dúvida, nulo: sem capa é melhor que capa errada.
+     */
+    fun <T> melhorDoAno(consulta: String, itens: List<T>, ano: Int?, ambiguo: Boolean, nome: (T) -> String, anoDe: (T) -> Int?): T? {
+        if (ano != null) return melhor(consulta, itens.filter { i -> anoDe(i)?.let { it in ano - 1..ano + 1 } == true }, nome)
+        if (ambiguo) return null
+        val escolhido = melhor(consulta, itens, nome) ?: return null
+        val nota = pontuar(consulta, nome(escolhido))
+        val anos = itens.filter { pontuar(consulta, nome(it)) == nota }.mapNotNull(anoDe)
+        return escolhido.takeIf { anos.isEmpty() || anos.max() - anos.min() <= 1 }
+    }
+
     private fun notaUma(a: String, b: String): Double? {
         if (a == b) return 1.0
         val ta = a.split(" ").toSet()

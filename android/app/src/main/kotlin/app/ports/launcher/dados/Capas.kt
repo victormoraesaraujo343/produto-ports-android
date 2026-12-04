@@ -48,12 +48,14 @@ class Capas(contexto: Context) {
         }
 
     /** (capa, fundo). Pares nulos quando não há chave, não acha ou a rede caiu. */
-    suspend fun buscar(titulo: String): Pair<String?, String?> = withContext(Dispatchers.IO) {
+    suspend fun buscar(titulo: String, ano: Int?, ambiguo: Boolean): Pair<String?, String?> = withContext(Dispatchers.IO) {
         val key = chave.trim()
-        val busca = Titulo.limparParaBusca(titulo)
-        if (key.isEmpty() || busca.isEmpty() || chaveRecusada) return@withContext NADA
+        val limpo = Titulo.limparParaBusca(titulo)
+        // o cache é do jogo, não do nome: 2005 e 2012 guardam capas diferentes
+        val busca = if (ano != null) "$limpo|$ano" else if (ambiguo) "$limpo|?" else limpo
+        if (key.isEmpty() || limpo.isEmpty() || chaveRecusada) return@withContext NADA
         doCache(busca)?.let { return@withContext it }
-        limite.withPermit { consultar(titulo, busca, key) }
+        limite.withPermit { consultar(titulo, ano, ambiguo, busca, key) }
     }
 
     /** Resposta do cache, ou nulo se é preciso consultar de novo. */
@@ -66,9 +68,9 @@ class Capas(contexto: Context) {
         }
     }
 
-    private fun consultar(titulo: String, busca: String, key: String): Pair<String?, String?> {
+    private fun consultar(titulo: String, ano: Int?, ambiguo: Boolean, busca: String, key: String): Pair<String?, String?> {
         return try {
-            val id = procurarId(titulo, key)
+            val id = procurarId(titulo, ano, ambiguo, key)
             val resultado = if (id == null) NADA else {
                 melhorUrl("grids/game/$id?dimensions=600x900&types=static", key) to
                     melhorUrl("heroes/game/$id", key)
@@ -86,17 +88,20 @@ class Capas(contexto: Context) {
     }
 
     /** Id do primeiro termo de busca que acha um jogo parecido com o título. */
-    private fun procurarId(titulo: String, key: String): Int? {
+    private fun procurarId(titulo: String, ano: Int?, ambiguo: Boolean, key: String): Int? {
         for (consulta in Titulo.consultas(titulo)) {
             val termo = URLEncoder.encode(consulta, "UTF-8").replace("+", "%20")
             val candidatos = pedir("search/autocomplete/$termo", key)?.optJSONArray("data")?.paraObjetos()
                 .orEmpty()
                 .filter { it.optInt("id", -1) > 0 }
-            val escolhido = Casamento.melhor(consulta, candidatos) { it.optString("name") }
+            val escolhido = Casamento.melhorDoAno(consulta, candidatos, ano, ambiguo, { it.optString("name") }, ::anoDe)
             if (escolhido != null) return escolhido.optInt("id", -1)
         }
         return null
     }
+
+    /** `release_date` vem em segundos desde 1970 (negativo não existe pra jogo). */
+    private fun anoDe(o: JSONObject): Int? = if (o.isNull("release_date")) null else java.time.Instant.ofEpochSecond(o.optLong("release_date")).atZone(java.time.ZoneOffset.UTC).year.takeIf { it > 1970 }
 
     /** A imagem de maior nota (`score`) do SteamGridDB. Sem nota, a primeira. */
     private fun melhorUrl(caminho: String, key: String): String? =

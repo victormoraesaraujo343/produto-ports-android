@@ -47,6 +47,10 @@ data class Port(
     val appMulti: AppMulti? = null,
     /** Capturas do jogo, em ordem; o app limita quantas mostra. */
     val capturas: List<String> = emptyList(),
+    /** Ano do jogo original. Nulo quando não se sabe. */
+    val ano: Int? = null,
+    /** Anos dos jogos de mesmo nome, quando não deu pra saber de qual deles é esta recomp. */
+    val mesmoNome: List<Int> = emptyList(),
 )
 
 /** Jogo que roda dentro de um app de vários jogos. `jogoId` é o `title_id` que o app recebe pra abrir o jogo. */

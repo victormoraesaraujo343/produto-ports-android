@@ -63,8 +63,31 @@ object Jogos {
     fun sugerida(fontes: List<PortNaTela>): PortNaTela = fontes.sortedWith(ordemDeSugestao).first()
 
     /**
-     * No Switch e no Switch 2, um nome repetido costuma ser um remake (Star Fox, Link's Awakening),
-     * ou seja, outro jogo. Os demais consoles contam como uma família só; PC e Outros não têm família.
+     * Um jogo é nome e ano: Most Wanted de 2005 e de 2012 são dois. Separa os ports de mesmo nome
+     * pelo ano; sem ano nenhum, pela família do console. O sufixo não depende da ordem da lista.
+     */
+    private class Identidades(ports: List<Port>) {
+        /** O primeiro ano de cada jogo; um ano a mais é o mesmo jogo lançado em outra região. */
+        private val jogos: List<Int> = ports.mapNotNull { it.ano }.distinct().sorted().fold(emptyList()) { l, a -> if (l.isNotEmpty() && a - l.last() <= 1) l else l + a }
+        private val familias: List<String> = ports.filter { it.ano == null }.mapNotNull { familiaDe(it.plataforma) }.distinct().sorted()
+
+        fun sufixo(p: Port): String {
+            val ano = p.ano
+            if (ano != null) return jogos.last { it <= ano }.let { if (it == jogos.first()) "" else "|$it" }
+            val familia = familiaDe(p.plataforma)
+            return when {
+                // nome que o robô já marcou como ambíguo, ou mais de um jogo possível: não se chuta
+                jogos.size > 1 || (jogos.isNotEmpty() && p.mesmoNome.isNotEmpty()) -> "|?"
+                jogos.size == 1 && (familia == null || familia == "1") -> ""
+                familia == null || familia == familias.first() && jogos.isEmpty() -> ""
+                else -> "|f$familia"
+            }
+        }
+    }
+
+    /**
+     * No Switch e no Switch 2, um nome repetido costuma ser um remake (Star Fox, Link's Awakening).
+     * Os demais consoles contam como uma família só; PC e Outros não têm família.
      */
     private fun familiaDe(plataforma: String): String? = when (plataforma) {
         "PC", Plataformas.OUTROS, "" -> null
@@ -79,13 +102,10 @@ object Jogos {
      */
     fun agrupar(lista: List<PortNaTela>, usoRecente: (String) -> Long = { 0L }): List<JogoNaTela> {
         val porChave = LinkedHashMap<String, MutableList<PortNaTela>>()
-        val familias = HashMap<String, MutableSet<String>>()
-        for (p in lista) familiaDe(p.port.plataforma)?.let { familias.getOrPut(chave(p.port.titulo)) { sortedSetOf() }.add(it) }
+        val identidades = lista.groupBy { chave(it.port.titulo) }.mapValues { (_, mesmos) -> Identidades(mesmos.map { it.port }) }
         for (p in lista) {
             val titulo = chave(p.port.titulo)
-            // port de PC ou sem console fica com o jogo mais antigo daquele nome
-            val familia = familiaDe(p.port.plataforma) ?: familias[titulo]?.first()
-            porChave.getOrPut(if (familia == null || familia == familias[titulo]?.first()) titulo else "$titulo|$familia") { mutableListOf() }.add(p)
+            porChave.getOrPut(titulo + identidades.getValue(titulo).sufixo(p.port)) { mutableListOf() }.add(p)
         }
         return porChave.map { (chave, grupo) ->
             val fontes = grupo.sortedWith(ordemDeSugestao)

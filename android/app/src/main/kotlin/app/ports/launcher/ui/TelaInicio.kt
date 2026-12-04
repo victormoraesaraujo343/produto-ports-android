@@ -23,6 +23,8 @@ import app.ports.launcher.R
 val PortNaTela.titulo: String get() = Titulo.semParenteses(port.titulo)
 /** Nulo quando o catálogo não sabe o console: "Outros" não ajuda ninguém. */
 val PortNaTela.console: String? get() = port.plataforma.takeIf { it != Plataformas.OUTROS }
+/** Console e ano, o que houver: é o ano que separa jogos de mesmo nome. */
+val PortNaTela.origem: String? get() = listOfNotNull(console, port.ano?.toString()).joinToString(", ").ifEmpty { null }
 val PortNaTela.instalado: Boolean get() = versaoInstalada != null
 
 @Composable
@@ -76,7 +78,7 @@ private fun glifoNoDestaque(): Botao? = Botao.A.takeIf { LocalNav.current.focoIn
 @Composable
 private fun Cabeca(p: PortNaTela, modifier: Modifier = Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
     Texto(p.titulo, Tipo.titulo, linhas = 2)
-    p.console?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }
+    p.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }
     if (!p.instalado) SeloVeredito(p.veredito)
 }
 
