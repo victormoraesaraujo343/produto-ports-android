@@ -1,28 +1,37 @@
-# produto-ports-android
+# Ports
 
-Launcher Android de ports recompilados e decompilados, com a cara do Hydra. Ele instala o APK oficial de cada port, ajuda a colocar o arquivo do jogo e abre o jogo. Não contém nenhum dado de jogo.
+Launcher Android de ports recompilados e decompilados, feito para portáteis: descobre quais jogos já rodam nativos, diz quais valem a pena no seu aparelho, instala, abre e cuida deles depois. Não contém nenhum dado de jogo.
 
-- O que é e por quê: [`VISION.md`](VISION.md)
+- O que é e por quê: [`VISION.md`](VISION.md) · desenho da v2: [`docs/v2/DESENHO.md`](docs/v2/DESENHO.md)
 - O que já foi decidido: [`DECISIONS.md`](DECISIONS.md)
-- Como vai funcionar por dentro: [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- Ordem do trabalho e situação atual: [`ROADMAP.md`](ROADMAP.md) · [`STATUS.md`](STATUS.md)
+- Como funciona por dentro: [`ARCHITECTURE.md`](ARCHITECTURE.md)
+- Situação atual: [`STATUS.md`](STATUS.md) · [`ROADMAP.md`](ROADMAP.md)
 - Regras pra IA: [`AGENTS.md`](AGENTS.md)
-
-## Lab
-
-```sh
-npm install
-npm run lab   # http://localhost:5192/laboratorio/index.html
-```
-
-Deitado é a vista padrão (setas, Enter = A, Esc = B, Y, Q/E = L1/R1, O = Opções; controle de verdade também funciona). Pra ver em pé, aperte **V**. O painel de Refinamento (o do portfólio) abre e fecha com **R**; a variação troca com **Shift + ←/→**.
 
 ## App
 
 ```sh
 cd android
-./gradlew :core:test :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :core:test :app:assemblePrevia     # "Ports 2", instala ao lado do app antigo
+adb install -r app/build/outputs/apk/previa/app-previa.apk
 ```
 
-Esqueleto (issue #1): Início, Ports e Detalhes deitados, com catálogo de exemplo.
+Precisa do JDK 17. Se o caminho em `gradle.properties` não existir no seu PC, acrescente `-Dorg.gradle.java.home=<JDK 17>`.
+
+| Variante | Pacote | Pra quê |
+|---|---|---|
+| `previa` | `app.ports.launcher.v2` | testar no aparelho, igual à final |
+| `debug` | `app.ports.launcher.dev` | desenvolver; aceita um `ports-catalogue.json` na pasta externa do app |
+| `release` | `app.ports.launcher` | publicar |
+
+## O que é gerado
+
+| Saída | Como gerar |
+|---|---|
+| Ícones e botões do controle (`res/drawable/ph_*`, `bt_*`) | `npm install && node ferramentas/icones.mjs` |
+| Peças 3D (`assets/3d`, `res/drawable-nodpi/peca_*`) | `ferramentas/3d/gerar.sh` (Blender por flatpak e ImageMagick) |
+| Lista embutida (`assets/ports-catalogue.json`, `assets/android.json`) | copiar do [`ports-catalogue`](https://github.com/victormoraesaraujo343/ports-catalogue) |
+
+## Lab
+
+`npm run lab` abre os protótipos. O da v2 fica em `/laboratorio/v2/index.html`; vale como ponto de partida visual, porque o app já foi além dele (D-014 e D-016).

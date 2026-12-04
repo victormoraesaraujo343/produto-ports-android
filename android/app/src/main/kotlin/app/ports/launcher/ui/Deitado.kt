@@ -106,6 +106,7 @@ fun BarraDeCima(nav: Navegacao, d: Dados?) {
             Modifier.height(40.dp).apertavel("barra-atualizar", raio = 20.dp, folga = 0.dp, rotulo = "$atualizar atualizações", lembrar = false) { nav.ir(Secao.BIBLIOTECA) }.padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
         ) { Icone(R.drawable.ph_arrows_clockwise, 18.dp, c.bom); Texto("$atualizar", Tipo.forte, cor = c.bom) }
+        Box(Modifier.size(44.dp).apertavel("barra-buscar", raio = 22.dp, folga = 0.dp, rotulo = "Buscar", lembrar = false) { nav.abrir(Tela.Busca) }, contentAlignment = Alignment.Center) { Icone(R.drawable.ph_magnifying_glass, 21.dp, c.texto2) }
         Relogio()
     }
 }

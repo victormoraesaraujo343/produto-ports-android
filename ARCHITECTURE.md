@@ -1,32 +1,40 @@
-# Arquitetura (proposta)
+# Arquitetura
 
-> Ainda é proposta. Nada disso foi construído. O app nativo começa depois do lab (D-004).
+Dois módulos em `android/`: `core` (Kotlin puro, com testes) e `app` (Compose, sem Material e sem biblioteca de rede ou imagem). Não há servidor próprio: o app lê arquivos públicos do GitHub.
 
-## Peças
+## De onde vêm os dados
 
-| Peça | O que faz |
-|---|---|
-| **Catálogo** | Lê o `ports-catalogue.json` (o mesmo do Hydra), guarda uma cópia local e atualiza uma vez por dia. Usa só as entradas que têm build Android. |
-| **Instalador** | Pega a última release do port no GitHub, baixa o APK que bate com `assets.android.pattern`, confere a assinatura e instala pelo `PackageInstaller`. A primeira instalação pede um toque do jogador; do Android 12 em diante, as atualizações podem ser silenciosas. |
-| **Prontidão** | Calcula o estado de cada port a partir de cinco perguntas: o APK está instalado? Na versão atual? O arquivo do jogo foi escolhido? O arquivo confere (hash)? O aparelho aguenta o port? O resultado vira as palavras da tela, nunca termos técnicos. |
-| **Arquivo do jogo** | O jogador escolhe o arquivo pelo seletor do Android (SAF). O app confere o hash com os `requiredFiles` do catálogo e entrega ao port do jeito que aquele port aceita. Cada port declara esse jeito no catálogo: abrir com o arquivo, copiar pra uma pasta ou o port pede por conta própria. |
-| **Lançador** | Abre o port pelo intent de launch do pacote. Ao voltar, o launcher retoma com o foco no mesmo jogo. |
-| **Entrada** | Detecta se o jogador está usando toque, controle de Xbox ou de PlayStation e mostra os botões certos na tela (P-23 do Roseta). |
+| Arquivo | Quem gera | O que traz |
+|---|---|---|
+| `ports-catalogue.json` | robô do `ports-catalogue`, todo dia (o Hydra também lê) | os ports: título, console, repositório, estado |
+| `android.json` | o mesmo robô, só pro app | pacote, Android mínimo, processador, release, capa, capturas, ano do jogo e os apps de vários jogos |
 
-Não há servidor próprio. Tudo roda no aparelho e consulta o GitHub (releases) e o `ports-catalogue`.
+O app embarca uma cópia dos dois, mostra na hora o que tem e busca a nova por trás (a cada 6 h). Os requisitos vêm do próprio APK, lido por pedaços.
 
-## Mudanças necessárias no `ports-catalogue`
+## `core`: as regras
 
-- Novo `assets.android = { pattern, package }`, onde `package` é o nome do pacote do APK, usado pra saber se está instalado e pra abrir o port.
-- Novo `game.delivery`, que diz como o port recebe o arquivo do jogo: `open-with`, `copy-to-folder` ou `port-asks`.
-- Curar à mão as primeiras entradas com APK (hoje só 6 das 259 mencionam Android).
+- `Veredito.kt`: vale a pena ou não, por quê, e a nota do jogador mandando.
+- `Jogos.kt`: junta as recomps do mesmo jogo. Jogo é **nome e ano**: mesmo nome em anos diferentes são dois.
+- `Atualizacao.kt`: número do APK primeiro; com número parado, só release mais nova que a instalada.
+- `Casamento.kt`: se um nome é o jogo procurado; com ano, na dúvida não escolhe.
+- `Forma.kt`, `Busca.kt`, `Quando.kt`, `Lancamento.kt`, `Prontidao.kt`.
+
+## `app`: dados
+
+- `Repositorio`: porta única da interface. O `id` é da recomp; a `unidade` é do APK (só diferem nos apps de vários jogos, em que muitas recomps dividem um APK).
+- `Instalador` + `ReceptorInstalacao`: `PackageInstaller`. Tudo que a resposta precisa vai no próprio intent, porque o processo pode morrer enquanto o Android pergunta. Pergunta que chega com o app fora da tela espera a volta.
+- `ServicoDownload`: mantém o download vivo com um jogo na frente.
+- `Pacotes`: o que está instalado e quem é o dono de cada nome de pacote (forks usam o mesmo do original).
+
+## `app`: interface
+
+- `Foco.kt`: tudo que se aperta usa `apertavel`. Cada tela e gaveta é uma `Camada` que lembra o último item; se ele some, o foco vai pra `reserva` ou pro inicial.
+- `Moldura.kt` escolhe a composição: em pé (`InicioEmPe`...) ou deitado (`Deitado.kt`). As medidas deitadas são pra 500 de altura e escalam.
+- `Materia.kt`: luz, sombra, placa, rebaixo e o fundo.
+- `Objeto.kt` é a peça parada (imagem do Blender); `Palco3D.kt` desenha as malhas em OpenGL ES 2 só enquanto algo se move; `Encaixe.kt` é a animação de jogar.
 
 ## Riscos
 
-- **Verificação de desenvolvedor do Google:** estava prevista pra começar no Brasil em setembro de 2026 e pode exigir instalação por um fluxo avançado ou por ADB. Precisa checar o estado atual.
-- **Cada port recebe o arquivo do jogo de um jeito diferente.** Isso precisa ser levantado port a port.
-- **Não existe volta garantida de dentro do jogo pro launcher** (D-001).
-
-## Stack
-
-Kotlin + Jetpack Compose (D-005). Os módulos seguem o modelo do `roseta-launcher`: `app`, `core` (prontidão, regras), `data` (catálogo, GitHub) e `installer`.
+- **Verificação de desenvolvedor do Google** pode mudar a instalação de APK de fora da loja. Conferir o estado atual antes de publicar.
+- **O launcher não enxerga dentro do port**: se falta o arquivo do jogo, é o port que pede.
+- **Chave de assinatura:** hoje é a de debug, que muda de PC pra PC. Antes de publicar, criar uma fixa.
