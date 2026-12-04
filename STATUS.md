@@ -35,5 +35,5 @@
 ## Próximo
 
 - Títulos com o nome do projeto no lugar do jogo ("ZeldaWWHDRecompAndroid", "Ico-PC"): corrigir em `cover-overrides.json`.
-- 214 ports ainda sem capa.
+- 216 ports ainda sem capa.
 - Issue #6 (desktop).
