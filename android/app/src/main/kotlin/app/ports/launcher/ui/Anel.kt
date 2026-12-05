@@ -63,11 +63,12 @@ fun Modifier.comAnel(anel: Anel): Modifier = composed {
     LaunchedEffect(l) { if (l != null) { passo.snapTo(0f); anel.recem = false; passo.animateTo(1f, spring(.86f, 620f)) } }
     onGloballyPositioned { anel.casa = it }.drawWithContent {
         drawContent()
-        anel.rolou
+        // lidos antes de qualquer saída: quem sai sem ler não é chamado de novo quando eles mudam
+        anel.rolou; val luzAgora = luz; val passoAgora = passo.value
         val casa = anel.casa?.takeIf { it.isAttached } ?: return@drawWithContent
         val alvo = ultimo[0] ?: return@drawWithContent
         val item = alvo.onde()?.takeIf { it.isAttached } ?: return@drawWithContent
-        if (luz < .01f) return@drawWithContent
+        if (luzAgora < .01f) return@drawWithContent
         val g = (alvo.folga + 1.5.dp).toPx()
         val p = casa.localPositionOf(item, androidx.compose.ui.geometry.Offset.Zero)
         val fim = Rect(p.x - g, p.y - g, p.x + item.size.width + g, p.y + item.size.height + g)
@@ -75,11 +76,11 @@ fun Modifier.comAnel(anel: Anel): Modifier = composed {
         val de = anel.de
         // longe demais pra ser o mesmo passo: chega de fora e assenta, sem atravessar a tela
         val perto = de != null && (de.center - fim.center).getDistance() < 460.dp.toPx()
-        val k = passo.value.let { if (anel.recem) 0f else it }
+        val k = if (anel.recem) 0f else passoAgora
         val r = if (perto) lerp(de!!, fim, k) else fim.inflate((1 - k) * 7.dp.toPx())
         val raio = if (perto) lerp(anel.deRaio, fimRaio, k) else fimRaio + (1 - k) * 7.dp.toPx()
         anel.visto = r; anel.vistoRaio = raio
-        val a = if (perto) luz else luz * k.coerceIn(0f, 1f)
+        val a = if (perto) luzAgora else luzAgora * k.coerceIn(0f, 1f)
         val canto = CornerRadius(raio.coerceAtMost(minOf(r.width, r.height) / 2))
         // um halo curto descola o anel do fundo
         drawRoundRect(c.texto.copy(alpha = .07f * a), r.topLeft, r.size, canto, Stroke(13.dp.toPx())); drawRoundRect(c.texto.copy(alpha = .10f * a), r.topLeft, r.size, canto, Stroke(7.dp.toPx()))

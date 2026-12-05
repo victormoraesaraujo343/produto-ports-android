@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/regular/images.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M216 40 H72 A16 16 0 0 0 56 56 V72 H40 A16 16 0 0 0 24 88 V200 a16 16 0 0 0 16 16 H184 a16 16 0 0 0 16 -16 V184 h16 a16 16 0 0 0 16 -16 V56 A16 16 0 0 0 216 40 Z M72 56 H216 v62.75 l-10.07 -10.06 a16 16 0 0 0 -22.63 0 l-20 20 l-44 -44 a16 16 0 0 0 -22.62 0 L72 109.37 Z M184 200 H40 V88 H56 v80 a16 16 0 0 0 16 16 H184 Z m32 -32 H72 V132 l36 -36 l49.66 49.66 a8 8 0 0 0 11.31 0 L194.63 120 L216 141.38 V168 Z M160 84 a12 12 0 1 1 12 12 A12 12 0 0 1 160 84 Z" />
+</vector>

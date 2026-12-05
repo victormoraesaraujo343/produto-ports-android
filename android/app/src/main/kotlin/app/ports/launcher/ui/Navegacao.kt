@@ -1,5 +1,6 @@
 package app.ports.launcher.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.compositionLocalOf
@@ -35,6 +36,9 @@ sealed interface Gaveta {
     /** `id` é da recomp que as ações alcançam. */
     data class Opcoes(val chave: String, val id: String) : Gaveta
     data object Consoles : Gaveta
+    /** As recomps do mesmo jogo, pra escolher qual instalar ou jogar. */
+    data class Recomps(val chave: String) : Gaveta
+    data object SteamGridDB : Gaveta
     data object ChaveCapas : Gaveta
     data object ChaveIgdb : Gaveta
     data class NomeDaCapa(val nome: String) : Gaveta
@@ -70,7 +74,7 @@ class Navegacao {
     val pilha = mutableStateListOf<Tela>(Tela.DeSecao(Secao.INICIO))
     var gaveta by mutableStateOf<Gaveta?>(null)
     val tela get() = pilha.last()
-    val secao get() = (pilha.first() as Tela.DeSecao).secao
+    val secao get() = (pilha.first() as? Tela.DeSecao ?: antesDeFora?.firstOrNull() as? Tela.DeSecao)?.secao ?: Secao.INICIO
 
     var destaque by mutableStateOf<String?>(null)
     var filtro by mutableStateOf(FiltroLista.TODOS)
@@ -92,6 +96,8 @@ class Navegacao {
     fun camada(t: Any) = camadas.getOrPut(t.toString()) { Camada() }
     fun lista(nome: String) = listas.getOrPut(nome) { LazyListState() }
     fun grade(nome: String) = grades.getOrPut(nome) { LazyGridState() }
+    private val rolagens = HashMap<String, ScrollState>()
+    fun rolagem(nome: String) = rolagens.getOrPut(nome) { ScrollState(0) }
 
     /** Grupo aberto em Ajustes (deitado). */
     var ajuste by androidx.compose.runtime.mutableIntStateOf(0)
@@ -118,24 +124,40 @@ class Navegacao {
 
     fun restaurar(b: android.os.Bundle) {
         val telas = b.getStringArrayList("pilha").orEmpty().mapNotNull { t -> val v = t.drop(2); when (t.take(2)) { "s:" -> Secao.entries.find { it.name == v }?.let { Tela.DeSecao(it) }; "j:" -> Tela.DoJogo(v); "a:" -> Tela.DoApp(v); "b:" -> Tela.Busca; "c:" -> v.split("\n").takeIf { it.size == 2 }?.let { Tela.Capas(it[0], it[1]) }; else -> null } }
-        if (telas.firstOrNull() is Tela.DeSecao) { pilha.clear(); pilha.addAll(telas) }
+        if (telas.isNotEmpty()) { pilha.clear(); pilha.addAll(if (telas.first() is Tela.DeSecao) telas else listOf(Tela.DeSecao(Secao.INICIO)) + telas) }
         filtro = FiltroLista.entries.find { it.name == b.getString("filtro") } ?: filtro
         console = b.getString("console"); busca = b.getString("busca").orEmpty(); destaque = b.getString("destaque")
         b.getStringArrayList("escolhas").orEmpty().chunked(2).forEach { if (it.size == 2) escolhas[it[0]] = it[1] }
     }
 
-    fun ir(s: Secao) { som(Som.SECAO); rumo = if (s.ordinal >= secao.ordinal) 1 else -1; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
+    fun ir(s: Secao) { antesDeFora = null; som(Som.SECAO); rumo = if (s.ordinal >= secao.ordinal) 1 else -1; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(s)); camada(tela).refocar() }
     fun vizinha(n: Int) { if (gaveta == null) Secao.entries.let { ir(it[(secao.ordinal + n + it.size) % it.size]) } }
-    fun abrir(t: Tela) { gaveta = null; if (t == tela) return; som(Som.CONFIRMAR); rumo = 2; camadas[t.toString()] = Camada(); pilha.add(t) }
+    fun abrir(t: Tela) { gaveta = null; if (t == tela) return; som(Som.CONFIRMAR); rumo = 2; nova(t); pilha.add(t) }
+    /** Entrar numa tela é começar dela: sem o foco e a rolagem da última visita. */
+    private fun nova(t: Tela) { camadas[t.toString()] = Camada(); rolagens.remove(t.toString()) }
     fun mostrar(g: Gaveta) { som(if (g is Gaveta.NaoAbriu) Som.ERRO else Som.CONFIRMAR); camadas["gaveta"] = Camada(); gaveta = g }
-    fun inicio() { gaveta = null; if (tela != Tela.DeSecao(Secao.INICIO)) { rumo = -2; pilha.clear(); pilha.add(Tela.DeSecao(Secao.INICIO)); camada(tela).refocar() } }
-    /** Pedido de outro app: a página do jogo por cima do Início, com a recomp pedida escolhida. */
-    fun mostrarDeFora(chave: String, id: String) { escolhas[chave] = id; gaveta = null; pilha.clear(); pilha.add(Tela.DeSecao(Secao.INICIO)); rumo = 2; val t = Tela.DoJogo(chave); camadas[t.toString()] = Camada(); pilha.add(t) }
-    val podeVoltar get() = gaveta != null || pilha.size > 1 || secao != Secao.INICIO
+    fun inicio() { gaveta = null; antesDeFora = null; if (tela != Tela.DeSecao(Secao.INICIO)) { rumo = -2; pilha.clear(); pilha.add(Tela.DeSecao(Secao.INICIO)); camada(tela).refocar() } }
+    /** O que estava aberto antes de outro app pedir uma página. Enquanto ela está na frente, voltar sai pro outro app. */
+    private var antesDeFora: List<Tela>? = null
+    /** Deixa o app que estava embaixo aparecer. */
+    var sair: () -> Unit = {}
+    /** Pedido de outro app: a página do jogo, com a recomp pedida escolhida. */
+    fun mostrarDeFora(chave: String, id: String) {
+        val antes = if (pilha.first() is Tela.DeSecao) pilha.toList() else antesDeFora
+        escolhas[chave] = id; gaveta = null; rumo = 2
+        val t = Tela.DoJogo(chave); nova(t); pilha.clear(); pilha.add(t); antesDeFora = antes
+    }
+    /** Com o outro app já na frente, aqui volta o que estava aberto. */
+    fun saiu() { if (saindo) { saindo = false; antesDeFora?.let { pilha.clear(); pilha.addAll(it) }; antesDeFora = null; rumo = 0; camada(tela).refocar() } }
+    private var saindo = false
+    /** Aberto pelo ícone com a página pedida ainda na frente: ela vira uma página daqui, e voltar fica no app. */
+    fun ficar() { antesDeFora?.let { a -> antesDeFora = null; pilha.addAll(0, a) } }
+    val podeVoltar get() = gaveta != null || pilha.size > 1 || pilha.first() !is Tela.DeSecao || secao != Secao.INICIO
     fun voltar() {
         som(Som.VOLTAR)
         when {
             gaveta != null -> { gaveta = null; camada(tela).refocar() }
+            pilha.size == 1 && pilha.first() !is Tela.DeSecao -> { saindo = true; sair() }
             pilha.size > 1 -> { rumo = -2; pilha.removeAt(pilha.lastIndex); camada(tela).refocar() }
             else -> ir(Secao.INICIO)
         }
@@ -156,6 +178,8 @@ interface Acoes {
     fun pagina(url: String)
     fun atualizarTodos()
     fun recarregar()
+    /** Entrar no site do SteamGridDB pra pegar a chave. */
+    fun entrarNoSteamGrid()
 }
 val LocalAcoes = compositionLocalOf<Acoes> { error("Acoes não entregues") }
 val LocalNav = compositionLocalOf<Navegacao> { error("Navegacao não entregue") }

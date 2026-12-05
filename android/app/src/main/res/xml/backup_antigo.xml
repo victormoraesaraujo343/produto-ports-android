@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="sharedpref" path="ajustes.xml" />
+    <include domain="sharedpref" path="notas.xml" />
+    <include domain="sharedpref" path="uso.xml" />
+    <include domain="sharedpref" path="meus.xml" />
+    <include domain="sharedpref" path="capas-escolhidas.xml" />
+</full-backup-content>

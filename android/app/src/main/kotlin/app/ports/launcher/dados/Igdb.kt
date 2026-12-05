@@ -74,16 +74,15 @@ internal object IgdbFormato {
 
 /**
  * IGDB, segunda fonte de capa e de arte oficial (#13, #2). Client ID e Client Secret do
- * aplicativo da Twitch ficam em "ajustes" e nunca vão pra log nem pra URL: o token vem por POST
+ * aplicativo da Twitch ficam no [Cofre] e nunca vão pra log nem pra URL: o token vem por POST
  * com o corpo em formulário. O cache (igdb-v1.json) guarda o acerto pra sempre e a falta por 7 dias.
  * O IGDB aceita 4 pedidos por segundo e 8 abertos: um pedido a cada 260 ms e no máximo 8 abertos.
  */
-class Igdb(contexto: Context) {
+class Igdb(contexto: Context, private val cofre: Cofre) {
     private class ChaveRecusada : Exception()
 
     private class Resposta(val jogo: JogoIgdb?)
 
-    private val ajustes = contexto.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
     private val arquivo = File(contexto.filesDir, "igdb-v1.json")
     private val abertos = Semaphore(8)
     private val ritmo = Mutex()
@@ -101,18 +100,16 @@ class Igdb(contexto: Context) {
     val chaveInvalida = MutableStateFlow(false)
 
     /** Client ID. Vazio quando não configurado. */
-    val id: String get() = ajustes.getString(ID, "").orEmpty()
+    val id: String get() = cofre.ler(Cofre.IGDB_ID)
 
-    private val segredo: String get() = ajustes.getString(SEGREDO, "").orEmpty()
+    private val segredo: String get() = cofre.ler(Cofre.IGDB_SEGREDO)
 
     val configurado: Boolean get() = id.isNotEmpty() && segredo.isNotEmpty()
 
     /** Grava as credenciais (campo vazio remove). Troca o token e apaga a recusa anterior. */
     fun configurar(id: String, segredo: String) {
-        ajustes.edit().apply {
-            if (id.isBlank()) remove(ID) else putString(ID, id.trim())
-            if (segredo.isBlank()) remove(SEGREDO) else putString(SEGREDO, segredo.trim())
-        }.apply()
+        cofre.guardar(Cofre.IGDB_ID, id)
+        cofre.guardar(Cofre.IGDB_SEGREDO, segredo)
         token = null
         tokenAte = 0L
         chaveRecusada = false
@@ -267,8 +264,6 @@ class Igdb(contexto: Context) {
     private fun codificar(texto: String): String = URLEncoder.encode(texto, "UTF-8")
 
     private companion object {
-        const val ID = "igdbId"
-        const val SEGREDO = "igdbSegredo"
         const val TOKEN = "https://id.twitch.tv/oauth2/token"
         const val JOGOS = "https://api.igdb.com/v4/games"
         const val INTERVALO_MS = 260L

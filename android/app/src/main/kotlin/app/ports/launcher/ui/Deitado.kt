@@ -1,5 +1,7 @@
 package app.ports.launcher.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -83,11 +85,11 @@ fun BarraDeCima(nav: Navegacao, d: Dados?) {
         Glifo(Botao.L, 30.dp, c.texto2)
         val lugares = remember { mutableStateMapOf<Secao, Pair<Int, Int>>() }
         val dens = LocalDensity.current
-        Box(Modifier.rebaixo(23.dp).padding(4.dp)) {
+        Box(Modifier.cavado(23.dp).padding(4.dp)) {
             lugares[nav.secao]?.let { (x, l) ->
                 val px by animateDpAsState(with(dens) { x.toDp() }, spring(.78f, 420f), label = "abaX")
                 val pl by animateDpAsState(with(dens) { l.toDp() }, spring(.78f, 420f), label = "abaL")
-                Box(Modifier.offset(x = px).size(pl, 38.dp).placa(c.sobe, 19.dp, .25f))
+                Box(Modifier.offset(x = px).size(pl, 38.dp).relevo(19.dp, c.sobeAlto, c.sobe, 3.dp))
             }
             Row {
                 Secao.entries.forEach { s ->
@@ -145,7 +147,7 @@ private fun Pilha(nivel: Int, carregando: Boolean) {
     }
 }
 
-/** Faixa de baixo. Some no toque, e o conteúdo ganha o espaço. */
+/** Faixa de baixo. Some no toque, e o conteúdo ganha o espaço. À esquerda, o que está em foco, por inteiro. */
 @Composable
 fun BarraDeDicas(vararg itens: Pair<Botao, String>, antes: @Composable () -> Unit = {}) {
     if (!comControle) return
@@ -158,13 +160,13 @@ fun DescobrirDeitado(d: Dados) {
     val nav = LocalNav.current
     val lista = remember(d, nav.filtro, nav.console) { filtrados(d, nav) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.weight(1f).fillMaxWidth().desbota()) {
+        Row(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.width(204.dp).fillMaxHeight(), nav.lista("filtros"), contentPadding = PaddingValues(MargemLado - 12.dp, 4.dp, 12.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                item { FiltroLateral("Todos", "f-todos", nav.filtro == FiltroLista.TODOS && nav.console == null, d.jogos.size) { nav.filtrar(FiltroLista.TODOS, null) } }
-                item { FiltroLateral("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE, d.jogos.count { it.principal.veredito?.nivel == Nivel.VALE }) { nav.filtrar(FiltroLista.VALE, null) } }
-                item { FiltroLateral("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS, d.apps.size) { nav.filtrar(FiltroLista.VARIOS, null) } }
+                item { ItemLateral("Todos", "f-todos", nav.filtro == FiltroLista.TODOS && nav.console == null, n = d.jogos.size) { nav.filtrar(FiltroLista.TODOS, null) } }
+                item { ItemLateral("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE, n = d.jogos.count { it.principal.veredito?.nivel == Nivel.VALE }) { nav.filtrar(FiltroLista.VALE, null) } }
+                item { ItemLateral("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS, n = d.apps.size) { nav.filtrar(FiltroLista.VARIOS, null) } }
                 item { Box(Modifier.padding(12.dp, 8.dp)) { FioHorizontal() } }
-                items(d.consoles, key = { it.first }) { (nome, n) -> FiltroLateral(nome, "c-$nome", nav.console == nome, n) { nav.filtrar(FiltroLista.TODOS, nome) } }
+                items(d.consoles, key = { it.first }) { (nome, n) -> ItemLateral(nome, "c-$nome", nav.console == nome, n = n) { nav.filtrar(FiltroLista.TODOS, nome) } }
             }
             if (nav.filtro == FiltroLista.VARIOS) LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f), nav.grade("varios"), PaddingValues(8.dp, 8.dp, MargemLado, 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
             else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.weight(1f).fillMaxHeight())
@@ -179,17 +181,11 @@ fun DescobrirDeitado(d: Dados) {
 }
 
 @Composable
-private fun FiltroLateral(nome: String, foco: String, ativo: Boolean, n: Int, aoApertar: () -> Unit) = Row(
-    Modifier.fillMaxWidth().height(46.dp).apertavel(foco, raio = 13.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, aoApertar = aoApertar).then(if (ativo) Modifier.placa(cores.sobe, 13.dp, .25f) else Modifier).padding(horizontal = 13.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-) { Texto(nome, Tipo.corpo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.weight(1f), cor = if (ativo) cores.texto else cores.texto2, linhas = 1); Texto("$n", Tipo.miudo.copy(fontFeatureSettings = "tnum"), cor = cores.texto2) }
-
-@Composable
 fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier) {
     val nav = LocalNav.current
     val p = j.principal
     val foco = "j-${j.chave}"
-    val focado = focoDaTela() == foco && comControle
+    val focado = emFoco(foco) && comControle
     Column(
         modifier.fillMaxWidth().apertavel(foco, inicial, raio = 18.dp, rotulo = "${p.titulo}, ${p.veredito?.rotulo.orEmpty()}", folga = (-3).dp, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }) { nav.abrir(Tela.DoJogo(j.chave)) }.padding(8.dp, 10.dp, 8.dp, 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -197,8 +193,8 @@ fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier) 
         Box(contentAlignment = Alignment.BottomEnd) {
             Objeto(p.port, 94.dp, destaque = focado)
             // o veredito fica na peça: ícone com cor; a palavra vem no foco e na página do jogo
-            p.veredito?.let { v -> Box(Modifier.offset(6.dp, 5.dp).placa(cores.sobe, 14.dp, .5f).padding(5.dp)) { Icone(iconeDe(v.nivel), 18.dp, cores.de(v.nivel)) } }
-            if (p.instalado) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-4).dp).placa(cores.prim, 12.dp, .4f).padding(4.dp)) { Icone(R.drawable.ph_check, 14.dp, cores.naPrim) }
+            p.veredito?.let { v -> Box(Modifier.offset(6.dp, 5.dp).relevo(14.dp, cores.sobeAlto, cores.sobe, 5.dp).padding(5.dp)) { Icone(iconeDe(v.nivel), 18.dp, cores.de(v.nivel)) } }
+            if (p.instalado) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-4).dp).relevo(12.dp, cores.primAlto, cores.prim, 5.dp).padding(4.dp)) { Icone(R.drawable.ph_check, 14.dp, cores.naPrim) }
         }
         Texto(p.titulo, Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.padding(top = 9.dp), linhas = 1)
         Texto(p.console ?: p.port.ano?.toString().orEmpty(), Tipo.trilho.copy(fontWeight = Tipo.miudo.fontWeight), cor = cores.texto2, linhas = 1)
@@ -236,14 +232,14 @@ fun BibliotecaDeitada(d: Dados) {
                     }
                     items(apps, key = { "app-${it.id}" }) { a ->
                         LinhaDaLista("b-${a.id}", a.id == id, recomps.isEmpty() && a == apps.first(), { id = a.id }, null, Modifier.animateItem(), { if (it) nav.abrir(Tela.DoApp(a.id)) else id = a.id }) {
-                            Box(Modifier.size(42.dp, 52.dp).placa(cores.sobe, 11.dp, .3f), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 25.dp) }
+                            Box(Modifier.size(42.dp, 52.dp).relevo(11.dp, cores.sobeAlto, cores.sobe, 3.dp), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 25.dp) }
                             Column(Modifier.weight(1f)) { Texto(a.nome, Tipo.forte, linhas = 1); Texto("App de vários jogos", Tipo.miudo, cor = cores.texto2, linhas = 1) }
                             if (a.progresso != null) Texto("${a.progresso}%", Tipo.miudo, cor = cores.bom) else if (a.atualizar) Icone(R.drawable.ph_arrows_clockwise, 19.dp, cores.bom)
                         }
                     }
                 }
             }
-            Box(Modifier.width(372.dp).fillMaxHeight().padding(bottom = if (comControle) 0.dp else 18.dp).placa(nivel = .7f).padding(20.dp)) {
+            Box(Modifier.width(372.dp).fillMaxHeight().padding(bottom = if (comControle) 0.dp else 18.dp).relevo(20.dp, cores.planoAlto, cores.plano, 8.dp).padding(20.dp)) {
                 AnimatedContent(id, transitionSpec = { fadeIn(tween(180, 30)) togetherWith fadeOut(tween(80)) }, label = "ficha") { qual -> recomps.find { it.second.port.id == qual }?.let { (j, p) -> FichaDaRecomp(j, p) } ?: apps.find { it.id == qual }?.let { FichaDoApp(it) } }
             }
         }
@@ -256,7 +252,7 @@ fun BibliotecaDeitada(d: Dados) {
 private fun LinhaDaLista(foco: String, escolhida: Boolean, inicial: Boolean, aoFocar: () -> Unit, aoSegurar: (() -> Unit)?, modifier: Modifier, aoAgir: (Boolean) -> Unit, conteudo: @Composable RowScope.() -> Unit) {
     val controle = comControle
     Row(
-        modifier.fillMaxWidth().apertavel(foco, inicial, raio = 16.dp, folga = 0.dp, aoFocar = aoFocar, aoSegurar = aoSegurar) { aoAgir(controle || escolhida) }.then(if (escolhida) Modifier.placa(cores.sobe, 16.dp, .25f) else Modifier).padding(10.dp, 8.dp, 16.dp, 8.dp),
+        modifier.fillMaxWidth().apertavel(foco, inicial, raio = 16.dp, folga = 0.dp, aoFocar = aoFocar, aoSegurar = aoSegurar) { aoAgir(controle || escolhida) }.then(if (escolhida) Modifier.relevo(16.dp, cores.sobeAlto, cores.sobe, 3.dp) else Modifier).padding(10.dp, 8.dp, 16.dp, 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically, content = conteudo,
     )
 }
@@ -296,7 +292,7 @@ private fun FichaDoApp(a: AppNaTela) {
     val acoes = LocalAcoes.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(84.dp).placa(cores.sobe, 20.dp, .4f), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 46.dp) }
+            Box(Modifier.size(84.dp).relevo(20.dp, cores.sobeAlto, cores.sobe, 5.dp), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 46.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Texto(a.nome, Tipo.subtitulo, linhas = 2); Texto("${a.jogos.size} jogos, ${a.tamanho.replace('.', ',')}", Tipo.corpo, cor = cores.texto2); SeloVeredito(vereditoDoApp(a)) }
         }
         Spacer(Modifier.weight(1f))
@@ -312,22 +308,16 @@ private fun FichaDoApp(a: AppNaTela) {
 @Composable
 fun AjustesDeitado(d: Dados?) {
     val nav = LocalNav.current
+    val camada = LocalCamada.current
     val grupos = gruposDeAjustes(d)
+    val i = nav.ajuste.coerceIn(grupos.indices)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.weight(1f).fillMaxWidth().padding(end = MargemLado), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Column(Modifier.width(250.dp).padding(start = MargemLado - 12.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                grupos.forEachIndexed { i, g ->
-                    val ativo = i == nav.ajuste
-                    Row(
-                        Modifier.fillMaxWidth().height(54.dp).apertavel("g-$i", inicial = i == nav.ajuste, raio = 16.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, aoFocar = { nav.ajuste = i }) { nav.ajuste = i }.then(if (ativo) Modifier.placa(cores.sobe, 16.dp, .25f) else Modifier).padding(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically,
-                    ) { Icone(g.icone, 24.dp, if (ativo) cores.texto else cores.texto2); Texto(g.nome, Tipo.forte, cor = if (ativo) cores.texto else cores.texto2, linhas = 1) }
-                }
+            Column(Modifier.width(262.dp).padding(start = MargemLado - 12.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                grupos.forEachIndexed { n, g -> ItemLateral(g.nome, "g-$n", n == i, g.icone, inicial = n == i, aoFocar = { nav.ajuste = n }) { if (nav.ajuste == n && nav.foco == "g-$n") camada.refocar(g.primeiro) else nav.ajuste = n } }
             }
-            Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = if (comControle) 0.dp else 18.dp).placa(nivel = .7f)) {
-                AnimatedContent(nav.ajuste.coerceIn(grupos.indices), transitionSpec = { (fadeIn(tween(180, 30)) + slideInVertically(tween(220)) { it / 24 }) togetherWith fadeOut(tween(80)) }, label = "ajuste") { i ->
-                    LazyColumn(Modifier.fillMaxSize(), rememberLazyListState(), PaddingValues(12.dp, 12.dp, 12.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { items(grupos[i].itens.size) { grupos[i].itens[it]() } }
-                }
+            Box(Modifier.weight(1f).fillMaxHeight().padding(top = 6.dp, bottom = if (comControle) 0.dp else 18.dp).relevo(22.dp)) {
+                AnimatedContent(i, transitionSpec = { (fadeIn(tween(180, 30)) + slideInVertically(tween(220)) { it / 24 }) togetherWith fadeOut(tween(80)) }, label = "ajuste") { n -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) { grupos[n].itens(this) } }
             }
         }
         BarraDeDicas(Botao.A to "Mudar")

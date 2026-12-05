@@ -47,7 +47,7 @@ fun DescobrirEmPe(d: Dados) {
 private fun Busca(modifier: Modifier) {
     val nav = LocalNav.current
     Row(
-        modifier.height(52.dp).apertavel("busca") { nav.abrir(Tela.Busca) }.rebaixo().padding(horizontal = 14.dp),
+        modifier.height(52.dp).apertavel("busca") { nav.abrir(Tela.Busca) }.cavado().padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) { Icone(R.drawable.ph_magnifying_glass, 22.dp, cores.texto2); Texto("Buscar", Tipo.corpo, Modifier.weight(1f), cor = cores.texto2, linhas = 1); Glifo(Botao.X, cor = cores.texto2) }
 }
@@ -57,7 +57,7 @@ fun CartaoJogo(j: JogoNaTela, foco: String, inicial: Boolean = false) {
     val nav = LocalNav.current
     val p = j.principal
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 88.dp).apertavel(foco, inicial, raio = 20.dp, folga = 0.dp, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }) { nav.abrir(Tela.DoJogo(j.chave)) }.painel().padding(12.dp, 9.dp, 16.dp, 9.dp),
+        Modifier.fillMaxWidth().heightIn(min = 88.dp).apertavel(foco, inicial, raio = 20.dp, folga = 0.dp, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }) { nav.abrir(Tela.DoJogo(j.chave)) }.relevo().padding(12.dp, 9.dp, 16.dp, 9.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Objeto(p.port, 56.dp)
@@ -78,10 +78,10 @@ fun vereditoDoApp(a: AppNaTela): Veredito? = a.jogos.firstOrNull()?.veredito?.ta
 fun CartaoApp(a: AppNaTela, inicial: Boolean) {
     val nav = LocalNav.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 88.dp).apertavel("app-${a.id}", inicial, raio = 20.dp, folga = 0.dp) { nav.abrir(Tela.DoApp(a.id)) }.painel().padding(14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 88.dp).apertavel("app-${a.id}", inicial, raio = 20.dp, folga = 0.dp) { nav.abrir(Tela.DoApp(a.id)) }.relevo().padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(56.dp).placa(cores.sobe, 14.dp, .35f), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 32.dp) }
+        Box(Modifier.size(56.dp).relevo(14.dp, cores.sobeAlto, cores.sobe, 5.dp), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 32.dp) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Texto(a.nome, Tipo.forte, linhas = 1)
             Texto("${a.jogos.size} jogos de ${a.plataforma.removePrefix("Nintendo ")}", Tipo.miudo, cor = cores.texto2, linhas = 1)

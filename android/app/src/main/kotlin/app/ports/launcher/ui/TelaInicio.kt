@@ -21,7 +21,9 @@ import app.ports.core.PortNaTela
 import app.ports.core.Titulo
 import app.ports.launcher.R
 
-val PortNaTela.titulo: String get() = Titulo.semParenteses(port.titulo)
+/** Lido várias vezes por item a cada desenho: calcula uma vez por nome. */
+private val titulos = java.util.concurrent.ConcurrentHashMap<String, String>()
+val PortNaTela.titulo: String get() = titulos.getOrPut(port.titulo) { Titulo.semParenteses(port.titulo) }
 /** Nulo quando o catálogo não sabe o console: "Outros" não ajuda ninguém. */
 val PortNaTela.console: String? get() = port.plataforma.takeIf { it != Plataformas.OUTROS }
 /** Console e ano, o que houver: é o ano que separa jogos de mesmo nome. */
@@ -48,7 +50,7 @@ fun InicioEmPe(d: Dados) {
 private fun Destaque(j: JogoNaTela, modifier: Modifier) {
     val nav = LocalNav.current
     val p = j.principal
-    Column(modifier.painel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.relevo().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) { Objeto(p.port, 116.dp, destaque = true, origem = true); Cabeca(p, Modifier.weight(1f)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (p.instalado) {
@@ -102,12 +104,12 @@ private fun Estante(lista: List<JogoNaTela>, destaque: JogoNaTela?, instalados: 
                     ) {
                         // no controle a peça já está em destaque, então A joga; no toque, o primeiro toque a destaca
                         if (controle || destaque == j) { if (p.instalado) acoes.jogar(p.port.id) else nav.abrir(Tela.DoJogo(j.chave)) } else nav.destaque = j.chave
-                    }.then(if (j == destaque) Modifier.placa(cores.sobe, 16.dp, .2f) else Modifier).padding(10.dp, 9.dp),
+                    }.then(if (j == destaque) Modifier.relevo(16.dp, cores.sobeAlto, cores.sobe, 3.dp) else Modifier).padding(10.dp, 9.dp),
                 ) { Objeto(p.port, 100.dp, destaque = j == destaque) }
             }
             item(key = "descobrir") {
                 Column(
-                    Modifier.size(120.dp, 143.dp).apertavel("peca-descobrir", raio = 16.dp, folga = 1.dp) { nav.ir(Secao.DESCOBRIR) }.placa(raio = 16.dp, nivel = .3f),
+                    Modifier.size(120.dp, 143.dp).apertavel("peca-descobrir", raio = 16.dp, folga = 1.dp) { nav.ir(Secao.DESCOBRIR) }.relevo(16.dp, cores.planoAlto, cores.plano, 3.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) { Icone(R.drawable.ph_compass, 30.dp, cores.texto2); Texto("Descobrir", Tipo.miudo, cor = cores.texto2) }
             }

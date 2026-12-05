@@ -1,5 +1,6 @@
 package app.ports.launcher.ui
 
+import androidx.compose.runtime.snapshotFlow
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -61,6 +62,18 @@ fun focoDaTela(): String? {
     val guardado = remember { arrayOfNulls<String>(1) }
     if (LocalCamadaAtiva.current) guardado[0] = nav.foco
     return guardado[0]
+}
+
+/**
+ * Este item está em foco? Diferente de [focoDaTela], só redesenha o item que ganhou o foco e o que perdeu:
+ * numa grade, ler o foco da tela em cada item redesenharia todos a cada passo.
+ */
+@Composable
+fun emFoco(foco: String): Boolean {
+    val nav = LocalNav.current
+    val aqui = remember(foco) { mutableStateOf(nav.foco == foco) }
+    LaunchedEffect(foco) { snapshotFlow { if (nav.gaveta == null) nav.foco == foco else aqui.value }.collect { aqui.value = it } }
+    return aqui.value
 }
 
 class Camada {
@@ -157,7 +170,8 @@ fun Modifier.apertavel(
             onClick { apertar(); true }
         }
         .focusRequester(pedir)
-        .focusProperties { canFocus = ativa && ligado; if (acima != null) up = acima }
+        // quem está em foco segura até a gaveta o receber; solto antes, ele andaria pela tela de trás e a rolaria
+        .focusProperties { canFocus = (ativa || focado) && ligado; if (acima != null) up = acima }
         .onFocusChanged {
             // ao abrir a gaveta ou trocar de tela, o Compose passeia o foco pela de trás antes de soltar: não conta
             if (it.isFocused && nav != null && nav.camadaAtual !== camada) return@onFocusChanged

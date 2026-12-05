@@ -6,6 +6,7 @@ import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import java.util.concurrent.Executors
 
 /** Os sons saem de `laboratorio/sons/gerar.py`; a pasta é a de `assets/sons`. */
 enum class ConjuntoDeSons(val nome: String, val pasta: String?) { NENHUM("Sem som", null), CRISTAL("Cristal", "cristal"), ONDA("Onda", "onda"), ENLACE("Enlace", "enlace") }
@@ -18,6 +19,7 @@ enum class Som { MOVER, LIMITE, CONFIRMAR, SECAO, VOLTAR, ERRO, PRONTO, ENCAIXE,
 /** Os sons da interface, no volume de mídia. Só o conjunto em uso fica na memória. Tudo aqui é da thread principal. */
 class Sons(private val contexto: Context) {
     private val mao = Handler(Looper.getMainLooper())
+    private val fila = Executors.newSingleThreadExecutor()
     private val pool = SoundPool.Builder().setMaxStreams(4)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
     private var conjunto = ConjuntoDeSons.NENHUM
@@ -63,10 +65,11 @@ class Sons(private val contexto: Context) {
         if (id !in prontos) { esperando = s to SystemClock.uptimeMillis(); return }
         // andando rápido, cada passo varia um tico pra não soar como uma repetição de máquina
         val tom = if (s == Som.MOVER) 1f + (Math.random().toFloat() - .5f) * .03f else 1f
-        pool.play(id, 1f, 1f, s.ordinal, 0, tom)
+        // o Android leva de 10 a 20 ms pra aceitar o som, e aqui é a linha que desenha a tela
+        runCatching { fila.execute { pool.play(id, 1f, 1f, s.ordinal, 0, tom) } }
     }
 
-    fun soltar() { mao.removeCallbacksAndMessages(null); pool.release() }
+    fun soltar() { mao.removeCallbacksAndMessages(null); fila.execute { pool.release() }; fila.shutdown() }
 
     private companion object { const val ESPERA_MS = 1500L; const val PASSO_MS = 250L }
 }

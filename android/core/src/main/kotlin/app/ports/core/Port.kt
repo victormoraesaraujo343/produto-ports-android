@@ -36,8 +36,12 @@ data class Port(
     val ano: Int? = null,
     /** Anos dos jogos de mesmo nome, quando não deu pra saber de qual deles é esta recomp. */
     val mesmoNome: List<Int> = emptyList(),
-    /** Imagem de fundo: arte oficial do IGDB (a mais larga), ou o primeiro gameplay do robô, ou a primeira captura. */
+    /** Imagem de fundo, na ordem de `Galeria.fundo`. */
     val fundo: String? = null,
+    /** O fundo é arte feita pra isso, e não gameplay. */
+    val fundoOficial: Boolean = false,
+    /** O nome do jogo como ele é desenhado, em fundo transparente (Steam ou SteamGridDB). */
+    val logo: String? = null,
 )
 
 /** Jogo que roda dentro de um app de vários jogos. `jogoId` é o `title_id` que o app recebe pra abrir o jogo. */

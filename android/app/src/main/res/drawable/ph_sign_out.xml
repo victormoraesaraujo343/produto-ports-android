@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/regular/sign-out.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M120 216 a8 8 0 0 1 -8 8 H48 a8 8 0 0 1 -8 -8 V40 a8 8 0 0 1 8 -8 h64 a8 8 0 0 1 0 16 H56 V208 h56 A8 8 0 0 1 120 216 Z m109.66 -93.66 l-40 -40 a8 8 0 0 0 -11.32 11.32 L204.69 120 H112 a8 8 0 0 0 0 16 h92.69 l-26.35 26.34 a8 8 0 0 0 11.32 11.32 l40 -40 A8 8 0 0 0 229.66 122.34 Z" />
+</vector>

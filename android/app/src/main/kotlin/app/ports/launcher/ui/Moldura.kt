@@ -48,11 +48,11 @@ private val Sai = CubicBezierEasing(.16f, 1f, .3f, 1f)
 /** O app inteiro: ambiente, moldura da posição, tela, gaveta, encaixe e aviso. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, semAnimacao: Boolean) {
+fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, avisoBom: Boolean, semAnimacao: Boolean) {
     val foco = LocalFocusManager.current
     // L2 e R2 andam quatro linhas de uma vez
     SideEffect { nav.pular = { n -> repeat(4) { foco.moveFocus(if (n > 0) FocusDirection.Down else FocusDirection.Up) } } }
-    Ambiente(tomDoAmbiente(nav, d), arteDoFundo(nav, d), longe = nav.tela is Tela.DoJogo) {
+    Ambiente(tomDoAmbiente(nav, d), arteDoFundo(nav, d), { if (nav.tela is Tela.DoJogo) nav.rolagem(nav.tela.toString()).value / 700f else 0f }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val emPe = maxHeight > maxWidth
             val base = LocalDensity.current
@@ -83,7 +83,7 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, s
                     val comecar = { nav.pecas.voando = p.id }; val abrir = { acoes.abrirAgora(p.id) }
                     if (LocalRepositorio.current.ajustes.capasSimples) AberturaSimples(p, de, comecar, abrir) else Encaixe(p, de, comecar, abrir)
                 }
-                Aviso(aviso, emPe)
+                Aviso(aviso, avisoBom, emPe)
             }
         }
     }
@@ -99,12 +99,12 @@ private fun tomDoAmbiente(nav: Navegacao, d: Dados?): Float? {
 
 /** A arte atrás da tela, no Início e na página do jogo. Espera o jogador parar num jogo: quem passa rápido não carrega nada. */
 @Composable
-private fun arteDoFundo(nav: Navegacao, d: Dados?): String? {
+private fun arteDoFundo(nav: Navegacao, d: Dados?): Fundo? {
     val repo = LocalRepositorio.current
     val j = when (val t = nav.tela) { is Tela.DoJogo -> d?.jogo(t.chave); Tela.DeSecao(Secao.INICIO) -> d?.let { it.jogo(nav.destaque.orEmpty()) ?: it.instalados.firstOrNull().takeIf { _ -> nav.destaque == null } }; else -> null }
     val p = j?.let { q -> (nav.tela as? Tela.DoJogo)?.let { t -> q.fontes.find { it.port.id == nav.escolhas[t.chave] } } ?: q.principal }
-    val url = p?.port?.fundo?.takeIf { repo.ajustes.fundo }
-    var pronta by remember { mutableStateOf<String?>(null) }
+    val url = p?.port?.let { q -> q.fundo?.let { Fundo(it, q.fundoOficial) } }?.takeIf { repo.ajustes.fundo }
+    var pronta by remember { mutableStateOf<Fundo?>(null) }
     LaunchedEffect(p?.port?.id, url) { kotlinx.coroutines.delay(220); p?.port?.id?.let(repo::pedirArtes); pronta = url }
     return pronta
 }
@@ -157,12 +157,12 @@ private fun SemLista(estado: EstadoCatalogo) {
 }
 
 @Composable
-private fun Aviso(aviso: String?, emPe: Boolean) {
+private fun Aviso(aviso: String?, bom: Boolean, emPe: Boolean) {
     var texto by remember { mutableStateOf("") }
     if (aviso != null) texto = aviso
     Box(Modifier.fillMaxSize().padding(bottom = if (emPe) 100.dp else 56.dp, start = 18.dp, end = 18.dp), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(aviso != null, enter = slideInVertically(spring(.7f, 380f)) { it * 2 } + fadeIn(), exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140))) {
-            Row(Modifier.placa(cores.texto, 16.dp, 1f).padding(18.dp, 13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Icone(R.drawable.ph_warning_circle, 20.dp, cores.fundo); Texto(texto, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = cores.fundo) }
+            Row(Modifier.relevo(16.dp, cores.texto, cores.texto, 18.dp).padding(18.dp, 13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Icone(if (bom) R.drawable.ph_check_circle_fill else R.drawable.ph_warning_circle, 20.dp, cores.fundo); Texto(texto, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = cores.fundo) }
         }
     }
 }
@@ -172,12 +172,12 @@ private fun Aviso(aviso: String?, emPe: Boolean) {
 private fun AbasDeBaixo(nav: Navegacao) {
     val c = cores
     Box(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp)) {
-        Row(Modifier.fillMaxWidth().placa(raio = 24.dp, nivel = .8f).padding(6.dp)) {
+        Row(Modifier.fillMaxWidth().relevo(24.dp, cores.planoAlto, cores.plano, 8.dp).padding(6.dp)) {
             Secao.entries.forEach { s ->
                 val ativa = s == nav.secao
                 val sobe by animateFloatAsState(if (ativa) 1f else 0f, spring(.6f, 420f), label = "aba")
                 Column(
-                    Modifier.weight(1f).height(58.dp).apertavel("s-${s.name}", raio = 18.dp, folga = (-2).dp, papel = Role.Tab, selecionado = ativa, lembrar = false) { nav.ir(s) }.then(if (ativa) Modifier.placa(c.sobe, 18.dp, .3f) else Modifier),
+                    Modifier.weight(1f).height(58.dp).apertavel("s-${s.name}", raio = 18.dp, folga = (-2).dp, papel = Role.Tab, selecionado = ativa, lembrar = false) { nav.ir(s) }.then(if (ativa) Modifier.relevo(18.dp, c.sobeAlto, c.sobe, 3.dp) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) { Icone(if (ativa) s.iconeAtivo else s.icone, 25.dp, if (ativa) c.texto else c.texto2, Modifier.graphicsLayer { translationY = -sobe * 1.5.dp.toPx(); scaleX = 1 + .08f * sobe; scaleY = 1 + .08f * sobe }); Texto(s.nome, Tipo.trilho, cor = if (ativa) c.texto else c.texto2, linhas = 1) }
             }

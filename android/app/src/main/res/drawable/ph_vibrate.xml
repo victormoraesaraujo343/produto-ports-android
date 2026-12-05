@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/regular/vibrate.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M160 32 H96 A24 24 0 0 0 72 56 V200 a24 24 0 0 0 24 24 h64 a24 24 0 0 0 24 -24 V56 A24 24 0 0 0 160 32 Z m8 168 a8 8 0 0 1 -8 8 H96 a8 8 0 0 1 -8 -8 V56 a8 8 0 0 1 8 -8 h64 a8 8 0 0 1 8 8 Z M216 88 v80 a8 8 0 0 1 -16 0 V88 a8 8 0 0 1 16 0 Z m32 16 v48 a8 8 0 0 1 -16 0 V104 a8 8 0 0 1 16 0 Z M56 88 v80 a8 8 0 0 1 -16 0 V88 a8 8 0 0 1 16 0 Z M24 104 v48 a8 8 0 0 1 -16 0 V104 a8 8 0 0 1 16 0 Z" />
+</vector>

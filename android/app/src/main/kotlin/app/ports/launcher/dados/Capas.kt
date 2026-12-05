@@ -1,6 +1,7 @@
 package app.ports.launcher.dados
 
 import android.content.Context
+import app.ports.core.Artes
 import app.ports.core.Casamento
 import app.ports.core.Titulo
 import app.ports.core.Validade
@@ -29,7 +30,7 @@ internal fun chaveDaBusca(titulo: String, ano: Int?, ambiguo: Boolean): String {
  * escolha por nome e por nota). Sem chave, nada é buscado. Acertos ficam pra
  * sempre; faltas, 7 dias. Sem jogo parecido, não entra capa nenhuma.
  */
-class Capas(contexto: Context) {
+class Capas(contexto: Context, private val cofre: Cofre) {
     private class ChaveRecusada : Exception()
 
     /** Jogo achado: o id no SteamGridDB e a melhor capa (a de maior nota), se houver. */
@@ -40,12 +41,13 @@ class Capas(contexto: Context) {
 
     private class Resposta(val achado: Achado?)
 
-    private val ajustes = contexto.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
     // v4: o cache guarda o id, pra montar a lista de capas sem buscar de novo
     private val arquivo = File(contexto.filesDir, "capas-v4.json")
     private val limite = Semaphore(3)
     private val lock = Any()
-    private val cache: JSONObject by lazy { carregarCache() }
+    private val cache: JSONObject by lazy { carregar(arquivo) }
+    private val arquivoDasArtes = File(contexto.filesDir, "artes-v1.json")
+    private val artesGuardadas: JSONObject by lazy { carregar(arquivoDasArtes) }
 
     init {
         File(contexto.filesDir, "capas.json").delete(); File(contexto.filesDir, "capas-v2.json").delete(); File(contexto.filesDir, "capas-v3.json").delete()
@@ -57,12 +59,15 @@ class Capas(contexto: Context) {
     val chaveInvalida = MutableStateFlow(false)
 
     var chave: String
-        get() = ajustes.getString(CHAVE, "").orEmpty()
+        get() = cofre.ler(Cofre.STEAMGRID)
         set(valor) {
-            ajustes.edit().putString(CHAVE, valor.trim()).apply()
+            cofre.guardar(Cofre.STEAMGRID, valor)
             chaveRecusada = false
             chaveInvalida.value = false
         }
+
+    /** Pergunta ao site se a chave vale, sem trocar a que está em uso. */
+    suspend fun vale(chave: String): Boolean = withContext(Dispatchers.IO) { try { pedir("search/autocomplete/Portal", chave); true } catch (_: ChaveRecusada) { false } }
 
     /** O jogo que casa com o título (id e capa), ou nulo se não acha, não há chave ou a rede caiu. */
     suspend fun buscar(titulo: String, ano: Int?, ambiguo: Boolean): Achado? = withContext(Dispatchers.IO) {
@@ -111,6 +116,34 @@ class Capas(contexto: Context) {
             emptyList()
         } catch (_: JSONException) {
             emptyList()
+        }
+    }
+
+    /**
+     * A arte larga e o logo do jogo `id`, os de maior nota. Logo preto some no fundo escuro e não entra.
+     * O acerto fica pra sempre; a falta, 7 dias.
+     */
+    suspend fun artes(id: Int): Artes? = withContext(Dispatchers.IO) {
+        val key = chave
+        if (key.isEmpty() || chaveRecusada) return@withContext null
+        synchronized(lock) { artesGuardadas.optJSONObject("$id") }?.let { o ->
+            if (!o.isNull("logo") && !o.isNull("fundo") || Validade.fresco(o.optLong("em"), System.currentTimeMillis(), Validade.SETE_DIAS)) return@withContext Artes(o.optTexto("fundo"), o.optTexto("logo"))
+        }
+        try {
+            limite.withPermit {
+                val fundo = melhorUrl("heroes/game/$id?dimensions=1920x620&types=static&nsfw=false&humor=false", key) ?: melhorUrl("heroes/game/$id?types=static&nsfw=false&humor=false", key)
+                val logo = melhorUrl("logos/game/$id?styles=official,white,custom&types=static&nsfw=false&humor=false", key)
+                synchronized(lock) {
+                    artesGuardadas.put("$id", JSONObject().put("fundo", fundo ?: JSONObject.NULL).put("logo", logo ?: JSONObject.NULL).put("em", System.currentTimeMillis()))
+                    arquivoDasArtes.writeText(artesGuardadas.toString())
+                }
+                Artes(fundo, logo)
+            }
+        } catch (_: ChaveRecusada) {
+            recusar()
+            null
+        } catch (_: IOException) {
+            null
         }
     }
 
@@ -195,14 +228,13 @@ class Capas(contexto: Context) {
         }
     }
 
-    private fun carregarCache(): JSONObject = try {
-        JSONObject(arquivo.readText())
+    private fun carregar(de: File): JSONObject = try {
+        JSONObject(de.readText())
     } catch (_: Exception) {
         JSONObject()
     }
 
     private companion object {
-        const val CHAVE = "steamgriddb"
         const val BASE = "https://www.steamgriddb.com/api/v2"
     }
 }

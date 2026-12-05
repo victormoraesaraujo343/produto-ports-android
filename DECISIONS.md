@@ -209,6 +209,24 @@
 
 **Decisão:** `ports://port/<id>` abre a página do jogo com aquela recomp escolhida. Como vem de fora, só navega: não instala nem abre jogo. Id desconhecido fica no Início.
 
+## D-025 — A cara é a da Lista de jogos, com o que é do Ports
+
+**Status:** aceita para teste (pedido do Victor) · **Data:** 2026-12-04 · muda o desenho da D-012 e da D-016
+
+**Decisão:** cores, tipos e superfícies (`relevo`, `cavado`) são os mesmos da Lista de jogos, com os mesmos nomes, pra facilitar a união dos dois apps. Do Ports ficam as peças 3D, o encaixe ao jogar, a prateleira e o anel de foco que desliza.
+
+- A página do jogo rola: arte grande, logo do jogo, botões logo abaixo, galeria grande e cards. O nome técnico da recomp fica no card dela.
+- A escolha da recomp é uma gaveta, aberta pelo botão "N recomps".
+- Arte e logo vêm do IGDB, do SteamGridDB (com a chave da pessoa) ou da Steam. Gameplay no fundo entra desfocado: placar e botões brigavam com o título.
+- Ajustes: Aparência e sons, Capas, Recomps, Sobre.
+- Aberto por outro app, voltar devolve a esse app.
+
+## D-026 — Chaves cifradas e fora do backup
+
+**Status:** aceita (pedido do Victor, pelo chat Odin) · **Data:** 2026-12-04 · completa a D-020
+
+**Decisão:** as chaves do SteamGridDB e do IGDB ficam cifradas com o Android Keystore (`Cofre`). A que já estava salva em texto puro é trazida, conferida e só então apagada. O backup do Android leva só ajustes, notas, uso e escolhas. Dá pra conectar o SteamGridDB entrando no site: o app reconhece a chave na página e não vê o que se digita.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

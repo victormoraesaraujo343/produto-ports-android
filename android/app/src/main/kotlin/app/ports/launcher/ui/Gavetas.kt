@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.ports.core.Estado
 import app.ports.core.Nota
@@ -82,8 +83,8 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
                     onDragStopped = { v -> if (puxa.value > limite || v > 1400f) nav.voltar() else puxa.animateTo(0f, spring(.75f, 420f)) },
                 )
                 .then(if (emPe) Modifier.fillMaxWidth().heightIn(max = 640.dp) else Modifier.width(380.dp).fillMaxHeight())
-                .comAnel(LocalAnel.current!!)
-                .placa(raio = 26.dp, nivel = 1f)
+                .relevo(26.dp, cores.planoAlto, cores.plano, 18.dp)
+                .comAnel(LocalAnel.current!!) // dentro da superfície: a sombra do sistema a desenha por cima do que vier antes
                 .pointerInput(Unit) { detectTapGestures { } } // tocar dentro não fecha
                 .padding(14.dp),
         ) {
@@ -91,6 +92,8 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
             when (g) {
                 is Gaveta.Opcoes -> Opcoes(g, d)
                 Gaveta.Consoles -> Consoles(d)
+                is Gaveta.Recomps -> Recomps(g, d)
+                Gaveta.SteamGridDB -> SteamGridDB()
                 Gaveta.ChaveCapas -> ChaveCapas()
                 Gaveta.ChaveIgdb -> ChaveIgdb()
                 is Gaveta.NomeDaCapa -> NomeDaCapa(g)
@@ -131,12 +134,42 @@ private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
             nota, Modifier.fillMaxWidth().padding(bottom = 10.dp),
         ) { repo.anotar(g.id, if (it == nota) null else it) } // apertar de novo tira a nota
         val naTela = nav.tela == Tela.DoJogo(g.chave)
-        if (m == null && p.estado == Estado.ATUALIZAR) Linha("Atualizar", "o-atualizar", icone = R.drawable.ph_arrows_clockwise, sub = p.port.versaoMaisNova, inicial = true, aoApertar = { nav.voltar(); acoes.instalar(g.id) })
-        if (!naTela) Linha("Detalhes", "o-detalhes", icone = R.drawable.ph_info, inicial = p.estado != Estado.ATUALIZAR || m != null, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
-        if (j.fontes.size > 1 && !naTela) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
-        Linha("Trocar capa", "o-capa", icone = R.drawable.ph_image_duotone, inicial = naTela && (p.estado != Estado.ATUALIZAR || m != null), aoApertar = { nav.nomeDaCapa = null; nav.abrir(Tela.Capas(g.chave, g.id)) })
-        Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, aoApertar = { acoes.pagina(paginaDe(p)) })
+        val atualizar = m == null && p.estado == Estado.ATUALIZAR
+        val quieta = cores.texto2
+        if (atualizar) Linha("Atualizar", "o-atualizar", icone = R.drawable.ph_arrows_clockwise, corIcone = cores.bom, sub = p.port.versaoMaisNova, inicial = true, aoApertar = { nav.voltar(); acoes.instalar(g.id) })
+        if (!naTela) Linha("Detalhes", "o-detalhes", icone = R.drawable.ph_info, corIcone = quieta, inicial = !atualizar, aoApertar = { nav.escolhas[g.chave] = g.id; nav.abrir(Tela.DoJogo(g.chave)) })
+        if (j.fontes.size > 1) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, corIcone = quieta, aoApertar = { nav.mostrar(Gaveta.Recomps(g.chave)) }) { Texto("${j.fontes.size}", Tipo.corpo, cor = quieta) }
+        Linha("Trocar capa", "o-capa", icone = R.drawable.ph_image, corIcone = quieta, inicial = naTela && !atualizar, aoApertar = { nav.nomeDaCapa = null; nav.abrir(Tela.Capas(g.chave, g.id)) })
+        Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, corIcone = quieta, aoApertar = { acoes.pagina(paginaDe(p)) })
         if (p.instalado) Linha(if (m == null) "Desinstalar" else "Tirar da biblioteca", "o-remover", icone = R.drawable.ph_trash, cor = cores.ruim, aoApertar = { nav.voltar(); acoes.remover(g.id) })
+    }
+}
+
+/** As recomps do mesmo jogo. Escolher uma já volta pra página, com o botão dela pronto. */
+@Composable
+private fun Recomps(g: Gaveta.Recomps, d: Dados?) {
+    val nav = LocalNav.current
+    val j = d?.jogo(g.chave)
+    if (j == null) { LaunchedEffect(Unit) { nav.voltar() }; return }
+    val atual = nav.escolhas[g.chave] ?: j.principal.port.id
+    val naTela = nav.tela == Tela.DoJogo(g.chave)
+    Cabecalho("Qual recomp?", j.principal.titulo)
+    LazyColumn(contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(j.fontes, key = { _, f -> f.port.id }) { i, f ->
+            val esta = f.port.id == atual
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).apertavel("r-${f.port.id}", inicial = esta, raio = 16.dp, folga = (-1).dp, papel = Role.RadioButton, selecionado = esta) { nav.escolhas[g.chave] = f.port.id; if (naTela) { nav.camada(nav.tela).refocar("principal"); nav.voltar() } else nav.abrir(Tela.DoJogo(g.chave)) }.padding(14.dp, 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icone(if (esta) R.drawable.ph_check_circle_fill else R.drawable.ph_circle, 24.dp, if (esta) cores.bom else cores.texto2.copy(alpha = .55f))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Texto(f.port.appMulti?.nome ?: f.port.nomePort, Tipo.forte, linhas = 2)
+                    val sub = listOfNotNull("Indicada".takeIf { i == 0 }, deQuem(f).takeIf { it.isNotEmpty() }).joinToString(", ")
+                    if (sub.isNotEmpty()) Texto(sub, Tipo.miudo, cor = cores.texto2, linhas = 2)
+                    if (f.instalado) Texto("Instalada", Tipo.miudoForte, cor = cores.texto) else SeloVeredito(f.veredito)
+                }
+            }
+        }
     }
 }
 
@@ -156,19 +189,30 @@ private fun Consoles(d: Dados?) {
 }
 
 @Composable
-private fun ChaveCapas() {
+private fun SteamGridDB() {
     val nav = LocalNav.current
     val repo = LocalRepositorio.current
     val acoes = LocalAcoes.current
+    val tem = repo.temSteamGridDb
+    Cabecalho("SteamGridDB")
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp)) {
+        Linha(if (tem) "Conectar de novo" else "Entrar no site", "sg-entrar", icone = R.drawable.ph_user_circle, corIcone = cores.texto2, inicial = true, aoApertar = { nav.voltar(); acoes.entrarNoSteamGrid() })
+        Linha("Colar a chave", "sg-colar", icone = R.drawable.ph_key, corIcone = cores.texto2, aoApertar = { nav.mostrar(Gaveta.ChaveCapas) })
+        if (tem) Linha("Desconectar", "sg-sair", icone = R.drawable.ph_sign_out, cor = cores.ruim, aoApertar = { repo.chaveSteamGridDb = ""; nav.voltar() })
+        else Texto("Entre com a sua conta da Steam no site e gere a chave. O app a reconhece sozinho.", Tipo.miudo, Modifier.padding(14.dp), cor = cores.texto2)
+    }
+}
+
+@Composable
+private fun ChaveCapas() {
+    val nav = LocalNav.current
+    val repo = LocalRepositorio.current
     var texto by remember { mutableStateOf("") }
-    val tem = repo.chaveSteamGridDb.isNotEmpty()
-    val salvar = { if (texto.isNotBlank()) { repo.chaveSteamGridDb = texto; nav.voltar() } }
+    val salvar = { if (texto.isNotBlank()) { repo.conectarSteamGrid(texto); nav.voltar() } }
     Cabecalho("Chave do SteamGridDB")
     Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp, 0.dp, 4.dp, 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Campo(texto, if (tem) "Colar outra chave" else "Colar a chave", Modifier.fillMaxWidth(), aoConcluir = salvar) { texto = it.trim() }
-        BotaoTexto("Salvar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = comControle) { salvar() }
-        BotaoTexto("Criar uma chave", "criar", Modifier.fillMaxWidth(), icone = R.drawable.ph_arrow_square_out) { acoes.pagina("https://www.steamgriddb.com/profile/preferences/api") }
-        if (tem) BotaoTexto("Remover a chave", "remover", Modifier.fillMaxWidth(), Estilo.PERIGO) { repo.chaveSteamGridDb = ""; nav.voltar() }
+        Campo(texto, "Colar a chave", Modifier.fillMaxWidth(), aoConcluir = salvar) { texto = it.trim() }
+        BotaoTexto("Conectar", "salvar", Modifier.fillMaxWidth(), Estilo.PRIMARIO, inicial = comControle) { salvar() }
     }
 }
 

@@ -11,6 +11,7 @@ import android.os.Build
 import app.ports.core.Aparelho
 import app.ports.core.AppMulti
 import app.ports.core.Arquivo
+import app.ports.core.Artes
 import app.ports.core.Atualizacao
 import app.ports.core.Casamento
 import app.ports.core.Emulador
@@ -69,8 +70,9 @@ class Repositorio(contexto: Context) {
     private val releases = GitHubReleases(app)
     private val pacotes = Pacotes(app)
     private val instalador = Instalador(app)
-    private val capasSgdb = Capas(app)
-    private val igdb = Igdb(app)
+    private val cofre = Cofre(app).apply { trazerDe(app.getSharedPreferences("ajustes", Context.MODE_PRIVATE), listOf(Cofre.STEAMGRID, Cofre.IGDB_ID, Cofre.IGDB_SEGREDO)) }
+    private val capasSgdb = Capas(app, cofre)
+    private val igdb = Igdb(app, cofre)
     /** Capas que o jogador escolheu, por recomp (id -> url). */
     private val escolhidas = app.getSharedPreferences("capas-escolhidas", Context.MODE_PRIVATE)
     private val uso = app.getSharedPreferences("uso", Context.MODE_PRIVATE)
@@ -94,6 +96,9 @@ class Repositorio(contexto: Context) {
     private val _avisos = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val avisos: SharedFlow<String> = _avisos.asSharedFlow()
     private val _instalados = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    private val _conectados = MutableSharedFlow<String>(extraBufferCapacity = 2)
+    /** Uma fonte de capas foi conectada: o que dizer. */
+    val conectados: SharedFlow<String> = _conectados.asSharedFlow()
     /** Uma instalação acabou bem. */
     val instalados: SharedFlow<Unit> = _instalados.asSharedFlow()
 
@@ -106,6 +111,7 @@ class Repositorio(contexto: Context) {
     private val capasAuto = HashMap<String, String>() // capa do SteamGridDB achada pela busca automática
     private val igdbDe = HashMap<String, JogoIgdb>()  // jogo do IGDB por recomp: capa, artes e telas
     private val provisorias = HashSet<String>()        // recomps cuja capa do robô é de outro console
+    private val artesDe = HashMap<String, Artes>()     // arte larga e logo do SteamGridDB, por recomp
     private val artesPedidas = ConcurrentHashMap.newKeySet<String>()
     private val capasPedidas = ConcurrentHashMap.newKeySet<String>()
     private val limiteCapas = Semaphore(4)
@@ -144,7 +150,16 @@ class Repositorio(contexto: Context) {
 
     var chaveSteamGridDb: String
         get() = capasSgdb.chave
-        set(valor) { capasSgdb.chave = valor; capasPedidas.clear() }
+        set(valor) { capasSgdb.chave = valor; capasPedidas.clear(); artesPedidas.clear(); if (valor.isEmpty()) synchronized(lock) { artesDe.clear() }; republicar() }
+
+    /** Confere a chave com o site antes de guardar. A resposta chega por `avisos`. */
+    fun conectarSteamGrid(texto: String) {
+        escopo.launch {
+            val chave = Artes.chaveEm(texto)
+            val vale = if (chave == null) null else try { capasSgdb.vale(chave) } catch (_: IOException) { _avisos.emit("O SteamGridDB não respondeu."); return@launch }
+            if (chave != null && vale == true) { withContext(Dispatchers.Main) { chaveSteamGridDb = chave }; _conectados.emit("SteamGridDB conectado") } else _avisos.emit(if (chave == null) "Isso não parece uma chave do SteamGridDB." else "O SteamGridDB recusou a chave.")
+        }
+    }
 
     /* ------------------------------------------------------------ catálogo */
 
@@ -408,14 +423,14 @@ class Repositorio(contexto: Context) {
         }
     }
 
-    /** A arte oficial do IGDB (fundo e galeria), uma vez por recomp. Só com o IGDB configurado. Republica quando chega. */
+    /** A arte grande, o logo e as imagens oficiais, uma vez por recomp, nas fontes com chave. Republica quando chega. */
     fun pedirArtes(id: String) {
-        if (!temIgdb || !artesPedidas.add(id)) return
+        if (!temAlgumaChave || !artesPedidas.add(id)) return
         escopo.launch {
             val p = port(id) ?: return@launch
-            val jogo = igdb.buscar(p.titulo, p.ano, p.mesmoNome.isNotEmpty()) ?: return@launch
-            synchronized(lock) { igdbDe[id] = jogo }
-            republicarLogo()
+            val ambiguo = p.mesmoNome.isNotEmpty()
+            if (temSteamGridDb) launch { capasSgdb.buscar(p.titulo, p.ano, ambiguo)?.let { capasSgdb.artes(it.id) }?.let { a -> synchronized(lock) { artesDe[id] = a }; republicarLogo() } }
+            if (temIgdb) igdb.buscar(p.titulo, p.ano, ambiguo)?.let { j -> synchronized(lock) { igdbDe[id] = j }; republicarLogo() }
         }
     }
 
@@ -542,12 +557,13 @@ class Repositorio(contexto: Context) {
         val atualizar = i != null && temAtualizacao(pacote, i, r)
         val jogo = igdbDe[p0.id]
         val artes = jogo?.artesDePaisagem.orEmpty()
+        val larga = artesDe[p0.id]?.fundo; val daSteam = Artes.daSteam(p0.capaUrl)
         val p = p0.copy(
             pacote = pacote, versaoMaisNova = r?.let { it.versao ?: Versoes.semV(it.tag) },
             tamanho = Tamanhos.formatar(i?.bytes ?: r?.tamanhoBytes ?: 0L),
             capaUrl = OrdemDaCapa.escolher(capaEscolhida(p0.id), p0.capaUrl, p0.id in provisorias, capasAuto[p0.id], jogo?.capa),
-            capturas = Galeria.montar(artes, p0.capturas, jogo?.telas.orEmpty()),
-            fundo = Galeria.fundo(artes, p0.capturas),
+            capturas = Galeria.montar(artes, p0.capturas, jogo?.telas.orEmpty(), larga),
+            fundo = Galeria.fundo(artes, larga, daSteam?.fundo, p0.capturas), fundoOficial = artes.isNotEmpty() || larga != null || daSteam != null, logo = artesDe[p0.id]?.logo ?: daSteam?.logo,
             atualizadoEm = r?.publicadoEm ?: p0.atualizadoEm,
         )
         val v = Vereditos.calcular(p.avaliacao, p.atualizadoEm, p.requisitos, aparelho, notaDe(p.id), agora)

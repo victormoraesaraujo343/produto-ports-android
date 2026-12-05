@@ -29,9 +29,16 @@ class GaleriaTest {
         assertTrue(Galeria.montar(emptyList(), emptyList(), emptyList()).isEmpty())
     }
 
-    @Test fun `fundo e a arte mais larga, senao o primeiro do robo, senao nulo`() {
-        assertEquals("https://x/arte1.jpg", Galeria.fundo(listOf("https://x/arte1.jpg"), listOf("https://x/gameplay.jpg")))
-        assertEquals("https://x/gameplay.jpg", Galeria.fundo(emptyList(), listOf("https://x/gameplay.jpg", "https://x/captura.jpg")))
-        assertNull(Galeria.fundo(emptyList(), emptyList()))
+    @Test fun `a arte larga do SteamGridDB fecha a galeria`() {
+        assertEquals(listOf("https://x/r1.jpg", "https://x/larga.jpg"), Galeria.montar(emptyList(), urls("r", 1), emptyList(), "https://x/larga.jpg"))
+    }
+
+    @Test fun `o fundo prefere arte oficial, e so na falta dela usa gameplay`() {
+        val robo = listOf("https://x/gameplay.jpg", "https://x/captura.jpg")
+        assertEquals("https://x/arte1.jpg", Galeria.fundo(urls("arte", 2), "https://x/larga.jpg", "https://x/steam.jpg", robo))
+        assertEquals("https://x/larga.jpg", Galeria.fundo(emptyList(), "https://x/larga.jpg", "https://x/steam.jpg", robo))
+        assertEquals("https://x/steam.jpg", Galeria.fundo(emptyList(), null, "https://x/steam.jpg", robo))
+        assertEquals("https://x/gameplay.jpg", Galeria.fundo(emptyList(), null, null, robo))
+        assertNull(Galeria.fundo(emptyList(), null, null, emptyList()))
     }
 }

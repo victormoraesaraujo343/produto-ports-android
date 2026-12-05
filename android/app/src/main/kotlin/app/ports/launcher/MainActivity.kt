@@ -1,5 +1,10 @@
 package app.ports.launcher
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import android.view.accessibility.AccessibilityManager
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -65,6 +70,7 @@ class MainActivity : ComponentActivity(), Acoes {
     private lateinit var sons: Sons
     private var dados: Dados? = null
     private var aviso by mutableStateOf<String?>(null)
+    private var avisoBom by mutableStateOf(false)
 
     /** Sobe a cada volta ao app: a ordem dos instalados muda com o uso. */
     private var voltas by mutableIntStateOf(0)
@@ -84,6 +90,7 @@ class MainActivity : ComponentActivity(), Acoes {
         esconderBarras()
         repo = Repositorio.obter(applicationContext)
         savedInstanceState?.let { b -> b.getBundle("nav")?.let(nav::restaurar); esperando = b.getString("esperando") }
+        nav.sair = { moveTaskToBack(true) }
         volumeControlStream = AudioManager.STREAM_MUSIC
         sons = Sons(applicationContext).also { it.usar(repo.ajustes.sons); nav.som = it::pedir }
         if (savedInstanceState == null) { sons.pedir(Som.ABRIR); lerPedido(intent) }
@@ -99,10 +106,11 @@ class MainActivity : ComponentActivity(), Acoes {
                 // nem na lista nova: fica no Início, sem erro
                 if (antes != null && pedido == antes) { delay(500); if (pedido == antes) { pedido = null; nav.inicio() } }
             }
-            LaunchedEffect(Unit) { repo.avisos.collect { aviso = it } }
+            LaunchedEffect(Unit) { repo.avisos.collect { avisoBom = false; aviso = it } }
+            LaunchedEffect(Unit) { repo.conectados.collect { avisoBom = true; aviso = it } }
             LaunchedEffect(Unit) { repo.instalados.collect { sons.pedir(Som.PRONTO) } }
             // o aviso espera o jogador voltar pra começar a contar
-            LaunchedEffect(aviso, naTela) { if (aviso != null && naTela) { sons.pedir(Som.ERRO); delay(5000); aviso = null } }
+            LaunchedEffect(aviso, naTela) { if (aviso != null && naTela) { sons.pedir(if (avisoBom) Som.PRONTO else Som.ERRO); delay(5000); aviso = null; avisoBom = false } }
             val pronto = estado as? EstadoCatalogo.Pronto
             val d = remember(pronto, repo.ajustes.mostrarIA, voltas) { pronto?.let(::preparar) }
             dados = d
@@ -111,8 +119,20 @@ class MainActivity : ComponentActivity(), Acoes {
             CompositionLocalProvider(
                 LocalCores provides if (repo.ajustes.escuro) Escuro else Claro, LocalEntrada provides entrada, LocalRepositorio provides repo,
                 LocalAcoes provides this, LocalVibrar provides repo.ajustes.vibrar, LocalSons provides sons,
-            ) { Moldura(nav, estado, d, aviso, semAnimacao) }
+            ) {
+                val lida = remember(voltas) { alguemLeATela() }
+                Box(if (lida) Modifier else Modifier.clearAndSetSemantics { }) { Moldura(nav, estado, d, aviso, avisoBom, semAnimacao) }
+            }
         }
+    }
+
+    /**
+     * Algum serviço de acessibilidade pode ler a tela (leitor de tela, acesso por botão)? O assistente de jogos
+     * do Odin fica sempre ligado mas não pode. Sem esta conferência, o Compose descreve a tela inteira pra ele
+     * a cada mudança: um quinto do trabalho de abrir uma gaveta, medido no Odin 2.
+     */
+    private fun alguemLeATela(): Boolean = (getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager).let { m ->
+        m.isTouchExplorationEnabled || m.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any { it.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT != 0 }
     }
 
     private fun preparar(p: EstadoCatalogo.Pronto): Dados {
@@ -136,14 +156,14 @@ class MainActivity : ComponentActivity(), Acoes {
         }
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); lerPedido(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (intent.action == Intent.ACTION_MAIN) nav.ficar(); lerPedido(intent) }
 
     private fun lerPedido(i: Intent?) { val u = i?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return; if (u.scheme == "ports" && u.host == "port") pedido = u.lastPathSegment }
 
     override fun onPause() { super.onPause(); naTela = false; sons.naTela = false; repo.saiuDaTela() }
 
     /** O jogo já cobriu a tela: a volta encontra o launcher como ele era, e não o fim escuro do encaixe. */
-    override fun onStop() { super.onStop(); if (nav.encaixando != null && aberta != null) soltarPeca() }
+    override fun onStop() { super.onStop(); nav.saiu(); if (nav.encaixando != null && aberta != null) soltarPeca() }
 
     override fun onDestroy() { super.onDestroy(); sons.soltar() }
 
@@ -183,6 +203,7 @@ class MainActivity : ComponentActivity(), Acoes {
     override fun remover(id: String) = repo.remover(id)
     override fun removerApp(id: String) = repo.removerApp(id)
     override fun atualizarTodos() { if (repo.podeInstalar()) lifecycleScope.launch { repo.atualizarTodos() } else pedirPermissao(TODAS) }
+    override fun entrarNoSteamGrid() = EntrarActivity.abrirSteamGrid(this)
     override fun recarregar() { lifecycleScope.launch { repo.atualizar(forcar = true) } }
     override fun pagina(url: String) {
         val i = if (url == PERMISSAO) Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")) else Intent(Intent.ACTION_VIEW, Uri.parse(url))

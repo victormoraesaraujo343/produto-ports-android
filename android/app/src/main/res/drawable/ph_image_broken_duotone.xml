@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de node_modules/@phosphor-icons/core/assets/duotone/image-broken-duotone.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.2"
+        android:pathData="M224 56 V88 l-48 16 l-16 40 l-23.35 9.34 l-39 -39 a8 8 0 0 0 -11.32 0 L32 168.69 V56 a8 8 0 0 1 8 -8 H216 A8 8 0 0 1 224 56 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M216 40 H40 A16 16 0 0 0 24 56 V200 a16 16 0 0 0 16 16 h64 a8 8 0 0 0 7.59 -5.47 l14.83 -44.48 L163 151.43 a8.07 8.07 0 0 0 4.46 -4.46 l14.62 -36.55 l44.48 -14.83 A8 8 0 0 0 232 88 V56 A16 16 0 0 0 216 40 Z M112.41 157.47 L98.23 200 H40 V172 l52 -52 l30.42 30.42 L117 152.57 A8 8 0 0 0 112.41 157.47 Z M216 82.23 L173.47 96.41 a8 8 0 0 0 -4.9 4.62 l-14.72 36.82 L138.58 144 l-35.27 -35.27 a16 16 0 0 0 -22.62 0 L40 149.37 V56 H216 Z m12.68 33 a8 8 0 0 0 -7.21 -1.1 l-23.8 7.94 a8 8 0 0 0 -4.9 4.61 l-14.31 35.77 l-35.77 14.31 a8 8 0 0 0 -4.61 4.9 l-7.94 23.8 A8 8 0 0 0 137.73 216 H216 a16 16 0 0 0 16 -16 V121.73 A8 8 0 0 0 228.68 115.24 Z M216 200 H148.83 l3.25 -9.75 l35.51 -14.2 a8.07 8.07 0 0 0 4.46 -4.46 l14.2 -35.51 l9.75 -3.25 Z" />
+</vector>

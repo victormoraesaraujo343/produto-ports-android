@@ -27,7 +27,7 @@ fun AcaoPrincipal(p: PortNaTela, foco: String, modifier: Modifier = Modifier, gl
         // fora do GitHub, ou Android antigo demais: não há o que instalar daqui
         (m != null && app?.instalavel != true) || p.veredito?.nivel == Nivel.NAO_RODA ->
             BotaoTexto("Página do projeto", foco, modifier, Estilo.PRIMARIO, R.drawable.ph_arrow_square_out, glifo, inicial, acima) { acoes.pagina(paginaDe(p)) }
-        else -> BotaoTexto("Instalar ${m?.nome ?: p.port.nomePort}", foco, modifier, Estilo.PRIMARIO, R.drawable.ph_download_simple, glifo, inicial, acima) { acoes.instalar(id) }
+        else -> BotaoTexto(listOfNotNull("Instalar" + (m?.let { " ${it.nome}" } ?: ""), p.port.tamanho.takeIf { it.isNotEmpty() }?.replace('.', ',')).joinToString(", "), foco, modifier, Estilo.PRIMARIO, R.drawable.ph_download_simple, glifo, inicial, acima) { acoes.instalar(id) }
     }
 }
 

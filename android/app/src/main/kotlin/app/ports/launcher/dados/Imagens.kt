@@ -40,6 +40,20 @@ class Imagens(contexto: Context) {
         travas.getOrPut(url) { Mutex() }.withLock { abrir(url, larguraMax, chave) }?.asImageBitmap()
     }
 
+    private val naGpu = object : LruCache<String, Bitmap>(32 * 1024) { override fun sizeOf(chave: String, valor: Bitmap): Int = valor.width * valor.height * 4 / 1024 }
+
+    /**
+     * Pra imagem grande: ela já vai pra memória da GPU aqui, fora da linha que desenha a tela, e não
+     * ocupa a memória do app. Não dá pra ler os pixels dela.
+     */
+    suspend fun grande(url: String, larguraMax: Int): ImageBitmap? = withContext(Dispatchers.IO) {
+        val chave = "$url@$larguraMax"
+        naGpu.get(chave)?.let { return@withContext it.asImageBitmap() }
+        val b = travas.getOrPut(url) { Mutex() }.withLock { naGpu.get(chave) ?: abrir(url, larguraMax, null)?.let { b -> (b.copy(Bitmap.Config.HARDWARE, false) ?: b).also { naGpu.put(chave, it) } } }
+        b?.asImageBitmap()
+    }
+    fun grandePronta(url: String, larguraMax: Int): ImageBitmap? = naGpu.get("$url@$larguraMax")?.asImageBitmap()
+
     /** Insiste um pouco: a rede pode estar voltando (aparelho acabou de acordar, Wi-Fi trocando). */
     suspend fun carregarInsistindo(url: String, larguraMax: Int): ImageBitmap? {
         for (espera in longArrayOf(0, 2_000, 8_000, 30_000)) { kotlinx.coroutines.delay(espera); carregar(url, larguraMax)?.let { return it } }
@@ -63,9 +77,9 @@ class Imagens(contexto: Context) {
         arquivoFixado(url).delete()
     }
 
-    /** Baixa se preciso e decodifica. Chamado com a trava da URL. A cópia escolhida pelo jogador vem antes do cache. */
-    private fun abrir(url: String, larguraMax: Int, chave: String): Bitmap? {
-        memoria.get(chave)?.let { return it }
+    /** Baixa se preciso e decodifica; com `chave`, guarda na memória. Chamado com a trava da URL. A cópia escolhida pelo jogador vem antes do cache. */
+    private fun abrir(url: String, larguraMax: Int, chave: String?): Bitmap? {
+        if (chave != null) memoria.get(chave)?.let { return it }
         val fixada = arquivoFixado(url).takeIf { it.exists() }
         val arquivo = fixada ?: arquivoDe(url)
         if (fixada == null && !arquivo.exists() && !baixar(url, arquivo)) return null
@@ -74,7 +88,7 @@ class Imagens(contexto: Context) {
             arquivo.delete()
             return null
         }
-        memoria.put(chave, bitmap)
+        if (chave != null) memoria.put(chave, bitmap)
         return bitmap
     }
 

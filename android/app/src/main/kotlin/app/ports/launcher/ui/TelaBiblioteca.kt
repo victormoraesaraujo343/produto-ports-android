@@ -68,7 +68,7 @@ private fun LinhaApp(a: AppNaTela, inicial: Boolean) {
     val acoes = LocalAcoes.current
     Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).apertavel("b-${a.id}", inicial, folga = 0.dp) { nav.abrir(Tela.DoApp(a.id)) }.padding(8.dp, 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp, 57.dp).placa(cores.sobe, 12.dp, .3f), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 28.dp) }
+            Box(Modifier.size(46.dp, 57.dp).relevo(12.dp, cores.sobeAlto, cores.sobe, 3.dp), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 28.dp) }
             Column(Modifier.weight(1f)) { Texto(a.nome, Tipo.forte, linhas = 1); Texto("App de vários jogos", Tipo.miudo, cor = cores.texto2, linhas = 1) }
             Texto(a.tamanho.replace('.', ','), Tipo.corpo, cor = cores.texto2)
         }

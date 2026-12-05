@@ -24,7 +24,7 @@ O app embarca uma cópia dos dois, mostra na hora o que tem e busca a nova por t
 - `Repositorio`: porta única da interface. O `id` é da recomp; a `unidade` é do APK (só diferem nos apps de vários jogos, em que muitas recomps dividem um APK).
 - `Instalador` + `ReceptorInstalacao`: `PackageInstaller`. Tudo que a resposta precisa vai no próprio intent, porque o processo pode morrer enquanto o Android pergunta. Pergunta que chega com o app fora da tela espera a volta.
 - `ServicoDownload`: mantém o download vivo com um jogo na frente.
-- `Capas` (SteamGridDB) e `Igdb`: capas e artes com a chave da pessoa. `OrdemDaCapa` e `Galeria`, em `core`, decidem o que aparece. `Imagens` guarda à parte a capa escolhida.
+- `Capas` (SteamGridDB) e `Igdb`: capas e artes com a chave da pessoa. `OrdemDaCapa` e `Galeria`, em `core`, decidem o que aparece. `Imagens` guarda à parte a capa escolhida e põe as grandes direto na GPU. `Cofre` cifra as chaves; `EntrarActivity` é o site do SteamGridDB.
 - `Pacotes`: o que está instalado e quem é o dono de cada nome de pacote (forks usam o mesmo do original).
 
 ## `app`: interface
@@ -34,7 +34,7 @@ O app embarca uma cópia dos dois, mostra na hora o que tem e busca a nova por t
 - `Anel.kt`: o anel do foco, um por tela ou gaveta; desliza entre os itens.
 - `Prateleira.kt`: o Início deitado, desenhado a partir de uma posição só.
 - `TelaCapas.kt`: trocar a capa. `CapaPlana.kt`: capas simples e a abertura delas.
-- `Materia.kt`: luz, sombra, placa, rebaixo e o fundo.
+- `Pecas.kt`: superfícies (`relevo`, `cavado`), botões, linhas e etiquetas, com os nomes da Lista de jogos. `Materia.kt`: a luz, a arte do fundo e a prateleira.
 - `Objeto.kt` é a peça parada (imagem do Blender); `Palco3D.kt` desenha as malhas em OpenGL ES 2 só enquanto algo se move; `Encaixe.kt` é a animação de jogar.
 
 ## Riscos

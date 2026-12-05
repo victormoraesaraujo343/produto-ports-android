@@ -169,10 +169,10 @@ private fun Prateleira(lista: List<JogoNaTela>, alvo: Int, escolhida: FocusReque
             ) {
                 if (p != null) Objeto(p.port, Peca, destaque = sel, origem = sel)
                 else Column(
-                    Modifier.size(Peca * 1.25f * PROPORCAO, Peca * 1.25f).placa(raio = if (simples) 12.dp else 22.dp, nivel = .35f),
+                    Modifier.size(Peca * 1.25f * PROPORCAO, Peca * 1.25f).relevo(if (simples) 12.dp else 22.dp, cores.planoAlto, cores.plano, 5.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) { Icone(R.drawable.ph_compass, 46.dp, c.texto2); Texto("Descobrir", Tipo.subtitulo, cor = c.texto2) }
-                if (p?.progresso != null) Box(Modifier.padding(bottom = 14.dp).placa(c.sobe, 12.dp, .4f).padding(12.dp, 6.dp)) { Texto(if (p.progresso!! < 100) "${p.progresso}%" else "Instalando", Tipo.forte) }
+                if (p?.progresso != null) Box(Modifier.padding(bottom = 14.dp).relevo(12.dp, c.sobeAlto, c.sobe, 5.dp).padding(12.dp, 6.dp)) { Texto(if (p.progresso!! < 100) "${p.progresso}%" else "Instalando", Tipo.forte) }
             }
         }
     }
@@ -184,14 +184,15 @@ private fun Legenda(j: JogoNaTela?, d: Dados, escolhida: FocusRequester, princip
     val nav = LocalNav.current
     val p = j?.principal
     Row(
-        Modifier.fillMaxWidth().padding(start = MargemLado, end = MargemLado, top = 20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(24.dp),
+        Modifier.fillMaxWidth().padding(start = MargemLado, end = MargemLado, top = 12.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         AnimatedContent(j, Modifier.weight(1f), contentKey = { it?.chave }, transitionSpec = { (fadeIn(tween(190, 50)) + slideInHorizontally(tween(240)) { it / 40 }) togetherWith fadeOut(tween(80)) }, label = "nome") { qual ->
             val q = qual?.principal; val titulo = q?.titulo ?: "Descobrir"
-            Column(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // título comprido diminui antes de ser cortado
                 val k = (25f / titulo.length).coerceIn(.74f, 1.14f)
-                Texto(titulo, Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * k, lineHeight = Tipo.titulo.lineHeight * k), linhas = if (titulo.length > 36) 2 else 1)
+                val escrito = Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * k, lineHeight = Tipo.titulo.lineHeight * k)
+                if (q == null) Box(Modifier.height(56.dp), contentAlignment = Alignment.BottomStart) { Texto(titulo, escrito) } else Titulo(q, 56.dp, escrito)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (q == null) Texto("${d.jogos.size} jogos", Tipo.corpo, cor = cores.texto2) else {
                         q.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }

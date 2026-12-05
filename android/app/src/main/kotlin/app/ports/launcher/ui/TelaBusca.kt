@@ -58,7 +58,7 @@ private fun Teclado(modifier: Modifier) {
         TECLAS.forEach { fila ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 fila.forEach { l ->
-                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp, som = Som.MOVER) { nav.buscar(nav.busca + l.lowercase()) }.placa(cores.plano, 10.dp, .3f), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
+                    Box(Modifier.weight(1f).height(41.dp).apertavel("t-$l", inicial = l == 'A', raio = 10.dp, folga = 0.dp, som = Som.MOVER) { nav.buscar(nav.busca + l.lowercase()) }.relevo(10.dp, cores.planoAlto, cores.plano, 3.dp), contentAlignment = Alignment.Center) { Texto("$l", Tipo.forte) }
                 }
             }
         }
@@ -74,7 +74,7 @@ fun Campo(valor: String, dica: String, modifier: Modifier = Modifier, editavel: 
     val nav = LocalNav.current
     val pedir = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
-    Row(modifier.height(52.dp).rebaixo().padding(start = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(52.dp).cavado().padding(start = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (valor.isEmpty()) Texto(dica, Tipo.corpo, cor = cores.texto2, linhas = 1)
             if (editavel) {

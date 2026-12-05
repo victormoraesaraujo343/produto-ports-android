@@ -1,5 +1,7 @@
 package app.ports.launcher.ui
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -74,9 +76,22 @@ fun Dicas(vararg itens: Pair<Botao, String>, modifier: Modifier = Modifier) {
 
 /* ------------------------------------------------------------ superfícies */
 
-/** Painel: placa baixa. */
+/** Uma superfície que se destaca do fundo: luz em cima, corpo em degradê, sombra embaixo. A sombra é a do sistema, feita pela GPU. */
 @Composable
-fun Modifier.painel(cor: Color = cores.plano, raio: Dp = 20.dp): Modifier = placa(cor, raio, .35f)
+fun Modifier.relevo(raio: Dp = 20.dp, alto: Color = cores.planoAlto, baixo: Color = cores.plano, sombra: Dp = 8.dp): Modifier {
+    val c = cores
+    val forma = RoundedCornerShape(raio)
+    return then(if (sombra == 0.dp) Modifier else Modifier.shadow(sombra, forma, clip = false, ambientColor = c.sombra, spotColor = c.sombra))
+        .clip(forma).background(Brush.verticalGradient(listOf(alto, baixo))).border(1.dp, Brush.verticalGradient(listOf(c.brilho, Color.Transparent)), forma)
+}
+
+/** Um lugar cavado: campo de texto, trilho de segmentos. */
+@Composable
+fun Modifier.cavado(raio: Dp = 14.dp): Modifier {
+    val c = cores
+    val forma = RoundedCornerShape(raio)
+    return clip(forma).background(c.afunda.copy(alpha = if (c.escuro) .72f else .9f)).border(1.dp, Brush.verticalGradient(listOf(c.sombra.copy(alpha = if (c.escuro) .35f else .12f), c.fio)), forma)
+}
 
 enum class Estilo { PRIMARIO, COMUM, PERIGO }
 
@@ -89,9 +104,9 @@ fun BotaoTexto(
     val prim = estilo == Estilo.PRIMARIO
     val tinta = when (estilo) { Estilo.PRIMARIO -> c.naPrim; Estilo.PERIGO -> c.ruim; Estilo.COMUM -> c.texto }
     Row(
-        modifier.heightIn(min = 52.dp).apertavel(foco, inicial, acima = acima, reserva = reserva, aoApertar = aoApertar).placa(if (prim) c.prim else c.sobe, 14.dp, if (prim) .75f else .4f)
+        modifier.heightIn(min = 50.dp).apertavel(foco, inicial, acima = acima, reserva = reserva, aoApertar = aoApertar).relevo(14.dp, if (prim) c.primAlto else c.sobeAlto, if (prim) c.prim else c.sobe, if (prim) 10.dp else 5.dp)
             // o pé mais escuro dá corpo ao botão principal
-            .drawBehind { if (prim) drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.primPe), size.height - 7.dp.toPx(), size.height), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 7.dp.toPx())) }
+            .drawBehind { if (prim) drawRect(c.primPe, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx())) }
             .padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -103,20 +118,20 @@ fun BotaoTexto(
 
 @Composable
 fun BotaoIcone(icone: Int, rotulo: String, foco: String, modifier: Modifier = Modifier, fundo: Boolean = true, inicial: Boolean = false, reserva: String? = null, aoApertar: () -> Unit) = Box(
-    modifier.size(52.dp).apertavel(foco, inicial, rotulo = rotulo, reserva = reserva, aoApertar = aoApertar).then(if (fundo) Modifier.placa(cores.sobe, 14.dp, .4f) else Modifier),
+    modifier.size(50.dp).apertavel(foco, inicial, rotulo = rotulo, reserva = reserva, aoApertar = aoApertar).then(if (fundo) Modifier.relevo(14.dp, cores.sobeAlto, cores.sobe, 5.dp) else Modifier),
     contentAlignment = Alignment.Center,
 ) { Icone(icone) }
 
 /** Linha que se aperta: ícone, texto e o que houver à direita. */
 @Composable
 fun Linha(
-    titulo: String, foco: String, modifier: Modifier = Modifier, icone: Int? = null, sub: String? = null, cor: Color = cores.texto, inicial: Boolean = false,
+    titulo: String, foco: String, modifier: Modifier = Modifier, icone: Int? = null, sub: String? = null, cor: Color = cores.texto, corIcone: Color = cor, inicial: Boolean = false,
     papel: Role = Role.Button, selecionado: Boolean? = null, aoApertar: () -> Unit, fim: @Composable RowScope.() -> Unit = {},
 ) = Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp).apertavel(foco, inicial, papel = papel, selecionado = selecionado, folga = (-2).dp, aoApertar = aoApertar).padding(horizontal = 14.dp, vertical = 8.dp),
+    modifier.fillMaxWidth().heightIn(min = 54.dp).apertavel(foco, inicial, papel = papel, selecionado = selecionado, folga = (-2).dp, aoApertar = aoApertar).padding(horizontal = 14.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    if (icone != null) Icone(icone, 24.dp, cor)
+    if (icone != null) Icone(icone, 24.dp, corIcone)
     Column(Modifier.weight(1f)) {
         Texto(titulo, Tipo.forte, cor = cor, linhas = 2)
         if (sub != null) Texto(sub, Tipo.miudo, cor = cores.texto2, linhas = 2)
@@ -125,13 +140,13 @@ fun Linha(
 }
 
 @Composable
-fun Chave(titulo: String, foco: String, ligada: Boolean, sub: String? = null, inicial: Boolean = false, aoMudar: (Boolean) -> Unit) {
+fun Chave(titulo: String, foco: String, ligada: Boolean, icone: Int? = null, sub: String? = null, inicial: Boolean = false, aoMudar: (Boolean) -> Unit) {
     val c = cores
-    val x by animateDpAsState(if (ligada) 22.dp else 0.dp, spring(.6f, 600f), label = "chave")
+    val x by animateDpAsState(if (ligada) 20.dp else 0.dp, spring(.6f, 600f), label = "chave")
     val trilha by animateColorAsState(if (ligada) c.bom else c.afunda, tween(180), label = "trilha")
-    Linha(titulo, foco, sub = sub, inicial = inicial, papel = Role.Switch, selecionado = ligada, aoApertar = { aoMudar(!ligada) }) {
-        Box(Modifier.size(54.dp, 32.dp).rebaixo(16.dp, trilha).padding(4.dp)) {
-            Box(Modifier.offset(x = x).size(24.dp).placa(if (ligada) (if (c.escuro) c.prim else c.plano) else c.texto2, 12.dp, .5f), contentAlignment = Alignment.Center) { if (ligada) Icone(R.drawable.ph_check, 14.dp, if (c.escuro) c.naPrim else c.bom) }
+    Linha(titulo, foco, icone = icone, sub = sub, inicial = inicial, papel = Role.Switch, selecionado = ligada, aoApertar = { aoMudar(!ligada) }) {
+        Box(Modifier.size(52.dp, 32.dp).clip(CircleShape).background(trilha).border(1.dp, c.fio, CircleShape).padding(4.dp)) {
+            Box(Modifier.offset(x = x).size(24.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(if (ligada) c.planoAlto else c.texto2), contentAlignment = Alignment.Center) { if (ligada) Icone(R.drawable.ph_check, 14.dp, c.bom) }
         }
     }
 }
@@ -143,23 +158,23 @@ fun <T> Segmentos(foco: String, opcoes: List<Opcao<T>>, atual: T?, modifier: Mod
     val c = cores
     val lugares = remember { mutableStateMapOf<Int, Pair<Int, Int>>() }
     val dens = LocalDensity.current
-    Box(modifier.rebaixo().padding(4.dp)) {
+    Box(modifier.cavado(15.dp).padding(4.dp)) {
         val qual = opcoes.indexOfFirst { it.valor == atual }
         lugares[qual]?.let { (x, l) ->
             val px by animateDpAsState(with(dens) { x.toDp() }, spring(.75f, 520f), label = "segX")
             val pl by animateDpAsState(with(dens) { l.toDp() }, spring(.75f, 520f), label = "segL")
-            Box(Modifier.offset(x = px).size(pl, 48.dp).placa(if (c.escuro) c.sobe else c.plano, 10.dp, .3f))
+            Box(Modifier.offset(x = px).size(pl, 44.dp).relevo(11.dp, c.sobeAlto, c.sobe, 3.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             opcoes.forEachIndexed { i, o ->
                 val sel = i == qual
                 Row(
-                    Modifier.weight(o.nome.length + 5f).onGloballyPositioned { lugares[i] = it.positionInParent().x.toInt() to it.size.width }.height(48.dp)
-                        .apertavel("$foco-${o.nome}", raio = 10.dp, folga = (-3).dp, papel = Role.RadioButton, selecionado = sel) { aoEscolher(o.valor) }.padding(horizontal = 4.dp),
+                    Modifier.weight(o.nome.length + 5f).onGloballyPositioned { lugares[i] = it.positionInParent().x.toInt() to it.size.width }.height(44.dp)
+                        .apertavel("$foco-${o.nome}", raio = 11.dp, folga = (-3).dp, papel = Role.RadioButton, selecionado = sel) { aoEscolher(o.valor) }.padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     (if (sel) o.iconeAtivo else o.icone)?.let { Icone(it, 20.dp, if (sel) c.texto else c.texto2) }
-                    Texto(o.nome, Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), cor = if (sel) c.texto else c.texto2, linhas = 1)
+                    Texto(o.nome, Tipo.miudoForte, cor = if (sel) c.texto else c.texto2, linhas = 1)
                 }
             }
         }
@@ -168,7 +183,7 @@ fun <T> Segmentos(foco: String, opcoes: List<Opcao<T>>, atual: T?, modifier: Mod
 
 @Composable
 fun Filtro(nome: String, foco: String, ativo: Boolean, fim: Int? = null, aoApertar: () -> Unit) = Row(
-    Modifier.height(52.dp).apertavel(foco, selecionado = ativo, aoApertar = aoApertar).then(if (ativo) Modifier.placa(cores.sobe, 14.dp, .3f) else Modifier).padding(horizontal = 14.dp),
+    Modifier.height(52.dp).apertavel(foco, selecionado = ativo, aoApertar = aoApertar).then(if (ativo) Modifier.relevo(14.dp, cores.sobeAlto, cores.sobe, 3.dp) else Modifier).padding(horizontal = 14.dp),
     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
 ) { Texto(nome, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = if (ativo) cores.texto else cores.texto2, linhas = 1); if (fim != null) Icone(fim, 16.dp, cores.texto2) }
 
@@ -189,7 +204,7 @@ fun SeloVeredito(v: Veredito?, modifier: Modifier = Modifier, grande: Boolean = 
     val cor = cores.de(v.nivel)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icone(iconeDe(v.nivel), if (grande) 24.dp else 18.dp, cor)
-        Texto(v.rotulo, if (grande) Tipo.forte.copy(fontSize = Tipo.forte.fontSize * 1.06f) else Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), cor = cor, linhas = 1)
+        Texto(v.rotulo, if (grande) Tipo.forte.copy(fontSize = Tipo.forte.fontSize * 1.06f) else Tipo.miudoForte, cor = cor, linhas = 1)
     }
 }
 
@@ -199,7 +214,7 @@ fun BarraDownload(texto: String, pct: Int, modifier: Modifier = Modifier) {
     val c = cores
     val ate by animateFloatAsState(pct / 100f, tween(300), label = "pct")
     Row(
-        modifier.height(56.dp).rebaixo().drawBehind { drawRect(Brush.verticalGradient(listOf(clarear(c.sobe, .10f), c.sobe)), size = size.copy(width = size.width * ate)); if (ate > .01f) drawRect(c.bom, androidx.compose.ui.geometry.Offset(size.width * ate - 2.dp.toPx(), 0f), size.copy(width = 2.dp.toPx())) }.padding(horizontal = 18.dp),
+        modifier.height(50.dp).cavado().drawBehind { drawRect(Brush.verticalGradient(listOf(c.sobeAlto, c.sobe)), size = size.copy(width = size.width * ate)); if (ate > .01f) drawRect(c.bom, androidx.compose.ui.geometry.Offset(size.width * ate - 2.dp.toPx(), 0f), size.copy(width = 2.dp.toPx())) }.padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Texto(texto, Tipo.botao, Modifier.weight(1f), linhas = 1)
@@ -217,8 +232,33 @@ fun Girando(tam: Dp = 28.dp) {
 @Composable
 fun Vazio(icone: Int, texto: String, modifier: Modifier = Modifier, acao: (@Composable ColumnScope.() -> Unit)? = null) =
     Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icone(icone, 48.dp, cores.texto2); Texto(texto, Tipo.forte); acao?.invoke(this)
+        Icone(icone, 52.dp, cores.texto2); Texto(texto, Tipo.secao); acao?.invoke(this)
     }
 
 @Composable
-fun FioHorizontal() = Box(Modifier.fillMaxWidth().height(1.dp).background(cores.fio))
+fun FioHorizontal(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(cores.fio))
+
+/** Uma etiqueta que leva a um lugar ou liga uma escolha. */
+@Composable
+fun Etiqueta(nome: String, foco: String, modifier: Modifier = Modifier, ligada: Boolean = false, icone: Int? = null, inicial: Boolean = false, aoApertar: () -> Unit) = Row(
+    modifier.height(40.dp).apertavel(foco, inicial, raio = 20.dp, selecionado = if (ligada) true else null, aoApertar = aoApertar)
+        .relevo(20.dp, if (ligada) cores.primAlto else cores.sobeAlto, if (ligada) cores.prim else cores.sobe, 3.dp).padding(horizontal = 15.dp),
+    horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    val tinta = if (ligada) cores.naPrim else cores.texto
+    if (icone != null) Icone(icone, 18.dp, if (ligada) tinta else cores.texto2)
+    Texto(nome, Tipo.miudoForte, cor = tinta, linhas = 1)
+}
+
+/** Uma linha da coluna da esquerda: seção, filtro ou grupo. */
+@Composable
+fun ItemLateral(nome: String, foco: String, ativo: Boolean, icone: Int? = null, n: Int? = null, inicial: Boolean = false, aoFocar: () -> Unit = {}, aoApertar: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 46.dp).apertavel(foco, inicial, raio = 14.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativo, aoFocar = aoFocar, aoApertar = aoApertar)
+        .then(if (ativo) Modifier.relevo(14.dp, cores.sobeAlto, cores.sobe, 4.dp) else Modifier).padding(horizontal = 13.dp, vertical = 7.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
+) {
+    val tinta = if (ativo) cores.texto else cores.texto2
+    if (icone != null) Icone(icone, 21.dp, tinta)
+    Texto(nome, Tipo.corpo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.weight(1f), cor = tinta, linhas = 2)
+    if (n != null) Texto(java.text.NumberFormat.getInstance(java.util.Locale("pt", "BR")).format(n), Tipo.miudo.copy(fontFeatureSettings = "tnum"), cor = cores.texto2)
+}
