@@ -13,7 +13,7 @@
 - Chaves cifradas e fora do backup; entrar no SteamGridDB pelo site (D-026).
 - Voltar devolve ao app que abriu a página.
 - Trocar capa abre na capa em uso.
-- Robô: teclas, ícones e peças de menu saíram das galerias (90 imagens); caixa de outro console é sempre marcada como provisória (14 ports, entre eles Sonic Unleashed).
+- Robô: teclas, ícones e peças de menu saíram das galerias (mais de 80 imagens); caixa de outro console é sempre marcada como provisória (14 ports, entre eles Sonic Unleashed).
 
 ## Desempenho no Odin 2 (#15)
 
