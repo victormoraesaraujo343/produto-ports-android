@@ -286,8 +286,6 @@ Os textos são o essencial: título, no máximo uma linha e os botões (pedido d
 
 Na página do jogo, quando o projeto diz a pasta (29 ports, `game-folders.json`), um card **Arquivos do jogo** mostra onde os arquivos vão. Só aponta: o app não confere nem copia nada. Uma conferência automática dos arquivos chegou a ser feita e saiu: cada projeto organiza os arquivos de um jeito, e o catálogo não diz quais são.
 
-**Próximo passo, se o Victor concordar:** quando o projeto não diz a pasta, o jogador escolhe uma vez, e ela entra na gaveta de desinstalar (D-028).
-
 ## D-033 — Modo leve
 
 **Status:** aceita (#15) · **Data:** 2026-12-05
@@ -295,6 +293,18 @@ Na página do jogo, quando o projeto diz a pasta (29 ports, `game-folders.json`)
 **Decisão:** em aparelho com até 4 GB de memória ou até 4 núcleos, o modo leve começa ligado: sem sombras borradas, sem o grão do fundo e com a abertura simples ao jogar. As peças 3D, a arte e as animações de tela continuam. Ajustes › Aparência e sons › Modo leve liga e desliga.
 
 **Limite:** medido só em emulador sem placa de vídeo, em que tudo é muito mais lento que num celular simples. Lá, o modo leve deixou os quadros uns 10% mais curtos. Falta um celular simples de verdade.
+
+## D-034 — A pasta Ports organiza os jogos
+
+**Status:** aceita (ideia do Victor, 2026-12-05) · **Data:** 2026-12-05
+
+**Decisão:** o app organiza os arquivos dos jogos numa pasta **Ports** no armazenamento interno.
+
+- Na página do jogo, "Criar a pasta Ports" abre o seletor do Android, que oferece criar a pasta. O jogador confirma uma vez, e o acesso vale para tudo o que está dentro.
+- Ao instalar, cada recomp sem pasta fixa ganha a sua: `Ports/<nome do jogo>`. A página mostra onde fica.
+- O app não manda em onde a recomp procura o jogo. A que deixa escolher, o jogador aponta para essa pasta. A de pasta fixa (os 29 de `game-folders.json`) usa a dela, e é essa que o app mostra.
+- "Escolher a pasta que a recomp usa" associa outra pasta, para a recomp que o app não conhece.
+- A gaveta de desinstalar (D-028) oferece apagar a recomp e a pasta associada juntas. A Ports nunca sai.
 
 ## Decisões da IA que o Victor precisa conferir
 

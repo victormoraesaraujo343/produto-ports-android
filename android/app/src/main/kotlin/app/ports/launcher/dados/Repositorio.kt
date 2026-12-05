@@ -25,6 +25,8 @@ import app.ports.core.Nota
 import app.ports.core.OrdemDaCapa
 import app.ports.core.Plataformas
 import app.ports.core.Port
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import app.ports.core.PortNaTela
 import app.ports.core.Prontidao
 import app.ports.core.Tamanhos
@@ -82,6 +84,30 @@ class Repositorio(contexto: Context) {
     private val uso = app.getSharedPreferences("uso", Context.MODE_PRIVATE)
     private val notas = app.getSharedPreferences("notas", Context.MODE_PRIVATE)
     private val meus = app.getSharedPreferences("meus", Context.MODE_PRIVATE)
+
+    /* ------------------------------------------------------------ pastas dos jogos (D-034) */
+
+    private val prefsDasPastas = app.getSharedPreferences("pastas", Context.MODE_PRIVATE)
+    /** A pasta onde o app organiza os jogos (ex.: `Ports`), liberada uma vez pelo jogador. */
+    var raiz by androidx.compose.runtime.mutableStateOf(prefsDasPastas.getString(RAIZ, null))
+        private set
+    /** A pasta de cada recomp que não tem pasta fixa: a criada dentro da Ports, ou a que o jogador apontou. */
+    val associadas = androidx.compose.runtime.mutableStateMapOf<String, String>().apply { prefsDasPastas.all.forEach { (k, v) -> if (k != RAIZ && v is String) put(k, v) } }
+
+    fun usarRaiz(caminho: String) { raiz = caminho; prefsDasPastas.edit().putString(RAIZ, caminho).apply() }
+    fun associar(id: String, caminho: String) { associadas[id] = caminho; prefsDasPastas.edit().putString(id, caminho).apply() }
+    private fun desassociar(caminho: String) { associadas.filterValues { it.equals(caminho, ignoreCase = true) }.keys.toList().forEach { associadas.remove(it); prefsDasPastas.edit().remove(it).apply() } }
+
+    /** A pasta dos arquivos da recomp: a que o projeto declara ou a associada. */
+    fun pastaDe(p: Port): PastaDoJogo? = p.pasta ?: associadas[p.id]?.let { PastaDoJogo.de(it, null) }
+
+    /** Cria a pasta da recomp dentro da Ports, se ela não tem pasta fixa nem associada. */
+    suspend fun criarPastaDoJogo(p: Port) {
+        if (p.pasta != null || p.appMulti != null || associadas[p.id] != null) return
+        val r = raiz?.let { PastaDoJogo.de(it, null) } ?: return
+        val acima = pastas.acesso(r) ?: return
+        pastas.criar(acima, nomeDaPasta(Titulo.semParenteses(p.titulo)))?.let { associar(p.id, it) }
+    }
     val ajustes = Ajustes(app)
 
     /** Carregador de imagens (a UI usa `imagens.carregar(url, largura)`). */
@@ -337,6 +363,8 @@ class Repositorio(contexto: Context) {
                 if (p.escolhido) {
                     if (port(p.idPedido)?.appMulti != null || ':' in p.idPedido) meus.edit().putBoolean(p.idPedido, true).apply()
                     if (uso.getLong(p.idPedido, 0L) == 0L) uso.edit().putLong("instalado:${p.idPedido}", System.currentTimeMillis()).apply()
+                    // com a pasta Ports liberada, cada jogo instalado ganha a sua lá dentro
+                    port(p.idPedido)?.let { criarPastaDoJogo(it) }
                 }
             }
             pacotes.mudou()
@@ -364,7 +392,7 @@ class Repositorio(contexto: Context) {
     fun desinstalar(ids: List<String>, arquivos: List<Pair<Uri, PastaDoJogo>>) = escopo.launch {
         for (pacote in ids.mapNotNull { port(it)?.let(::pacoteDe) }.distinct()) if (!remover(pacote)) return@launch
         var livres = 0L
-        for ((arvore, p) in arquivos) { val n = pastas.tamanho(arvore) ?: 0L; if (pastas.apagar(arvore, p)) livres += n else _avisos.emit("A pasta ${p.caminho} não foi apagada inteira.") }
+        for ((arvore, p) in arquivos) { val n = pastas.tamanho(arvore) ?: 0L; if (pastas.apagar(arvore, p)) { livres += n; desassociar(p.caminho) } else _avisos.emit("A pasta ${p.caminho} não foi apagada inteira.") }
         if (livres > 0) _conectados.emit("${Tamanhos.formatar(livres).replace('.', ',')} de arquivos apagados")
     }
     fun desinstalarApp(appId: String) { escopo.launch { dados.apps.find { it.id == appId }?.info?.pacote?.let { remover(it) } } }
@@ -602,3 +630,8 @@ class Repositorio(contexto: Context) {
     /** Wi-Fi ou outra rede sem limite de dados. */
     private fun semCusto(): Boolean = (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).let { it.activeNetwork != null && !it.isActiveNetworkMetered }
 }
+
+private const val RAIZ = "@raiz" // id de port nunca começa com @
+
+/** Nome de pasta a partir do título: sem os caracteres que o Android recusa, curto. */
+internal fun nomeDaPasta(titulo: String) = titulo.replace(":", " -").replace(Regex("[\\\\/*?\"<>|]"), "").replace(Regex("\\s+"), " ").trim().trimStart('.').take(60).ifEmpty { "Jogo" }

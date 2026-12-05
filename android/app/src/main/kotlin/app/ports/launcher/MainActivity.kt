@@ -225,11 +225,25 @@ class MainActivity : ComponentActivity(), Acoes {
         val (p, aoTerminar) = pastaPedida ?: return@registerForActivityResult
         pastaPedida = null
         val uri = r.data?.data
-        if (uri != null && repo.pastas.recebida(uri, p)) aoTerminar(uri) else { if (uri != null) { avisoBom = false; aviso = "Essa não é a pasta ${p.caminho}. Nada mudou." }; aoTerminar(null) }
+        val acesso = uri?.let { repo.pastas.recebida(it, p) }
+        if (acesso != null) aoTerminar(acesso) else { if (uri != null) { avisoBom = false; aviso = "Essa não é a pasta ${p.caminho}. Nada mudou." }; aoTerminar(null) }
     }
     override fun pedirPasta(p: PastaDoJogo, aoTerminar: (Uri?) -> Unit) {
         pastaPedida = p to aoTerminar
         try { escolherPasta.launch(repo.pastas.pedido(p)) } catch (_: ActivityNotFoundException) { pastaPedida = null; avisoBom = false; aviso = "Este aparelho não tem o seletor de pastas do Android" }
+    }
+    private var livrePedida: ((String?) -> Unit)? = null
+    private val escolherLivre = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val aoTerminar = livrePedida ?: return@registerForActivityResult
+        livrePedida = null
+        val uri = r.data?.data
+        val caminho = uri?.let { repo.pastas.escolhida(it) }
+        if (uri != null && caminho == null) { avisoBom = false; aviso = "Essa pasta não serve. Escolha uma pasta só do jogo." }
+        aoTerminar(caminho)
+    }
+    override fun escolherPasta(inicial: String?, aoTerminar: (String?) -> Unit) {
+        livrePedida = aoTerminar
+        try { escolherLivre.launch(repo.pastas.pedido(inicial)) } catch (_: ActivityNotFoundException) { livrePedida = null; avisoBom = false; aviso = "Este aparelho não tem o seletor de pastas do Android" }
     }
     override fun atualizarTodos() { if (repo.podeInstalar()) lifecycleScope.launch { repo.atualizarTodos() } else pedirPermissao(TODAS) }
     override fun entrarNoSteamGrid() = EntrarActivity.abrirSteamGrid(this)

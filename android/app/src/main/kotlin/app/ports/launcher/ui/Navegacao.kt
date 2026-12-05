@@ -212,6 +212,8 @@ interface Acoes {
     fun removerApp(id: String)
     /** Pede ao Android o acesso à pasta; `aoTerminar` só recebe a que é mesmo a do jogo. */
     fun pedirPasta(p: app.ports.core.PastaDoJogo, aoTerminar: (android.net.Uri?) -> Unit)
+    /** Uma pasta qualquer de jogo (a Ports, ou a que a recomp usa), aberta em `inicial`. `aoTerminar` recebe o caminho, ou nulo. */
+    fun escolherPasta(inicial: String?, aoTerminar: (String?) -> Unit)
     fun pagina(url: String)
     fun atualizarTodos()
     fun recarregar()

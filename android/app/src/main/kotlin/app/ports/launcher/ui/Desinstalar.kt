@@ -40,7 +40,7 @@ fun ColumnScope.Desinstalar(g: Gaveta.Desinstalar, d: Dados?) {
     val instaladas = j?.fontes.orEmpty().filter { it.instalado && it.port.appMulti == null }
     if (j == null || instaladas.isEmpty()) { LaunchedEffect(Unit) { nav.voltar() }; return }
     val saem = remember { mutableStateMapOf(g.id to true) }
-    val pastas = instaladas.mapNotNull { it.port.pasta }.distinctBy { it.caminho.lowercase() }
+    val pastas = instaladas.mapNotNull { repo.pastaDe(it.port) }.distinctBy { it.caminho.lowercase() }
     val apagar = remember { mutableStateMapOf<String, Boolean>() }
     // o acesso que o jogador já deu numa outra vez, e o tamanho de cada pasta
     val acessos = remember { mutableStateMapOf<String, Uri>() }
@@ -59,15 +59,15 @@ fun ColumnScope.Desinstalar(g: Gaveta.Desinstalar, d: Dados?) {
         }
         pastas.forEach { p ->
             val uri = acessos[p.caminho]
-            val outro = d.jogos.filter { it.chave != g.chave }.flatMap { it.fontes }.firstOrNull { it.instalado && it.port.pasta?.caminho.equals(p.caminho, ignoreCase = true) }
-            val sub = "Pasta ${p.caminho}" + when { outro != null -> ". ${outro.titulo} também usa"; uri == null -> ". O Android pede para você confirmar"; else -> "" }
+            val outro = d.jogos.filter { it.chave != g.chave }.flatMap { it.fontes }.firstOrNull { it.instalado && repo.pastaDe(it.port)?.caminho.equals(p.caminho, ignoreCase = true) }
+            val sub = "Pasta ${p.caminho.replace("/", " › ")}" + when { outro != null -> ". ${outro.titulo} também usa"; uri == null -> ". O Android pede para você confirmar"; else -> "" }
             Sai("Arquivos do jogo", sub, if (uri != null) tamanhos[p.caminho]?.let(::tam) ?: "Somando" else "", "dp-${p.caminho}", apagar[p.caminho] == true) {
                 if (uri != null) apagar[p.caminho] = apagar[p.caminho] != true
                 else acoes.pedirPasta(p) { u -> if (u != null) { acessos[p.caminho] = u; apagar[p.caminho] = true } }
             }
         }
-        if (pastas.isEmpty()) Texto("Os arquivos do jogo ficam: ${if (instaladas.size == 1) "este port não diz" else "estes ports não dizem"} em que pasta estão.", Tipo.miudo, Modifier.padding(horizontal = 10.dp, vertical = 2.dp), cor = cores.texto2)
-        progresso(instaladas.map { it.port.pasta }.zip(instaladas.map { it.port.id }), saem, escolhidas)?.let { (fica, texto) -> OProgresso(fica, texto) }
+        if (pastas.isEmpty()) Texto("Os arquivos do jogo ficam: nenhuma pasta foi associada a ${if (instaladas.size == 1) "esta recomp" else "estas recomps"}.", Tipo.miudo, Modifier.padding(horizontal = 10.dp, vertical = 2.dp), cor = cores.texto2)
+        progresso(instaladas.map { repo.pastaDe(it.port) }.zip(instaladas.map { it.port.id }), saem, escolhidas)?.let { (fica, texto) -> OProgresso(fica, texto) }
     }
     Column(Modifier.padding(4.dp, 10.dp, 4.dp, 2.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         val algo = recomps.isNotEmpty() || escolhidas.isNotEmpty()

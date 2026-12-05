@@ -11,7 +11,7 @@ A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). O Vi
 ## O que a v2.6 traz (as três pendências antes da junção, D-031)
 
 - **Primeiro uso** (#7, D-032): três passos curtos na primeira abertura.
-- **Arquivos do jogo** (#7, D-032): a página diz onde vão os arquivos do jogo, nos 29 ports que declaram a pasta.
+- **Pasta Ports** (#7, D-034): o app cria a pasta de cada jogo, mostra onde fica e apaga junto ao desinstalar, se o jogador quiser.
 - **Animações** (#14), achadas filmando o Odin quadro a quadro: o nome virava logo com um vão no meio; trocar de seção escurecia a tela; a arte do Início demorava na volta; capas e galeria pulavam na tela. Os quatro foram corrigidos e filmados de novo.
 - **Modo leve** (#15, D-033): liga sozinho em aparelho simples.
 
@@ -57,14 +57,14 @@ Falta medir num celular simples.
 | IGDB ao vivo | fica para o app da junção (D-031) |
 | Desinstalar no Odin | testado no Odin 2 pelo Victor, com um jogo dele |
 | Primeiro uso: deitado, em pé, permissão dada e negada, não volta depois de visto | testado em emulador; no Odin, os dois passos com controle |
-| Arquivos do jogo: o card mostra a pasta | testado em emulador |
+| Pasta Ports: criar pelo seletor, pasta do jogo criada, desinstalar recomp e pasta juntas; pasta fixa continua igual | testado em emulador, com arquivos de teste |
 | Animações corrigidas | filmado no Odin 2 antes e depois |
 | Modo leve | medido em emulador sem placa de vídeo (2 núcleos); `PENDENTE` num celular simples |
 | Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
-- Dizer se quer escolher a pasta do jogo quando o projeto não diz (D-032).
+- Testar a pasta Ports no Odin com um jogo que queira (D-034).
 - Ver as boas-vindas (Ajustes › Sobre).
 - Um celular simples para medir o modo leve, se houver um à mão.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).

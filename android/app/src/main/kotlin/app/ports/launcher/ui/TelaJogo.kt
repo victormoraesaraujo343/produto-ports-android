@@ -75,7 +75,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
     // ao entrar, o Compose passa o foco por onde calhar antes do botão, e rola a página até lá: ela começa do começo
     LaunchedEffect(Unit) { if (camada.ultimo == null || camada.ultimo == "principal") { snapshotFlow { nav.foco }.first { it == "principal" }; rolagem.scrollTo(0); fileira.scrollToItem(0) } }
     // os cards de baixo não têm mais nada a focar: chegando neles, a página vai até o fim
-    val noFim = comControle && nav.gaveta == null && (nav.foco == "pagina" || nav.foco == "outra") && LocalCamadaAtiva.current
+    val noFim = comControle && nav.gaveta == null && (nav.foco == "pagina" || nav.foco == "outra" || nav.foco?.startsWith("arq-") == true) && LocalCamadaAtiva.current
     LaunchedEffect(noFim) { if (noFim) { withFrameNanos { }; rolagem.animateScrollTo(rolagem.maxValue, tween(260)) } }
     // de volta aos botões, a página volta ao topo: o nome do jogo não fica cortado em cima deles
     LaunchedEffect(comBotoes) { if (comBotoes) snapshotFlow { rolagem.value > 0 && !rolagem.isScrollInProgress }.collect { if (it) rolagem.animateScrollTo(0, tween(260)) } }
@@ -96,7 +96,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
             val fora = Modifier.padding(horizontal = lado)
             if (emPe) Column(fora, verticalArrangement = Arrangement.spacedBy(16.dp)) { CardDaRecomp(j, p, Modifier.fillMaxWidth()); Ficha(p, Modifier.fillMaxWidth()) }
             else Row(fora, horizontalArrangement = Arrangement.spacedBy(18.dp)) { CardDaRecomp(j, p, Modifier.weight(1.12f).focusGroup()); Ficha(p, Modifier.weight(1f)) }
-            p.port.pasta?.takeIf { p.port.appMulti == null }?.let { CardDosArquivos(it, fora.fillMaxWidth(), card()) }
+            if (p.port.appMulti == null) CardDosArquivos(p, fora.fillMaxWidth(), card())
         }
         if (!emPe) BarraDeDicas(Botao.MENU to "Opções", Botao.B to "Voltar")
     }
