@@ -44,7 +44,7 @@ import app.ports.launcher.dados.Som
 const val PROPORCAO = 5f / 7f
 
 @Composable
-fun CapaPlana(p: Port, titulo: String, tom: Float, img: ImageBitmap?, url: String?, altura: Dp, acesa: () -> Float = { 1f }, modifier: Modifier = Modifier) {
+fun CapaPlana(p: Port, titulo: String, tom: Float, img: ImageBitmap?, url: String?, altura: Dp, acesa: () -> Float = { 1f }, acendendo: Boolean = false, modifier: Modifier = Modifier) {
     val c = cores
     val raio = (altura * .053f).coerceIn(4.dp, 18.dp)
     val forma = RoundedCornerShape(raio)
@@ -58,7 +58,7 @@ fun CapaPlana(p: Port, titulo: String, tom: Float, img: ImageBitmap?, url: Strin
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Color.White.copy(alpha = .04f))), forma),
     ) {
         // a desenhada só fica embaixo enquanto a imagem acende (#14)
-        if (img == null || acesa() < 1f) Desenhada(p, titulo, tom, altura)
+        if (img == null || acendendo) Desenhada(p, titulo, tom, altura)
         if (img != null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = acesa() }) { if (img.width.toFloat() / img.height in .6f..0.8f) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium)
         else {
             // caixa quadrada ou deitada aparece inteira, sobre ela mesma desfocada e escurecida

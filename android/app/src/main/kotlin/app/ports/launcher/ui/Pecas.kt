@@ -276,6 +276,8 @@ fun ItemLateral(nome: String, foco: String, ativo: Boolean, icone: Int? = null, 
 @Composable
 fun acende(chave: Any?, pronta: Boolean): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
     val a = remember(chave) { Animatable(if (pronta) 1f else 0f) }
-    LaunchedEffect(chave, pronta) { if (pronta && a.value < 1f) a.animateTo(1f, tween(220)) }
+    val desde = remember(chave) { android.os.SystemClock.uptimeMillis() }
+    // a que vem do cache em instantes entra direto: ninguém viu a vazia, e acender todas pesaria a grade (#15)
+    LaunchedEffect(chave, pronta) { if (pronta && a.value < 1f) { if (android.os.SystemClock.uptimeMillis() - desde < 150) a.snapTo(1f) else a.animateTo(1f, tween(220)) } }
     return a
 }
