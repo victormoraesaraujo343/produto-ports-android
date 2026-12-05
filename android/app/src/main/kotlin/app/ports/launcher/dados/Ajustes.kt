@@ -54,5 +54,9 @@ class Ajustes(contexto: Context) {
     private var _orientacao by mutableStateOf(Orientacao.entries.find { it.name == prefs.getString("orientacao", null) } ?: Orientacao.AUTOMATICA)
     var orientacao: Orientacao get() = _orientacao; set(v) { _orientacao = v; prefs.edit().putString("orientacao", v.name).apply() }
 
+    /** O primeiro uso já foi visto (ou pulado). */
+    private var _boasVindas by mutableStateOf(prefs.getBoolean("boasVindas", false))
+    var boasVindas: Boolean get() = _boasVindas; set(v) { _boasVindas = v; gravar("boasVindas", v) }
+
     private fun gravar(chave: String, v: Boolean) = prefs.edit().putBoolean(chave, v).apply()
 }

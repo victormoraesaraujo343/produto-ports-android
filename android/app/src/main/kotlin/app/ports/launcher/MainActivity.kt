@@ -125,6 +125,8 @@ class MainActivity : ComponentActivity(), Acoes {
             val d by produceState<Dados?>(null, pronto, mostrarIA, voltas) { value = pronto?.let { p -> withContext(Dispatchers.Default) { preparar(p, mostrarIA) } } }
             dados = d
             LaunchedEffect(pedido, d) { val id = pedido ?: return@LaunchedEffect; d?.jogoDe(id)?.let { pedido = null; if (nav.encaixando == null) nav.mostrarDeFora(it.chave, id) } }
+            // primeiro uso: com a lista pronta, e não quando outro app pediu uma página
+            LaunchedEffect(d != null) { if (d != null && !repo.ajustes.boasVindas && pedido == null && nav.gaveta == null && nav.pilha.first() is Tela.DeSecao) nav.mostrar(Gaveta.BoasVindas) }
             BackHandler(enabled = nav.podeVoltar) { nav.voltar() }
             CompositionLocalProvider(
                 LocalCores provides if (repo.ajustes.escuro) Escuro else Claro, LocalEntrada provides entrada, LocalRepositorio provides repo,
@@ -154,7 +156,7 @@ class MainActivity : ComponentActivity(), Acoes {
 
     override fun onResume() {
         super.onResume()
-        voltas++
+        voltas++; nav.voltas++
         naTela = true; sons.naTela = true
         if (nav.encaixando != null && aberta != null) soltarPeca()
         esconderBarras()

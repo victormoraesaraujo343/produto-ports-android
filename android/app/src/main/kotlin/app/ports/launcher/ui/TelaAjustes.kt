@@ -49,7 +49,7 @@ fun gruposDeAjustes(d: Dados?): List<GrupoDeAjustes> {
             Chave("Mostrar feitas com IA", "ia", a.mostrarIA) { a.mostrarIA = it }
             Linha("Atualizar a lista", "lista", sub = d?.atualizadoEm?.let { Quando.desde(it, System.currentTimeMillis(), ZoneId.systemDefault()) }, aoApertar = { acoes.recarregar() }) { Icone(R.drawable.ph_arrows_clockwise, 20.dp, cores.texto2) }
         },
-        GrupoDeAjustes("Sobre", R.drawable.ph_info, "licencas") { Linha("Licenças", "licencas", icone = R.drawable.ph_info, corIcone = cores.texto2, aoApertar = { nav.mostrar(Gaveta.Licencas) }) { Texto(BuildConfig.VERSION_NAME, Tipo.corpo, cor = cores.texto2) } },
+        GrupoDeAjustes("Sobre", R.drawable.ph_info, "licencas") { Linha("Ver as boas-vindas", "boas-vindas", icone = R.drawable.ph_game_controller_duotone, corIcone = cores.texto2, aoApertar = { nav.mostrar(Gaveta.BoasVindas) }); Linha("Licenças", "licencas", icone = R.drawable.ph_info, corIcone = cores.texto2, aoApertar = { nav.mostrar(Gaveta.Licencas) }) { Texto(BuildConfig.VERSION_NAME, Tipo.corpo, cor = cores.texto2) } },
     )
 }
 

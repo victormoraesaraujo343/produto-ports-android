@@ -75,6 +75,7 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
     val limite = with(LocalDensity.current) { 90.dp.toPx() }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = abre.coerceIn(0f, 1f) }.background(Color(0xB8040909)).pointerInput(Unit) { detectTapGestures { nav.voltar() } })
     if (g is Gaveta.Imagem) return Visor(g, abre)
+    if (g is Gaveta.BoasVindas) return BoasVindas(d, abre)
     Box(Modifier.fillMaxSize().then(if (emPe) Modifier else Modifier.padding(12.dp)), contentAlignment = if (emPe) Alignment.BottomCenter else Alignment.CenterEnd) {
         Column(
             Modifier.graphicsLayer { val x = (1 - abre) * (if (emPe) size.height else size.width) * .7f + puxa.value; if (emPe) translationY = x else translationX = x; alpha = (abre * 1.4f).coerceIn(0f, 1f) }
@@ -102,7 +103,7 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
                 Gaveta.Licencas -> Licencas()
                 Gaveta.Permissao -> Permissao()
                 is Gaveta.NaoAbriu -> NaoAbriu(g, d)
-                is Gaveta.Imagem -> Unit
+                is Gaveta.Imagem, Gaveta.BoasVindas -> Unit
             }
         }
     }

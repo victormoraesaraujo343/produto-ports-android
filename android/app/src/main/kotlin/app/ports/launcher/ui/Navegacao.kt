@@ -51,6 +51,8 @@ sealed interface Gaveta {
     data class NomeDaCapa(val nome: String) : Gaveta
     data object Licencas : Gaveta
     data object Permissao : Gaveta
+    /** Primeiro uso: ocupa a tela toda. */
+    data object BoasVindas : Gaveta
     data class NaoAbriu(val id: String) : Gaveta
     data class Imagem(val urls: List<String>, val indice: Int) : Gaveta
 }
@@ -120,6 +122,8 @@ class Navegacao {
     /** Analógico direito: gira a peça na página do jogo. */
     var giro by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
     var pular: (Int) -> Unit = {}
+    /** Conta as voltas do app pra frente: o que mudou lá fora (permissão, conta) é conferido de novo. */
+    var voltas by androidx.compose.runtime.mutableIntStateOf(0)
     var som: (Som) -> Unit = {}
 
     val camadaAtual get() = camada(if (gaveta != null) "gaveta" else tela)
