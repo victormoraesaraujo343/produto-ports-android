@@ -4,6 +4,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -265,4 +267,15 @@ fun ItemLateral(nome: String, foco: String, ativo: Boolean, icone: Int? = null, 
     if (icone != null) Icone(icone, 21.dp, tinta)
     Texto(nome, Tipo.corpo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.weight(1f), cor = tinta, linhas = 2)
     if (n != null) Texto(java.text.NumberFormat.getInstance(java.util.Locale("pt", "BR")).format(n), Tipo.miudo.copy(fontFeatureSettings = "tnum"), cor = cores.texto2)
+}
+
+/**
+ * Imagem que chega depois acende no lugar, em vez de pular na tela (#14). Já pronta no primeiro
+ * quadro, aparece direto. Ler `.value` dentro de `graphicsLayer` só redesenha, sem recompor.
+ */
+@Composable
+fun acende(chave: Any?, pronta: Boolean): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val a = remember(chave) { Animatable(if (pronta) 1f else 0f) }
+    LaunchedEffect(chave, pronta) { if (pronta && a.value < 1f) a.animateTo(1f, tween(220)) }
+    return a
 }

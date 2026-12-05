@@ -105,13 +105,15 @@ fun Objeto(p: Port, largura: Dp, modifier: Modifier = Modifier, destaque: Boolea
     // cada endereço tem o próprio estado: a capa do jogo anterior nunca aparece na peça do novo
     var img by remember(url, px) { mutableStateOf(url?.let { repo.imagens.pronta(it, px) }) }
     LaunchedEffect(url, px) { if (img == null && url != null) img = repo.imagens.carregarInsistindo(url, px) }
+    val luz = acende(url to px, img != null)
+    val acesa = { luz.value }
     val pecas = LocalPecasNaTela.current
     // a tela que sai não apaga o lugar que a que entrou já marcou
     val meu = remember(p.id) { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     if (origem) DisposableEffect(p.id) { onDispose { if (pecas.onde[p.id] === meu[0]) pecas.onde.remove(p.id) } }
     if (repo.ajustes.capasSimples) return Box(
         modifier.size(largura, largura * 1.25f).graphicsLayer { alpha = if (origem && pecas.voando == p.id) 0f else 1f }, contentAlignment = Alignment.Center,
-    ) { CapaPlana(p, titulo, tom, img, url, largura * 1.25f, if (origem) Modifier.onGloballyPositioned { meu[0] = it; pecas.onde[p.id] = it } else Modifier) }
+    ) { CapaPlana(p, titulo, tom, img, url, largura * 1.25f, acesa, if (origem) Modifier.onGloballyPositioned { meu[0] = it; pecas.onde[p.id] = it } else Modifier) }
     Box(
         modifier.size(largura, largura * 1.25f)
             .then(if (origem) Modifier.onGloballyPositioned { meu[0] = it; pecas.onde[p.id] = it } else Modifier)
@@ -128,12 +130,12 @@ fun Objeto(p: Port, largura: Dp, modifier: Modifier = Modifier, destaque: Boolea
             val sai by animateFloatAsState(if (destaque) 15f else 4f, spring(.62f, 260f), label = "cd")
             Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((sai * size(largura)).toInt(), 0) }.size(largura, u * 150f).graphicsLayer { rotationZ = sai * 7f }) {
                 Image(peca(if (c.escuro) R.drawable.peca_cd_escuro else R.drawable.peca_cd_claro), null, Modifier.fillMaxSize(), filterQuality = FilterQuality.Medium)
-                Anel(Modifier.offset(u * 6f, u * 21f).size(u * 108f)) { Capa(p, titulo, tom, img, u, 0f, forma); Image(peca(R.drawable.peca_luz_cd), null, Modifier.fillMaxSize()) }
+                Anel(Modifier.offset(u * 6f, u * 21f).size(u * 108f)) { Capa(p, titulo, tom, img, u, 0f, forma, acesa); Image(peca(R.drawable.peca_luz_cd), null, Modifier.fillMaxSize()) }
             }
         }
         Image(peca(cascaDe(forma, c.escuro)), null, Modifier.fillMaxSize(), filterQuality = FilterQuality.Medium)
         Box(Modifier.offset(u * j.x, u * j.y).size(u * j.l, u * j.a).clip(RoundedCornerShape(if (forma == Forma.CARTUCHO) u * 9f else u * j.canto, if (forma == Forma.CARTUCHO) u * 9f else u * j.canto, u * minOf(j.canto, 4f), u * minOf(j.canto, 4f)))) {
-            Capa(p, titulo, tom, img, u, j.a, forma)
+            Capa(p, titulo, tom, img, u, j.a, forma, acesa)
             Image(peca(when (forma) { Forma.CARTUCHO -> R.drawable.peca_luz_cartucho; Forma.CARTAO -> R.drawable.peca_luz_cartao; Forma.DISCO -> R.drawable.peca_luz_capinha }), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             // a borda do rebaixo faz sombra na etiqueta
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .34f), Color.Transparent), endY = 3.4f * size.width / j.l)); drawRect(Color.Black.copy(alpha = .2f), style = Stroke(.8f * size.width / j.l)) })
@@ -163,12 +165,19 @@ private val FormaDeAnel: Shape = object : Shape {
 }
 
 @Composable
-private fun Capa(p: Port, titulo: String, tom: Float, img: ImageBitmap?, u: Dp, altura: Float, forma: Forma) {
-    if (img != null) return Image(
-        img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+private fun Capa(p: Port, titulo: String, tom: Float, img: ImageBitmap?, u: Dp, altura: Float, forma: Forma, acesa: () -> Float) = Box(Modifier.fillMaxSize()) {
+    // a desenhada só fica embaixo enquanto a imagem acende
+    if (img == null || acesa() < 1f) Desenho(p, titulo, tom, u, altura, forma)
+    if (img != null) Image(
+        img, null, Modifier.fillMaxSize().graphicsLayer { alpha = acesa() }, contentScale = ContentScale.Crop,
         // caixa deitada (N64, SNES): a faixa do console fica à direita, o desenho à esquerda
         alignment = if (img.width > img.height) BiasAlignment(-1f, 0f) else Alignment.Center, filterQuality = FilterQuality.Medium,
     )
+}
+
+/** A capa feita de cor e nome, enquanto não há imagem (ou sem capas). */
+@Composable
+private fun Desenho(p: Port, titulo: String, tom: Float, u: Dp, altura: Float, forma: Forma) {
     Column(Modifier.fillMaxSize().background(oklch(.82f, .085f, tom))) {
         if (altura == 0f) return@Column // a face do CD fica só na cor: o nome está na capinha
         val dens = LocalDensity.current

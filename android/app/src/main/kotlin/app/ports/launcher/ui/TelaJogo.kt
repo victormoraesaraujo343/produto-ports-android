@@ -118,8 +118,9 @@ fun Titulo(p: PortNaTela, altura: Dp, escrito: TextStyle = if (LocalEmPe.current
     val aceso = remember(p.port.id) { Animatable(if (l != null) 1f else 0f) }
     LaunchedEffect(l) { if (l != null) aceso.animateTo(1f, tween(220)) }
     Box(Modifier.fillMaxWidth().heightIn(min = altura).semantics { contentDescription = p.titulo }, contentAlignment = Alignment.BottomStart) {
-        if (l == null) Texto(p.titulo, escrito, linhas = linhas)
-        else Image(l, null, Modifier.height(altura).widthIn(max = 400.dp).graphicsLayer { alpha = aceso.value }, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart, filterQuality = FilterQuality.Medium)
+        // o nome sai enquanto o logo entra, no mesmo lugar: nunca fica um vão entre os dois (#14)
+        if (l == null || aceso.value < 1f) Texto(p.titulo, escrito, Modifier.graphicsLayer { alpha = if (l == null) 1f else 1f - aceso.value }, linhas = linhas)
+        if (l != null) Image(l, null, Modifier.height(altura).widthIn(max = 400.dp).graphicsLayer { alpha = aceso.value }, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart, filterQuality = FilterQuality.Medium)
     }
 }
 private const val LARGURA_DO_LOGO = 640
@@ -188,6 +189,7 @@ private fun Quadro(url: String, alto: Dp, foco: String, rotulo: String, aoRecusa
         if (i == null && repo.imagens.morta(url)) aoRecusar()
         else if (i == null) { falhou = true; for (espera in longArrayOf(2_000, 8_000, 30_000)) { delay(espera); img = repo.imagens.grande(url, LARGURA_DO_QUADRO); if (img != null) break }; falhou = img == null } else if (minOf(i.width, i.height) < 120) aoRecusar()
     }
+    val luz = acende(url, img != null)
     val larga = img?.let { (it.width.toFloat() / it.height).coerceIn(.62f, 1.9f) } ?: (16f / 9f)
     Box(
         Modifier.height(alto).width(alto * larga).apertavel(foco, raio = 14.dp, rotulo = rotulo, aoApertar = aoApertar)
@@ -196,7 +198,7 @@ private fun Quadro(url: String, alto: Dp, foco: String, rotulo: String, aoRecusa
     ) {
         if (falhou) Icone(R.drawable.ph_image_broken_duotone, 36.dp, c.texto2)
         // pixel art pequena fica nítida; imagem grande suaviza
-        else img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = if (it.width < 400) FilterQuality.None else FilterQuality.Medium) }
+        else img?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = luz.value }, contentScale = ContentScale.Crop, filterQuality = if (it.width < 400) FilterQuality.None else FilterQuality.Medium) }
     }
 }
 private const val LARGURA_DO_QUADRO = 800
@@ -259,5 +261,6 @@ fun ImagemDaRede(url: String, largura: Int, escala: ContentScale, modifier: Modi
     val repo = LocalRepositorio.current
     var img by remember(url, largura) { mutableStateOf(repo.imagens.pronta(url, largura)) }
     LaunchedEffect(url, largura) { if (img == null) img = repo.imagens.carregarInsistindo(url, largura) }
-    img?.let { Image(it, null, modifier, contentScale = escala, filterQuality = if (it.width < 400) FilterQuality.None else FilterQuality.Low) }
+    val luz = acende(url to largura, img != null)
+    img?.let { Image(it, null, modifier.graphicsLayer { alpha = luz.value }, contentScale = escala, filterQuality = if (it.width < 400) FilterQuality.None else FilterQuality.Low) }
 }

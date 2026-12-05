@@ -107,7 +107,8 @@ private fun arteDoFundo(nav: Navegacao, d: Dados?): Fundo? {
     val p = j?.let { q -> (nav.tela as? Tela.DoJogo)?.let { t -> q.fontes.find { it.port.id == nav.escolhas[t.chave] } } ?: q.principal }
     val url = p?.port?.let { q -> q.fundo?.let { Fundo(it, q.fundoOficial) } }?.takeIf { repo.ajustes.fundo }
     var pronta by remember { mutableStateOf<Fundo?>(null) }
-    LaunchedEffect(p?.port?.id, url) { kotlinx.coroutines.delay(220); p?.port?.id?.let(repo::pedirArtes); pronta = url }
+    // a espera é só pra quem anda pela prateleira; voltando ao Início, a arte já vem (#14)
+    LaunchedEffect(p?.port?.id, url) { if (pronta != null || url == null) kotlinx.coroutines.delay(220); p?.port?.id?.let(repo::pedirArtes); pronta = url }
     return pronta
 }
 
@@ -119,7 +120,8 @@ private fun Telas(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, semAnimacao
             val t = if (semAnimacao) 0 else 300
             val troca = when (nav.rumo) {
                 // entre seções, anda de lado, pro lado da seção
-                1, -1 -> (slideInHorizontally(tween(t, easing = Sai)) { it / 9 * nav.rumo } + fadeIn(tween(t * 2 / 3, t / 8))) togetherWith (slideOutHorizontally(tween(t / 2)) { -it / 14 * nav.rumo } + fadeOut(tween(t / 3)))
+                // as duas se cruzam: a que sai não some antes de a nova aparecer, e a tela não escurece no meio (#14)
+                1, -1 -> (slideInHorizontally(tween(t, easing = Sai)) { it / 9 * nav.rumo } + fadeIn(tween(t / 2))) togetherWith (slideOutHorizontally(tween(t / 2)) { -it / 14 * nav.rumo } + fadeOut(tween(t / 2)))
                 // entrar num jogo aproxima; voltar afasta
                 2 -> (scaleIn(tween(t, easing = Sai), .94f) + fadeIn(tween(t * 2 / 3))) togetherWith (scaleOut(tween(t * 2 / 3), 1.05f) + fadeOut(tween(t / 3)))
                 else -> (scaleIn(tween(t, easing = Sai), 1.05f) + fadeIn(tween(t * 2 / 3))) togetherWith (scaleOut(tween(t * 2 / 3), .95f) + fadeOut(tween(t / 3)))
