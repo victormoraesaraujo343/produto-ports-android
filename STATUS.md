@@ -4,7 +4,11 @@
 
 ## Onde estamos
 
-**v2.5.1 na branch `v2.6`** (em cima da `v2.5`), instalada no Odin 2. A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029), para o Victor avaliar, e a 2.5.1 acrescenta a opção Orientação (D-030). O app aparece como "Ports 2" (`app.ports.launcher.v2`). O robô está na branch `capas-certas` do `ports-catalogue`. Nada disso foi enviado ao GitHub, e não há APK publicado em Releases.
+**v2.5.0 na `main`** desde 2026-12-04, junto com o robô que conserta as capas, na `main` do `ports-catalogue`. Ainda não há APK publicado em Releases.
+
+**v2.5.1 na branch `v2.6`**, um commit acima, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`): a opção Orientação (D-030). Ainda não foi enviada.
+
+A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). As outras telas em pé esperam o Victor dizer se gostou.
 
 ## O que a v2.4 traz
 
@@ -52,7 +56,6 @@ Falta medir num celular simples.
 - Ver como o app fica com o aparelho em pé e dizer se as outras telas seguem esse caminho (D-029).
 - Dizer se os selos e a gaveta de desinstalar são o caminho, e conferir as escolhas da D-027.
 - Decidir quais issues fechar.
-- Autorizar o envio do app e do robô. Sem o robô na `main`, a lista publicada de manhã traz de volta as capas e galerias antigas e não tem as pastas dos jogos.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
 
 ## Próximo
