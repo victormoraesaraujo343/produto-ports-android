@@ -1,12 +1,10 @@
 # Status
 
-*Atualizado em 2026-12-04.*
+*Atualizado em 2026-12-05.*
 
 ## Onde estamos
 
-**v2.5.0 na `main`** desde 2026-12-04, junto com o robô que conserta as capas, na `main` do `ports-catalogue`. Ainda não há APK publicado em Releases.
-
-**v2.5.1 na branch `v2.6`**, um commit acima, instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`): a opção Orientação (D-030). Ainda não foi enviada.
+**v2.5.1 na `main`** desde 2026-12-05, junto com o robô que conserta as capas, na `main` do `ports-catalogue`. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
 
 A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). As outras telas em pé esperam o Victor dizer se gostou.
 
