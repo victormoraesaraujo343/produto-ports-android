@@ -75,8 +75,10 @@ class CatalogoAndroid(private val contexto: Context) {
         titulo = o.optTexto("title"), plataforma = o.optTexto("platform").takeIf { o.has("release") && !o.has("games") },
         // o robô só escreve `coverFrom` quando a capa é de outro console (provisória)
         capaProvisoria = o.optTexto("coverFrom") != null,
-        pasta = o.optJSONObject("gameFolder")?.let { PastaDoJogo.de(it.optTexto("path"), it.optTexto("saves")) },
+        pasta = o.optJSONObject("gameFolder")?.let { g -> PastaDoJogo.de(g.optTexto("path"), g.optTexto("saves"), g.textos("needs"), g.optJSONArray("anyOf")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it)?.let { l -> (0 until l.length()).map { i -> l.optString(i) } } } }.orEmpty(), g.optTexto("preparedBy") == "port") },
     )
+
+    private fun JSONObject.textos(chave: String) = optJSONArray(chave)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
 
     private fun JSONObject.anos(chave: String) = optJSONArray(chave)?.let { a -> (0 until a.length()).map { a.optInt(it) } }.orEmpty().filter { it > 0 }
 

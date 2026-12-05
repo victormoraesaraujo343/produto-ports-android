@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity(), Acoes {
         val (p, aoTerminar) = pastaPedida ?: return@registerForActivityResult
         pastaPedida = null
         val uri = r.data?.data
-        if (uri != null && repo.pastas.recebida(uri, p)) aoTerminar(uri) else { if (uri != null) { avisoBom = false; aviso = "Essa não é a pasta ${p.caminho}. Nada foi apagado." }; aoTerminar(null) }
+        if (uri != null && repo.pastas.recebida(uri, p)) aoTerminar(uri) else { if (uri != null) { avisoBom = false; aviso = "Essa não é a pasta ${p.caminho}. Nada mudou." }; aoTerminar(null) }
     }
     override fun pedirPasta(p: PastaDoJogo, aoTerminar: (Uri?) -> Unit) {
         pastaPedida = p to aoTerminar

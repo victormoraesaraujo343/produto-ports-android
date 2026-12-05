@@ -48,6 +48,29 @@ class Pastas(private val contexto: Context) {
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
     }
 
+    /**
+     * Os caminhos dentro da pasta, até `fundura` níveis, pastas com "/" no fim. Para em [LIMITE] itens:
+     * pra conferir os arquivos do jogo (#7) não precisa ler um disco inteiro. Nulo se não deu pra ler.
+     */
+    suspend fun listar(arvore: Uri, fundura: Int): List<String>? = withContext(Dispatchers.IO) {
+        val ctx = coroutineContext
+        runCatching {
+            val achados = ArrayList<String>()
+            val fila = ArrayDeque(listOf(DocumentsContract.getTreeDocumentId(arvore) to ""))
+            while (fila.isNotEmpty() && achados.size < LIMITE) {
+                ctx.ensureActive()
+                val (doc, antes) = fila.removeFirst()
+                resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(arvore, doc), arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE, Document.COLUMN_DISPLAY_NAME), null, null, null)!!.use { c ->
+                    while (c.moveToNext()) {
+                        val caminho = antes + c.getString(2)
+                        if (c.getString(1) == Document.MIME_TYPE_DIR) { achados += "$caminho/"; if (caminho.count { it == '/' } + 1 < fundura) fila.add(c.getString(0) to "$caminho/") } else achados += caminho
+                    }
+                }
+            }
+            achados
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+    }
+
     /** Apaga a pasta inteira. Confere de novo qual é, na hora. */
     suspend fun apagar(arvore: Uri, p: PastaDoJogo): Boolean = withContext(Dispatchers.IO) {
         if (!serve(arvore, p)) return@withContext false
@@ -62,6 +85,7 @@ class Pastas(private val contexto: Context) {
 
     private companion object {
         const val AUTORIDADE = "com.android.externalstorage.documents"
+        const val LIMITE = 5000
         const val MODO = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }

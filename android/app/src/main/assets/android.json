@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-05T02:09:37Z",
+  "updatedAt": "2026-12-05T03:10:37Z",
   "ports": {
     "00-evan-shattered-pixel-dungeon": {
       "package": "com.shatteredpixel.shatteredpixeldungeon",
@@ -30,34 +30,6 @@
       "gameplay": [],
       "year": 2014,
       "identifiedAt": "2026-12-04T02:05:36Z"
-    },
-    "007-from-russia-with-love": {
-      "package": "com.frwl.recomp",
-      "minSdk": 26,
-      "abis": [
-        "arm64-v8a"
-      ],
-      "vulkan": true,
-      "release": {
-        "tag": "v1.1",
-        "publishedAt": "2026-11-19T04:32:54Z",
-        "url": "https://github.com/M1LT0N3R2431/007-Project-Russia/releases/download/v1.1/007-Project-Russia-v1.1-arm64.apk",
-        "size": 46963111,
-        "versionName": "1.1",
-        "versionCode": 2
-      },
-      "screenshots": [],
-      "cover": "https://raw.githubusercontent.com/libretro-thumbnails/Microsoft_-_Xbox/master/Named_Boxarts/007%20-%20From%20Russia%20with%20Love%20(USA).png",
-      "gameplay": [
-        "https://raw.githubusercontent.com/libretro-thumbnails/Microsoft_-_Xbox/master/Named_Snaps/007%20-%20From%20Russia%20with%20Love%20(USA).png",
-        "https://raw.githubusercontent.com/libretro-thumbnails/Microsoft_-_Xbox/master/Named_Titles/007%20-%20From%20Russia%20with%20Love%20(USA).png"
-      ],
-      "year": null,
-      "identifiedAt": "2026-12-04T02:05:36Z",
-      "gameFolder": {
-        "path": "007FRWL",
-        "saves": "port"
-      }
     },
     "1nsec-naruto-the-broken-bond-android-port": {
       "package": "org.brokenbond.port",
@@ -634,6 +606,50 @@
       "identifiedAt": "2026-12-04T16:34:23Z",
       "artRule": 3
     },
+    "apricot": {
+      "package": "com.micheleyin.apricotnative",
+      "minSdk": 30,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": false,
+      "release": {
+        "tag": "v0.8.12",
+        "publishedAt": "2026-12-04T13:44:58Z",
+        "url": "https://github.com/MicheleYin/apricot-native/releases/download/v0.8.12/apricot-native.apk",
+        "size": 43643751,
+        "versionName": "0.8.12",
+        "versionCode": 8012
+      },
+      "screenshots": [],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-05T03:10:37Z",
+      "artRule": 3
+    },
+    "aria-of-sorrow": {
+      "package": "com.antigravity.ariarecomp",
+      "minSdk": 26,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": false,
+      "release": {
+        "tag": "v0.9.0",
+        "publishedAt": "2026-12-04T21:56:27Z",
+        "url": "https://github.com/sergiomanzur/ariaOfSorrow-recomp/releases/download/v0.9.0/AriaRecomp-v0.9.0-android-arm64.apk",
+        "size": 26006541,
+        "versionName": "0.9.0",
+        "versionCode": 9
+      },
+      "screenshots": [],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-05T03:10:37Z",
+      "artRule": 3
+    },
     "arieco57-bo3-recomp": {
       "package": "com.bo3recomp",
       "minSdk": 29,
@@ -1010,7 +1026,18 @@
       "platform": "xbox",
       "artRule": 2,
       "gameFolder": {
-        "path": "BMX3X"
+        "path": "BMX3X",
+        "anyOf": [
+          [
+            "default.xbe"
+          ],
+          [
+            "Assets/default.xbe"
+          ],
+          [
+            "Assets/*.iso"
+          ]
+        ]
       }
     },
     "bonfire-of-ds-1-and-ds-2-sot-fs": {
@@ -1174,23 +1201,27 @@
       ],
       "vulkan": false,
       "release": {
-        "tag": "v0.3.2-dev",
-        "publishedAt": "2026-12-02T20:10:48Z",
-        "url": "https://github.com/phys-winner/pc_decomp_bs1/releases/download/v0.3.2-dev/bioshock-v-0.3.2-dev-ac8a1543.apk",
-        "size": 107139771,
-        "versionName": "0.3.2-dev",
-        "versionCode": 7
+        "tag": "v0.3.3-dev",
+        "publishedAt": "2026-12-04T22:07:37Z",
+        "url": "https://github.com/phys-winner/pc_decomp_bs1/releases/download/v0.3.3-dev/bioshock-v-0.3.3-dev-35d55a8c.apk",
+        "size": 101987003,
+        "versionName": "0.3.3-dev",
+        "versionCode": 8
       },
       "screenshots": [],
+      "year": 2007,
       "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/7670/library_600x900.jpg",
       "gameplay": [],
-      "year": 2007,
+      "platform": "pc",
       "identifiedAt": "2026-12-04T16:34:23Z",
       "artRule": 3,
-      "platform": "pc",
       "title": "BioShock",
       "gameFolder": {
-        "path": "BioShock/game"
+        "path": "BioShock/game",
+        "needs": [
+          "Builds/Release/Bioshock.exe",
+          "Content/"
+        ]
       }
     },
     "buckdroid-roulette": {
@@ -1217,6 +1248,118 @@
       "title": "Buckshot Roulette"
     },
     "build-it-yourself": {
+      "package": "ch.plum.hatintime",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": true,
+      "release": {
+        "tag": "v0.2.0",
+        "publishedAt": "2026-12-04T22:05:25Z",
+        "url": "https://github.com/zwaetschge/hatintime-android/releases/download/v0.2.0/HatInTime-Android-Lazy-0.2.0.apk",
+        "size": 3881080,
+        "versionName": "0.2.0",
+        "versionCode": 2
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/hatintime-android/main/docs/shot_title_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/hatintime-android/main/docs/shot_menu_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/hatintime-android/main/docs/shot_spaceship_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/hatintime-android/HEAD/docs/shot_menu_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/hatintime-android/HEAD/docs/shot_spaceship_odin3.jpg"
+      ],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-04T16:34:23Z",
+      "artRule": 3
+    },
+    "build-it-yourself-2": {
+      "package": "dev.plum.burnoutport",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": true,
+      "release": {
+        "tag": "v0.2.0",
+        "publishedAt": "2026-12-04T23:41:01Z",
+        "url": "https://github.com/zwaetschge/burnout-paradise-android/releases/download/v0.2.0/BurnoutParadise-Android-Lazy-0.2.0.apk",
+        "size": 23280505,
+        "versionName": "0.2.0",
+        "versionCode": 3
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/burnout-paradise-android/main/docs/images/drive-motor-city.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/burnout-paradise-android/main/docs/images/junkyard.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/burnout-paradise-android/main/docs/images/map.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/burnout-paradise-android/main/docs/images/paint-shop.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/burnout-paradise-android/main/docs/images/vehicle-select-de.jpg"
+      ],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-04T16:34:23Z",
+      "artRule": 3
+    },
+    "build-it-yourself-3": {
+      "package": "ch.plum.tmturbo.recomp",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": false,
+      "release": {
+        "tag": "v0.15.0",
+        "publishedAt": "2026-12-04T17:48:46Z",
+        "url": "https://github.com/zwaetschge/trackmania-turbo-android/releases/download/v0.15.0/TrackmaniaTurbo-Android-Lazy-0.15.0.apk",
+        "size": 4776240,
+        "versionName": "0.15.0",
+        "versionCode": 19
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/trackmania-turbo-android/master/docs/images/race-start.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/trackmania-turbo-android/master/docs/images/race-canyon.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/trackmania-turbo-android/master/docs/images/campaign.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/trackmania-turbo-android/master/docs/images/menu-touch.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/trackmania-turbo-android/master/docs/images/launcher-en.jpg"
+      ],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-04T16:34:23Z",
+      "artRule": 3
+    },
+    "build-it-yourself-4": {
+      "package": "ch.plum.theforest",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": true,
+      "release": {
+        "tag": "v0.2.4",
+        "publishedAt": "2026-12-04T15:21:25Z",
+        "url": "https://github.com/zwaetschge/theforest-android/releases/download/v0.2.4/TheForest-Android-Lazy-0.2.4.apk",
+        "size": 9831806,
+        "versionName": "0.2.4",
+        "versionCode": 6
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/theforest-android/main/docs/shot_title_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/theforest-android/main/docs/shot_crash_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/theforest-android/main/docs/shot_gameplay_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/theforest-android/HEAD/docs/shot_crash_odin3.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/theforest-android/HEAD/docs/shot_gameplay_odin3.jpg"
+      ],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-05T03:10:37Z",
+      "artRule": 3
+    },
+    "build-it-yourself-5": {
       "package": "ch.plum.mewgenics",
       "minSdk": 29,
       "abis": [
@@ -1241,10 +1384,10 @@
       "year": null,
       "cover": null,
       "gameplay": [],
-      "identifiedAt": "2026-12-04T16:34:23Z",
+      "identifiedAt": "2026-12-05T03:10:37Z",
       "artRule": 3
     },
-    "build-it-yourself-2": {
+    "build-it-yourself-6": {
       "package": "ch.plum.ac2recomp",
       "minSdk": 29,
       "abis": [
@@ -1269,10 +1412,10 @@
       "year": null,
       "cover": null,
       "gameplay": [],
-      "identifiedAt": "2026-12-04T16:34:23Z",
+      "identifiedAt": "2026-12-05T03:10:37Z",
       "artRule": 3
     },
-    "build-it-yourself-3": {
+    "build-it-yourself-7": {
       "package": "ch.plum.acrecomp",
       "minSdk": 29,
       "abis": [
@@ -1297,7 +1440,7 @@
       "year": null,
       "cover": null,
       "gameplay": [],
-      "identifiedAt": "2026-12-04T16:34:23Z",
+      "identifiedAt": "2026-12-05T03:10:37Z",
       "artRule": 3
     },
     "buku313-skate3-mobile": {
@@ -1703,7 +1846,11 @@
       "title": "Crashday Redline Edition",
       "gameFolder": {
         "path": "Crashday/game",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "needs": [
+          "data/dat000.cpk",
+          "user/"
+        ]
       }
     },
     "cerulean": {
@@ -1760,6 +1907,96 @@
       "identifiedAt": "2026-12-04T02:05:36Z"
     },
     "clean-room": {
+      "package": "ch.plum.deadisland",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": false,
+      "release": {
+        "tag": "v0.1.0",
+        "publishedAt": "2026-12-05T00:57:40Z",
+        "url": "https://github.com/zwaetschge/dead-island-android/releases/download/v0.1.0/DeadIsland-Android-Lazy-0.1.0.apk",
+        "size": 2956380,
+        "versionName": "0.1.0",
+        "versionCode": 1
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/dead-island-android/main/docs/images/launcher-de.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/dead-island-android/main/docs/images/title-android.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/dead-island-android/main/docs/images/menu.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/dead-island-android/main/docs/images/gameplay-3d.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/dead-island-android/HEAD/docs/images/gameplay-3d.jpg"
+      ],
+      "year": 2023,
+      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/2231450/library_600x900.jpg",
+      "gameplay": [],
+      "platform": "pc",
+      "identifiedAt": "2026-12-04T16:34:23Z",
+      "artRule": 3,
+      "title": "Pizza Tower"
+    },
+    "clean-room-2": {
+      "package": "ch.plum.superhot",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": true,
+      "release": {
+        "tag": "v0.1.0",
+        "publishedAt": "2026-12-04T21:44:29Z",
+        "url": "https://github.com/zwaetschge/superhot-android/releases/download/v0.1.0/SUPERHOT-Android-Lazy-0.1.0.apk",
+        "size": 3545054,
+        "versionName": "0.1.0",
+        "versionCode": 1
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/superhot-android/main/docs/images/launcher-de.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/superhot-android/main/docs/images/menu-pios.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/superhot-android/main/docs/images/gameplay-3d.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/superhot-android/HEAD/docs/images/gameplay-3d.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/superhot-android/HEAD/docs/images/launcher-de.jpg"
+      ],
+      "year": 2021,
+      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/1484720/library_600x900.jpg",
+      "gameplay": [],
+      "platform": "pc",
+      "identifiedAt": "2026-12-04T16:34:23Z",
+      "artRule": 3,
+      "title": "Dead Estate"
+    },
+    "clean-room-3": {
+      "package": "ch.plum.outlast",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "vulkan": false,
+      "release": {
+        "tag": "v0.1.0",
+        "publishedAt": "2026-12-04T18:09:35Z",
+        "url": "https://github.com/zwaetschge/outlast-android/releases/download/v0.1.0/Outlast-Android-Lazy-0.1.0.apk",
+        "size": 2913668,
+        "versionName": "0.1.0",
+        "versionCode": 1
+      },
+      "screenshots": [
+        "https://raw.githubusercontent.com/zwaetschge/outlast-android/main/docs/images/odin3_asylum_courtyard.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/outlast-android/main/docs/images/odin3_night_vision.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/outlast-android/HEAD/docs/images/odin3_asylum_courtyard.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/outlast-android/HEAD/docs/images/odin3_camcorder_jeep.jpg",
+        "https://raw.githubusercontent.com/zwaetschge/outlast-android/HEAD/docs/images/odin3_intro_drive.jpg"
+      ],
+      "year": 2025,
+      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/3180070/library_600x900.jpg",
+      "gameplay": [],
+      "platform": "pc",
+      "identifiedAt": "2026-12-04T16:34:23Z",
+      "artRule": 3,
+      "title": "No, I'm not a Human"
+    },
+    "clean-room-4": {
       "package": "ch.plum.pizzatower",
       "minSdk": 29,
       "abis": [
@@ -1781,15 +2018,13 @@
         "https://raw.githubusercontent.com/zwaetschge/pizza-tower-android/main/docs/shot_hub_gate.jpg",
         "https://raw.githubusercontent.com/zwaetschge/pizza-tower-android/HEAD/docs/shot_hub_gate.jpg"
       ],
-      "year": 2023,
-      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/2231450/library_600x900.jpg",
+      "year": null,
+      "cover": null,
       "gameplay": [],
       "identifiedAt": "2026-12-04T16:34:23Z",
-      "artRule": 3,
-      "platform": "pc",
-      "title": "Pizza Tower"
+      "artRule": 3
     },
-    "clean-room-2": {
+    "clean-room-5": {
       "package": "ch.plum.deadestate",
       "minSdk": 29,
       "abis": [
@@ -1811,15 +2046,14 @@
         "https://raw.githubusercontent.com/zwaetschge/dead-estate-android/main/docs/shot_gameplay_combat.jpg",
         "https://raw.githubusercontent.com/zwaetschge/dead-estate-android/HEAD/docs/shot_char_select.jpg"
       ],
-      "year": 2021,
-      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/1484720/library_600x900.jpg",
+      "year": null,
+      "cover": null,
       "gameplay": [],
-      "identifiedAt": "2026-12-04T16:34:23Z",
-      "artRule": 3,
       "platform": "pc",
-      "title": "Dead Estate"
+      "identifiedAt": "2026-12-05T03:10:37Z",
+      "artRule": 3
     },
-    "clean-room-3": {
+    "clean-room-6": {
       "package": "ch.plum.noimnotahuman",
       "minSdk": 29,
       "abis": [
@@ -1841,15 +2075,14 @@
         "https://raw.githubusercontent.com/zwaetschge/no-im-not-a-human-android/HEAD/docs/shot_house.jpg",
         "https://raw.githubusercontent.com/zwaetschge/no-im-not-a-human-android/HEAD/docs/shot_lazy_house.jpg"
       ],
-      "year": 2025,
-      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/3180070/library_600x900.jpg",
+      "year": null,
+      "cover": null,
       "gameplay": [],
-      "identifiedAt": "2026-12-04T16:34:23Z",
-      "artRule": 3,
       "platform": "pc",
-      "title": "No, I'm not a Human"
+      "identifiedAt": "2026-12-05T03:10:37Z",
+      "artRule": 3
     },
-    "clean-room-4": {
+    "clean-room-7": {
       "package": "ch.plum.fc2recomp",
       "minSdk": 29,
       "abis": [
@@ -1874,7 +2107,7 @@
       "year": null,
       "cover": null,
       "gameplay": [],
-      "identifiedAt": "2026-12-04T16:34:23Z",
+      "identifiedAt": "2026-12-05T03:10:37Z",
       "artRule": 3
     },
     "cleverdee-pop-t2t-android": {
@@ -1950,7 +2183,12 @@
       "coverFrom": "wii",
       "gameFolder": {
         "path": "NFSCARBON",
-        "saves": "port"
+        "saves": "port",
+        "needs": [
+          "default.xex",
+          "NFS/",
+          "Movies/"
+        ]
       }
     },
     "codepdbh-nfscarbonpc-androidevolved": {
@@ -1976,7 +2214,11 @@
       "artRule": 3,
       "platform": "pc",
       "gameFolder": {
-        "path": "nfsc"
+        "path": "nfsc",
+        "needs": [
+          "NFSC.exe",
+          "d3dx9_30.dll"
+        ]
       }
     },
     "codepdbh-nfsmw-android": {
@@ -2003,7 +2245,12 @@
       "artRule": 2,
       "gameFolder": {
         "path": "nsfmw-androidevolved",
-        "saves": "port"
+        "saves": "port",
+        "needs": [
+          "default.xex",
+          "NFS/",
+          "Movies/"
+        ]
       }
     },
     "codepdbh-nfsmwpc-recompiled": {
@@ -2028,7 +2275,12 @@
       "identifiedAt": "2026-12-04T16:34:23Z",
       "artRule": 3,
       "gameFolder": {
-        "path": "nfsmw"
+        "path": "nfsmw",
+        "needs": [
+          "Speed.exe",
+          "GLOBAL/",
+          "d3dx9_26.dll"
+        ]
       }
     },
     "codepdbh-nfsu2-recompiled": {
@@ -2060,7 +2312,10 @@
       "artRule": 3,
       "platform": "pc",
       "gameFolder": {
-        "path": "nfsu2"
+        "path": "nfsu2",
+        "needs": [
+          "SPEED2.EXE"
+        ]
       }
     },
     "compalarios18-mh4ultimatedc": {
@@ -2216,7 +2471,15 @@
       "year": null,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "Darkwatch"
+        "path": "Darkwatch",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "default.xbe"
+          ]
+        ]
       }
     },
     "dcurrent-openbor": {
@@ -2466,7 +2729,11 @@
       "year": null,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "redahm/game"
+        "path": "redahm/game",
+        "needs": [
+          "default.xex",
+          "KronosGame/"
+        ]
       }
     },
     "dfdx047-dragon-burst": {
@@ -2653,12 +2920,12 @@
       ],
       "vulkan": true,
       "release": {
-        "tag": "v0.23.0",
-        "publishedAt": "2026-12-04T21:41:08Z",
-        "url": "https://github.com/Dittobyte/Recompia/releases/download/v0.23.0/Recompia-0.23.0-android-arm64.apk",
-        "size": 74383184,
-        "versionName": "0.23.0",
-        "versionCode": 23000000
+        "tag": "v0.23.1",
+        "publishedAt": "2026-12-05T02:49:05Z",
+        "url": "https://github.com/Dittobyte/Recompia/releases/download/v0.23.1/Recompia-0.23.1-android-arm64.apk",
+        "size": 74383132,
+        "versionName": "0.23.1",
+        "versionCode": 23010000
       },
       "screenshots": [
         "https://raw.githubusercontent.com/Dittobyte/Recompia/HEAD/docs/images/shader-archive/1-free-up-space-prompt.webp",
@@ -3451,7 +3718,21 @@
       "gameplay": [],
       "identifiedAt": "2026-12-04T12:14:18Z",
       "gameFolder": {
-        "path": "FF-Collection"
+        "path": "FF-Collection",
+        "anyOf": [
+          [
+            "FatalFrame/*.iso"
+          ],
+          [
+            "FatalFrame/default.xbe"
+          ],
+          [
+            "FatalFrame2/*.iso"
+          ],
+          [
+            "FatalFrame2/default.xbe"
+          ]
+        ]
       }
     },
     "ffta-wear-os": {
@@ -3500,7 +3781,10 @@
       "artRule": 3,
       "platform": "xbox360",
       "gameFolder": {
-        "path": "jogos/ForzaHorizon2"
+        "path": "jogos/ForzaHorizon2",
+        "needs": [
+          "default.xex"
+        ]
       }
     },
     "fifastreet-2012": {
@@ -3935,7 +4219,18 @@
       "year": null,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "GenmaOnimusha"
+        "path": "GenmaOnimusha",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "*.xiso"
+          ],
+          [
+            "default.xbe"
+          ]
+        ]
       }
     },
     "genrythefox0-project-2099": {
@@ -4412,7 +4707,12 @@
       "title": "Grief Syndrome",
       "gameFolder": {
         "path": "GriefSyndrome/game",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "needs": [
+          "griefsyndrome.exe",
+          "gs00.dat",
+          "gs01.dat"
+        ]
       }
     },
     "gu": {
@@ -7163,7 +7463,12 @@
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
         "path": "OpenCrown/dump",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "needs": [
+          "Game/eboot.bin",
+          "Update/eboot.bin",
+          "Game/sce_sys/"
+        ]
       }
     },
     "nier": {
@@ -7190,7 +7495,13 @@
       "artRule": 2,
       "title": "NieR:Automata",
       "gameFolder": {
-        "path": "NieR Automata"
+        "path": "NieR Automata",
+        "needs": [
+          "exefs/main",
+          "extract/romfs/data000.cpk",
+          "spirv/results.tsv"
+        ],
+        "preparedBy": "port"
       }
     },
     "nightmare-creatures": {
@@ -7994,21 +8305,29 @@
       ],
       "vulkan": false,
       "release": {
-        "tag": "v1.2-release",
-        "publishedAt": "2026-11-25T13:57:04Z",
-        "url": "https://github.com/phys-winner/pc_decomp_strhld/releases/download/v1.2-release/stronghold-crusader-1.2-release-b45b9638.apk",
-        "size": 42446445,
-        "versionName": "1.2-release",
-        "versionCode": 34
+        "tag": "v1.2.1-release",
+        "publishedAt": "2026-12-04T20:33:07Z",
+        "url": "https://github.com/phys-winner/pc_decomp_strhld/releases/download/v1.2.1-release/stronghold-crusader-1.2.1-release-5ee18604.apk",
+        "size": 42458733,
+        "versionName": "1.2.1-release",
+        "versionCode": 35
       },
       "screenshots": [],
+      "year": 2001,
       "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/40950/library_600x900.jpg",
       "gameplay": [],
-      "year": 2001,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
         "path": "Stronghold/game",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "anyOf": [
+          [
+            "Stronghold_Crusader_Extreme.exe"
+          ],
+          [
+            "Stronghold Crusader.exe"
+          ]
+        ]
       }
     },
     "phys-winner-pc-decomp-ut3": {
@@ -8032,7 +8351,12 @@
       "year": 2007,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "UT3/game"
+        "path": "UT3/game",
+        "needs": [
+          "Binaries/",
+          "Engine/",
+          "UTGame/"
+        ]
       }
     },
     "pillars-of-eternity-complete-edition": {
@@ -8141,7 +8465,11 @@
       "title": "Painkiller: Black Edition",
       "gameFolder": {
         "path": "Painkiller/game",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "needs": [
+          "Bin/",
+          "Data/"
+        ]
       }
     },
     "pok-mon-let-s-go-pikachu-let-s-go-eevee-let-s-go-recomp": {
@@ -8280,6 +8608,29 @@
       "year": null,
       "identifiedAt": "2026-12-04T02:05:36Z"
     },
+    "portemon": {
+      "package": "io.github.portemonnitro.portemon",
+      "minSdk": 21,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "vulkan": false,
+      "release": {
+        "tag": "v0.1.0",
+        "publishedAt": "2026-12-04T21:17:49Z",
+        "url": "https://github.com/portemon-nitro/portemon/releases/download/v0.1.0/portemon-nitro-0.1.0-android.apk",
+        "size": 26654692,
+        "versionName": "0.1.0",
+        "versionCode": 20
+      },
+      "screenshots": [],
+      "year": null,
+      "cover": null,
+      "gameplay": [],
+      "identifiedAt": "2026-12-05T03:10:37Z",
+      "artRule": 3
+    },
     "potatorecomp-cgt-xberecomp": {
       "package": "com.datfooldive.cgt",
       "minSdk": 29,
@@ -8303,7 +8654,16 @@
       "year": 2005,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "CGT"
+        "path": "CGT",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "default.xbe",
+            "data/"
+          ]
+        ]
       }
     },
     "power-pudu-egg-of-time": {
@@ -8375,7 +8735,12 @@
       "gameplay": [],
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "Prey_2017"
+        "path": "Prey_2017",
+        "needs": [
+          "Binaries/Danielle/x64/Release/PreyDll.dll",
+          "GameSDK/",
+          "Engine/"
+        ]
       }
     },
     "prince-of-persia-the-sands-of-time": {
@@ -8507,7 +8872,11 @@
       "title": "Prototype",
       "gameFolder": {
         "path": "Prototype",
-        "saves": "folder"
+        "saves": "folder",
+        "needs": [
+          "prototypeenginef.dll",
+          "proto_uv.dat"
+        ]
       }
     },
     "psi29a-d2decomped": {
@@ -8673,7 +9042,15 @@
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
         "path": "Black",
-        "saves": "port"
+        "saves": "port",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "default.xbe"
+          ]
+        ]
       }
     },
     "ranggacasper-mostwanted-android": {
@@ -8705,7 +9082,16 @@
       "artRule": 2,
       "gameFolder": {
         "path": "MostWanted",
-        "saves": "folder"
+        "saves": "folder",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "default.xbe",
+            "NFS/"
+          ]
+        ]
       }
     },
     "ranggacasper-shaolinmonks-android": {
@@ -8735,7 +9121,16 @@
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
         "path": "ShaolinMonks",
-        "saves": "port"
+        "saves": "port",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "default.xbe",
+            "front/"
+          ]
+        ]
       }
     },
     "rayman-origins": {
@@ -10618,7 +11013,11 @@
       "title": "The Sims 2",
       "gameFolder": {
         "path": "Sims2/game",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "needs": [
+          "Base/",
+          "EP9/"
+        ]
       }
     },
     "ttom795-lbm-android": {
@@ -10702,12 +11101,12 @@
       ],
       "vulkan": false,
       "release": {
-        "tag": "0.50.6",
-        "publishedAt": "2026-12-05T00:25:01Z",
-        "url": "https://github.com/ttom795/Skyrim_Android/releases/download/0.50.6/Skyrim-0.50.6.apk",
-        "size": 51561388,
-        "versionName": "0.50.6",
-        "versionCode": 164
+        "tag": "0.50.7",
+        "publishedAt": "2026-12-05T02:15:11Z",
+        "url": "https://github.com/ttom795/Skyrim_Android/releases/download/0.50.7/Skyrim-0.50.7.apk",
+        "size": 51562960,
+        "versionName": "0.50.7",
+        "versionCode": 166
       },
       "screenshots": [
         "https://img.youtube.com/vi/DydEO4N8CJk/maxresdefault.jpg",
@@ -10880,7 +11279,16 @@
       "title": "Need for Speed: Underground 2",
       "gameFolder": {
         "path": "Underground2",
-        "saves": "folder"
+        "saves": "folder",
+        "anyOf": [
+          [
+            "*.iso"
+          ],
+          [
+            "default.xbe",
+            "NFSUNDER/"
+          ]
+        ]
       }
     },
     "updated-of-descent-ii": {
@@ -11120,7 +11528,12 @@
       "year": 2008,
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
-        "path": "Spore"
+        "path": "Spore",
+        "needs": [
+          "SporebinEP1/SporeApp.exe",
+          "Data/",
+          "DataEP1/"
+        ]
       }
     },
     "vita-recomps-ss-delta": {
@@ -11517,27 +11930,6 @@
       "identifiedAt": "2026-12-04T02:05:36Z",
       "coverFrom": "wii"
     },
-    "x-droid-360": {
-      "package": "com.udarmolota.xdroid360",
-      "minSdk": 29,
-      "abis": [
-        "arm64-v8a"
-      ],
-      "vulkan": true,
-      "release": {
-        "tag": "0.1.4",
-        "publishedAt": "2026-12-03T13:35:04Z",
-        "url": "https://github.com/udarmolota/XDroid360/releases/download/0.1.4/xdroid360-launcher-release-0.1.4.apk",
-        "size": 141488477,
-        "versionName": "0.1.4",
-        "versionCode": 14
-      },
-      "screenshots": [],
-      "cover": null,
-      "gameplay": [],
-      "year": null,
-      "identifiedAt": "2026-12-04T02:05:36Z"
-    },
     "xenophobentx-takedawn": {
       "package": "io.github.xenophobentx.takedawn",
       "minSdk": 33,
@@ -11849,7 +12241,11 @@
       "identifiedAt": "2026-12-04T02:05:36Z",
       "gameFolder": {
         "path": "noitadroid/Noita",
-        "saves": "elsewhere"
+        "saves": "elsewhere",
+        "needs": [
+          "noita.exe"
+        ],
+        "preparedBy": "port"
       }
     },
     "zinexda-sonic-r-android": {
@@ -13102,7 +13498,7 @@
           "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/587620/library_600x900.jpg"
         }
       ],
-      "identifiedAt": "2026-12-05T01:34:38Z"
+      "identifiedAt": "2026-12-05T03:10:37Z"
     },
     {
       "id": "swap2-native",
@@ -13200,7 +13596,7 @@
           "cover": null
         }
       ],
-      "identifiedAt": "2026-12-05T01:34:38Z"
+      "identifiedAt": "2026-12-05T03:10:37Z"
     },
     {
       "id": "banana-native",
@@ -13282,7 +13678,7 @@
           "cover": null
         }
       ],
-      "identifiedAt": "2026-12-05T01:34:38Z"
+      "identifiedAt": "2026-12-05T03:10:37Z"
     }
   ]
 }
