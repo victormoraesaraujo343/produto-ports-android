@@ -51,8 +51,9 @@ Falta medir num celular simples.
 
 ## Esperando o Victor
 
-- Ok para fechar as issues já resolvidas e comentar nas que vão para a junção.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
+
+Issues fechadas em 2026-12-05: #3, #4, #5, #9, #10, #11, #12. Abertas: #7, #14 e #15 (agora) e #2, #6, #13 e #16 (junção).
 
 ## Próximo (zerar antes da junção, D-031)
 
