@@ -276,6 +276,27 @@ As outras telas em pé (Descobrir, Biblioteca, página do jogo, busca, gavetas) 
 - IGDB ao vivo, com a chave dele (#2, #13);
 - a versão de PC (#6), em Rust.
 
+## D-032 — Primeiro uso e arquivos do jogo
+
+**Status:** aceita (pedido do Victor, #7) · **Data:** 2026-12-05
+
+**Decisão:** na primeira abertura, três passos que ocupam a tela toda: o que o app faz (e que não vem com jogos), a permissão de instalar e, se ainda não houver, a entrada no SteamGridDB. Voltar pula; depois de visto, não aparece mais. Ajustes › Sobre › Ver as boas-vindas mostra de novo.
+
+Na página do jogo, quando o projeto diz a pasta, um card **Arquivos do jogo** mostra onde o port procura o jogo, o que o projeto pede lá dentro e confere se está. A lista do que vai dentro vem do robô (`needs`, `anyOf`, `preparedBy` em `game-folders.json`), lida do README de cada um dos 29 ports; nunca se adivinha. O acesso é o mesmo da D-028: a tela de pastas do Android, só aquela pasta. O app não copia nem baixa jogo.
+
+**Escolhas da IA, a conferir:**
+- Sem "Onde estão os seus jogos?" (o lab tinha): sem a assinatura de cada arquivo, procurar jogos numa pasta qualquer ia errar.
+- Copiar o jogo pelo app ficou de fora: são vários GB por uma via lenta do Android, e um gerenciador de arquivos faz melhor.
+- Maiúsculas não contam, como no armazenamento do Android.
+
+## D-033 — Modo leve
+
+**Status:** aceita (#15) · **Data:** 2026-12-05
+
+**Decisão:** em aparelho com até 4 GB de memória ou até 4 núcleos, o modo leve começa ligado: sem sombras borradas, sem o grão do fundo e com a abertura simples ao jogar. As peças 3D, a arte e as animações de tela continuam. Ajustes › Aparência e sons › Modo leve liga e desliga.
+
+**Limite:** medido só em emulador sem placa de vídeo, em que tudo é muito mais lento que num celular simples. Lá, o modo leve deixou os quadros uns 10% mais curtos. Falta um celular simples de verdade.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

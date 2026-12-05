@@ -4,9 +4,16 @@
 
 ## Onde estamos
 
-**v2.5.1 na `main`** desde 2026-12-05, junto com o robô que conserta as capas, na `main` do `ports-catalogue`. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
+**v2.6.0 pronta neste PC** (2026-12-05), com o robô que lista os arquivos de cada port. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). A `main` do GitHub ainda está na 2.5.1. Ainda não há APK publicado em Releases: o último é o 0.2.0.
 
 A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). O Victor aprovou o desenho e a gaveta de desinstalar; as outras telas em pé ficam para o app da junção (D-031).
+
+## O que a v2.6 traz (as três pendências antes da junção, D-031)
+
+- **Primeiro uso** (#7, D-032): três passos na primeira abertura.
+- **Arquivos do jogo** (#7, D-032): a página diz onde o port procura o jogo, o que ele pede e confere a pasta. 29 ports.
+- **Animações** (#14), achadas filmando o Odin quadro a quadro: o nome virava logo com um vão no meio; trocar de seção escurecia a tela; a arte do Início demorava na volta; capas e galeria pulavam na tela. Os quatro foram corrigidos e filmados de novo.
+- **Modo leve** (#15, D-033): liga sozinho em aparelho simples.
 
 ## O que a v2.4 traz
 
@@ -30,6 +37,8 @@ O peso da 2.3 era a passagem de uma arte de fundo para outra: o efeito pronto do
 
 Memória, 30 páginas de jogo seguidas: 381 MB na 2.3 e 323 na 2.4; depois de rolar Descobrir, 402 e 192; em segundo plano, 350 e 164.
 
+Na 2.6, alternando com a 2.5.1 no Odin: mesma prateleira (cerca de 0,8% de quadros atrasados nas duas) e mesma página. Descobrir variou de uma rodada para outra nas duas versões (p90 de 17 a 31 ms), sem diferença entre elas.
+
 Falta medir num celular simples.
 
 ## Evidência
@@ -47,17 +56,21 @@ Falta medir num celular simples.
 | Início com o Odin em pé | testado no Odin 2, pela opção Em pé |
 | IGDB ao vivo | fica para o app da junção (D-031) |
 | Desinstalar no Odin | testado no Odin 2 pelo Victor, com um jogo dele |
+| Primeiro uso: deitado, em pé, permissão dada e negada, não volta depois de visto | testado em emulador; no Odin, os dois passos com controle |
+| Arquivos do jogo: pasta errada, falta arquivo, tudo certo, maiúsculas | testado em emulador, com arquivos de teste |
+| Animações corrigidas | filmado no Odin 2 antes e depois |
+| Modo leve | medido em emulador sem placa de vídeo (2 núcleos); `PENDENTE` num celular simples |
 | Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
+- Ok para enviar a 2.6 e o robô ao GitHub.
+- Ver as boas-vindas (Ajustes › Sobre) e o card Arquivos do jogo, e conferir as escolhas da D-032.
+- Um celular simples para medir o modo leve, se houver um à mão.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
 
-Issues fechadas em 2026-12-05: #3, #4, #5, #9, #10, #11, #12. Abertas: #7, #14 e #15 (agora) e #2, #6, #13 e #16 (junção).
+Issues fechadas em 2026-12-05: #3, #4, #5, #9, #10, #11, #12. Abertas: #7, #14 e #15 (feitas na 2.6, esperando o Victor ver) e #2, #6, #13 e #16 (junção).
 
-## Próximo (zerar antes da junção, D-031)
+## Próximo
 
-- Refino das animações (#14).
-- App leve em celular simples (#15).
-- Primeiro uso e arquivo do jogo (o que falta da #7).
-- Depois: juntar Ports e Lista de jogos.
+- Juntar Ports e Lista de jogos (D-031).
