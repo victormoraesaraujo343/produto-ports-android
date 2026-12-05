@@ -26,8 +26,6 @@ import app.ports.core.OrdemDaCapa
 import app.ports.core.Plataformas
 import app.ports.core.Port
 import app.ports.core.PortNaTela
-import app.ports.core.Conferencia
-import app.ports.core.Conferido
 import app.ports.core.Prontidao
 import app.ports.core.Tamanhos
 import app.ports.core.Titulo
@@ -76,15 +74,6 @@ class Repositorio(contexto: Context) {
     private val instalador = Instalador(app)
     val pastas = Pastas(app)
 
-    /** A última conferência de cada pasta de jogo nesta sessão, pra a página mostrar sem ler de novo. */
-    val conferencias = androidx.compose.runtime.mutableStateMapOf<String, PastaConferida>()
-
-    /** Confere a pasta do jogo (#7). Nulo sem o acesso do jogador a ela, ou se ela não existe mais. */
-    suspend fun conferirPasta(p: PastaDoJogo): PastaConferida? {
-        val arvore = pastas.acesso(p) ?: return null.also { conferencias.remove(p.caminho) }
-        val achados = pastas.listar(arvore, p.fundura) ?: return null
-        return PastaConferida(Conferencia.conferir(p, achados), pastas.tamanho(arvore) ?: 0L).also { conferencias[p.caminho] = it }
-    }
     private val cofre = Cofre(app).apply { trazerDe(app.getSharedPreferences("ajustes", Context.MODE_PRIVATE), listOf(Cofre.STEAMGRID, Cofre.IGDB_ID, Cofre.IGDB_SEGREDO)) }
     private val capasSgdb = Capas(app, cofre)
     private val igdb = Igdb(app, cofre)
@@ -613,6 +602,3 @@ class Repositorio(contexto: Context) {
     /** Wi-Fi ou outra rede sem limite de dados. */
     private fun semCusto(): Boolean = (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).let { it.activeNetwork != null && !it.isActiveNetworkMetered }
 }
-
-/** O que a conferência achou e quanto a pasta ocupa. */
-class PastaConferida(val conferido: Conferido, val bytes: Long)

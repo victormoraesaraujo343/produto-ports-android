@@ -75,7 +75,7 @@ fun TelaJogo(j: JogoNaTela, d: Dados) {
     // ao entrar, o Compose passa o foco por onde calhar antes do botão, e rola a página até lá: ela começa do começo
     LaunchedEffect(Unit) { if (camada.ultimo == null || camada.ultimo == "principal") { snapshotFlow { nav.foco }.first { it == "principal" }; rolagem.scrollTo(0); fileira.scrollToItem(0) } }
     // os cards de baixo não têm mais nada a focar: chegando neles, a página vai até o fim
-    val noFim = comControle && nav.gaveta == null && (nav.foco == "pagina" || nav.foco == "outra" || nav.foco == "arquivos") && LocalCamadaAtiva.current
+    val noFim = comControle && nav.gaveta == null && (nav.foco == "pagina" || nav.foco == "outra") && LocalCamadaAtiva.current
     LaunchedEffect(noFim) { if (noFim) { withFrameNanos { }; rolagem.animateScrollTo(rolagem.maxValue, tween(260)) } }
     // de volta aos botões, a página volta ao topo: o nome do jogo não fica cortado em cima deles
     LaunchedEffect(comBotoes) { if (comBotoes) snapshotFlow { rolagem.value > 0 && !rolagem.isScrollInProgress }.collect { if (it) rolagem.animateScrollTo(0, tween(260)) } }

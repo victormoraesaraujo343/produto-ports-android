@@ -79,17 +79,15 @@ internal fun BoasVindas(d: Dados?, abre: Float) {
                     when (passos[n]) {
                         Passo.OLA -> {
                             Texto("Os seus jogos, nos ports da comunidade", if (emPe) Tipo.titulo else Tipo.enorme)
-                            Texto("O Ports instala as versões para Android que a comunidade fez de jogos de console e de PC, e abre o jogo pra você. Hoje são ${d?.jogos?.size ?: "centenas de"} jogos na lista.", Tipo.corpo, cor = cores.texto2)
-                            Texto("Ele não vem com jogos: muitos ports pedem os arquivos do seu jogo original.", Tipo.corpo, cor = cores.texto2)
+                            Texto("Não vem com jogos: os ports usam os seus.", Tipo.corpo, cor = cores.texto2)
                             Botoes(emPe) { BotaoTexto("Começar", "bv-$n-seguir", Modifier.largura(emPe), Estilo.PRIMARIO, tecla = Botao.A, inicial = true, aoApertar = seguir) }
                         }
                         Passo.PERMISSAO -> {
                             Texto("Permitir instalar os ports", if (emPe) Tipo.titulo else Tipo.enorme)
-                            Texto("Os ports não estão na Play Store. O Android precisa da sua permissão pra este app instalar e atualizar cada um.", Tipo.corpo, cor = cores.texto2)
                             if (pode) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icone(R.drawable.ph_check_circle, 20.dp, cores.bom)
-                                Texto("Permitido. Na primeira instalação de cada port, o Android ainda confirma com você.", Tipo.miudo, Modifier.weight(1f), cor = cores.texto2)
-                            } else Texto("Vai abrir um ajuste do Android. Ligue “Permitir desta fonte” e volte.", Tipo.miudo, cor = cores.texto2)
+                                Texto("Permitido.", Tipo.corpo, cor = cores.texto2)
+                            } else Texto("Ligue “Permitir desta fonte” e volte.", Tipo.corpo, cor = cores.texto2)
                             Botoes(emPe) {
                                 if (pode) BotaoTexto("Continuar", "bv-$n-ok", Modifier.largura(emPe), Estilo.PRIMARIO, tecla = Botao.A, inicial = true, aoApertar = seguir)
                                 else {
@@ -100,11 +98,10 @@ internal fun BoasVindas(d: Dados?, abre: Float) {
                         }
                         Passo.CAPAS -> {
                             Texto("Capas pra mais jogos", if (emPe) Tipo.titulo else Tipo.enorme)
-                            Texto("A lista já vem com capas. Entrando no SteamGridDB com a sua conta da Steam, o app acha capas e artes pros jogos que ficaram sem. É opcional, e dá pra fazer depois em Ajustes.", Tipo.corpo, cor = cores.texto2)
                             if (conectado) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icone(R.drawable.ph_check_circle, 20.dp, cores.bom)
-                                Texto("Conectado ao SteamGridDB.", Tipo.miudo, cor = cores.texto2)
-                            }
+                                Texto("Conectado.", Tipo.corpo, cor = cores.texto2)
+                            } else Texto("Opcional, com a sua conta da Steam.", Tipo.corpo, cor = cores.texto2)
                             Botoes(emPe) {
                                 if (conectado) BotaoTexto("Ver os jogos", "bv-$n-fim", Modifier.largura(emPe), Estilo.PRIMARIO, tecla = Botao.A, inicial = true, aoApertar = seguir)
                                 else {
