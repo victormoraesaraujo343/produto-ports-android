@@ -282,12 +282,11 @@ As outras telas em pé (Descobrir, Biblioteca, página do jogo, busca, gavetas) 
 
 **Decisão:** na primeira abertura, três passos que ocupam a tela toda: o que o app faz (e que não vem com jogos), a permissão de instalar e, se ainda não houver, a entrada no SteamGridDB. Voltar pula; depois de visto, não aparece mais. Ajustes › Sobre › Ver as boas-vindas mostra de novo.
 
-Na página do jogo, quando o projeto diz a pasta, um card **Arquivos do jogo** mostra onde o port procura o jogo, o que o projeto pede lá dentro e confere se está. A lista do que vai dentro vem do robô (`needs`, `anyOf`, `preparedBy` em `game-folders.json`), lida do README de cada um dos 29 ports; nunca se adivinha. O acesso é o mesmo da D-028: a tela de pastas do Android, só aquela pasta. O app não copia nem baixa jogo.
+Os textos são o essencial: título, no máximo uma linha e os botões (pedido do Victor).
 
-**Escolhas da IA, a conferir:**
-- Sem "Onde estão os seus jogos?" (o lab tinha): sem a assinatura de cada arquivo, procurar jogos numa pasta qualquer ia errar.
-- Copiar o jogo pelo app ficou de fora: são vários GB por uma via lenta do Android, e um gerenciador de arquivos faz melhor.
-- Maiúsculas não contam, como no armazenamento do Android.
+Na página do jogo, quando o projeto diz a pasta (29 ports, `game-folders.json`), um card **Arquivos do jogo** mostra onde os arquivos vão. Só aponta: o app não confere nem copia nada. Uma conferência automática dos arquivos chegou a ser feita e saiu: cada projeto organiza os arquivos de um jeito, e o catálogo não diz quais são.
+
+**Próximo passo, se o Victor concordar:** quando o projeto não diz a pasta, o jogador escolhe uma vez, e ela entra na gaveta de desinstalar (D-028).
 
 ## D-033 — Modo leve
 

@@ -4,14 +4,14 @@
 
 ## Onde estamos
 
-**v2.6.0 pronta neste PC** (2026-12-05), com o robô que lista os arquivos de cada port. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). A `main` do GitHub ainda está na 2.5.1. Ainda não há APK publicado em Releases: o último é o 0.2.0.
+**v2.6.0 na `main`** desde 2026-12-05. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
 
 A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). O Victor aprovou o desenho e a gaveta de desinstalar; as outras telas em pé ficam para o app da junção (D-031).
 
 ## O que a v2.6 traz (as três pendências antes da junção, D-031)
 
-- **Primeiro uso** (#7, D-032): três passos na primeira abertura.
-- **Arquivos do jogo** (#7, D-032): a página diz onde o port procura o jogo, o que ele pede e confere a pasta. 29 ports.
+- **Primeiro uso** (#7, D-032): três passos curtos na primeira abertura.
+- **Arquivos do jogo** (#7, D-032): a página diz onde vão os arquivos do jogo, nos 29 ports que declaram a pasta.
 - **Animações** (#14), achadas filmando o Odin quadro a quadro: o nome virava logo com um vão no meio; trocar de seção escurecia a tela; a arte do Início demorava na volta; capas e galeria pulavam na tela. Os quatro foram corrigidos e filmados de novo.
 - **Modo leve** (#15, D-033): liga sozinho em aparelho simples.
 
@@ -57,15 +57,15 @@ Falta medir num celular simples.
 | IGDB ao vivo | fica para o app da junção (D-031) |
 | Desinstalar no Odin | testado no Odin 2 pelo Victor, com um jogo dele |
 | Primeiro uso: deitado, em pé, permissão dada e negada, não volta depois de visto | testado em emulador; no Odin, os dois passos com controle |
-| Arquivos do jogo: pasta errada, falta arquivo, tudo certo, maiúsculas | testado em emulador, com arquivos de teste |
+| Arquivos do jogo: o card mostra a pasta | testado em emulador |
 | Animações corrigidas | filmado no Odin 2 antes e depois |
 | Modo leve | medido em emulador sem placa de vídeo (2 núcleos); `PENDENTE` num celular simples |
 | Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
-- Ok para enviar a 2.6 e o robô ao GitHub.
-- Ver as boas-vindas (Ajustes › Sobre) e o card Arquivos do jogo, e conferir as escolhas da D-032.
+- Dizer se quer escolher a pasta do jogo quando o projeto não diz (D-032).
+- Ver as boas-vindas (Ajustes › Sobre).
 - Um celular simples para medir o modo leve, se houver um à mão.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
 
