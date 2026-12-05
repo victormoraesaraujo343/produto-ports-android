@@ -12,8 +12,8 @@ android {
         applicationId = "app.ports.launcher"
         minSdk = 29
         targetSdk = 35
-        versionCode = 15
-        versionName = "2.5.0"
+        versionCode = 16
+        versionName = "2.5.1"
         manifestPlaceholders["nomeDoApp"] = "Ports"
     }
 

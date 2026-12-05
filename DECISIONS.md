@@ -251,13 +251,19 @@
 
 **Limite:** o tamanho da recomp é o do app instalado. O que ela guardou no espaço dela sai junto, mas o Android não conta quanto é.
 
-## D-029 — Em pé, o Início é de celular
+## D-029 — Com o aparelho em pé, o Início é de celular
 
 **Status:** proposta, esperando o Victor ver · **Data:** 2026-12-04 · pedido dele, pelo chat Odin
 
 **Decisão:** em pé, o alto é o último jogo (peça, logo, arte sem cartão em volta e um botão Jogar largo), e embaixo vêm os outros instalados, três por linha. Um toque na peça joga, com o encaixe saindo dela; segurar abre as opções. Atualizações e busca são dois botões no alto. Com menos de cinco instalados, aparecem sugestões. O menu fica preso na borda de baixo, como na Lista de jogos. Ao girar, o jogo em destaque continua em destaque.
 
 As outras telas em pé só mudam depois que o Victor aprovar este desenho.
+
+## D-030 — O app segue a orientação do aparelho
+
+**Status:** aceita (pedido do Victor, pelo chat Odin) · **Data:** 2026-12-04
+
+**Decisão:** o app nunca escolhe como abrir: fica como o aparelho estiver, respeitando a trava de giro dele. Em Ajustes › Aparência e sons › Orientação dá pra prender em Deitado ou Em pé; Automática é o padrão. Trocar vale na hora e não tira o jogador da tela em que está.
 
 ## Decisões da IA que o Victor precisa conferir
 

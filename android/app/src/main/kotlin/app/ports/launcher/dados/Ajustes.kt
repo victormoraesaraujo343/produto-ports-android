@@ -1,11 +1,17 @@
 package app.ports.launcher.dados
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class BotoesNaTela { AUTOMATICO, XBOX, PLAYSTATION, NINTENDO }
+
+/** Como o app fica. A automática acompanha o aparelho, com a trava de giro dele; as outras prendem o app, que ainda vira de ponta-cabeça com o aparelho. */
+enum class Orientacao(val nome: String, val doAndroid: Int) {
+    AUTOMATICA("Automática", ActivityInfo.SCREEN_ORIENTATION_FULL_USER), DEITADO("Deitado", ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE), EM_PE("Em pé", ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT),
+}
 
 /** Preferências do jogador. São estado do Compose: mudar aqui redesenha a tela. */
 class Ajustes(contexto: Context) {
@@ -44,6 +50,9 @@ class Ajustes(contexto: Context) {
 
     private var _sons by mutableStateOf(ConjuntoDeSons.entries.find { it.name == prefs.getString("sons", null) } ?: ConjuntoDeSons.CRISTAL)
     var sons: ConjuntoDeSons get() = _sons; set(v) { _sons = v; prefs.edit().putString("sons", v.name).apply() }
+
+    private var _orientacao by mutableStateOf(Orientacao.entries.find { it.name == prefs.getString("orientacao", null) } ?: Orientacao.AUTOMATICA)
+    var orientacao: Orientacao get() = _orientacao; set(v) { _orientacao = v; prefs.edit().putString("orientacao", v.name).apply() }
 
     private fun gravar(chave: String, v: Boolean) = prefs.edit().putBoolean(chave, v).apply()
 }

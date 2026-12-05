@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity(), Acoes {
         window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         esconderBarras()
         repo = Repositorio.obter(applicationContext)
+        requestedOrientation = repo.ajustes.orientacao.doAndroid
         savedInstanceState?.let { b -> b.getBundle("nav")?.let(nav::restaurar); esperando = b.getString("esperando") }
         nav.sair = { moveTaskToBack(true) }
         volumeControlStream = AudioManager.STREAM_MUSIC
@@ -111,6 +112,8 @@ class MainActivity : ComponentActivity(), Acoes {
                 // nem na lista nova: fica no Início, sem erro
                 if (antes != null && pedido == antes) { delay(500); if (pedido == antes) { pedido = null; nav.inicio() } }
             }
+            val orientacao = repo.ajustes.orientacao
+            LaunchedEffect(orientacao) { requestedOrientation = orientacao.doAndroid }
             LaunchedEffect(Unit) { repo.avisos.collect { avisoBom = false; aviso = it } }
             LaunchedEffect(Unit) { repo.conectados.collect { avisoBom = true; aviso = it } }
             LaunchedEffect(Unit) { repo.instalados.collect { sons.pedir(Som.PRONTO) } }

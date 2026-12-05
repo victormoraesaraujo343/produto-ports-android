@@ -12,6 +12,7 @@ import app.ports.launcher.BuildConfig
 import app.ports.launcher.R
 import app.ports.launcher.dados.BotoesNaTela
 import app.ports.launcher.dados.ConjuntoDeSons
+import app.ports.launcher.dados.Orientacao
 import app.ports.launcher.dados.Som
 import java.time.ZoneId
 
@@ -29,6 +30,7 @@ fun gruposDeAjustes(d: Dados?): List<GrupoDeAjustes> {
     return listOf(
         GrupoDeAjustes("Aparência e sons", R.drawable.ph_paint_brush, "escuro") {
             Chave("Tema escuro", "escuro", a.escuro, R.drawable.ph_moon) { a.escuro = it }
+            Escolha("Orientação") { Segmentos("giro", Orientacao.entries.map { o -> Opcao(o, o.nome) }, a.orientacao, it) { v -> a.orientacao = v } }
             Escolha("Jogos como") { Segmentos("jogos", listOf(Opcao(false, "Peças 3D"), Opcao(true, "Capas")), a.capasSimples, it) { v -> a.capasSimples = v } }
             // trocar já toca uma amostra do conjunto novo
             Escolha("Sons") { Segmentos("sons", ConjuntoDeSons.entries.map { o -> Opcao(o, o.nome) }, a.sons, it) { v -> a.sons = v; sons?.usar(v); sons?.pedir(Som.CONFIRMAR) } }

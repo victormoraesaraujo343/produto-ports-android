@@ -73,6 +73,7 @@ class EntrarActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repo = Repositorio.obter(applicationContext)
+        requestedOrientation = repo.ajustes.orientacao.doAndroid
         val barra = if (repo.ajustes.escuro) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(barra, barra)
         window.isNavigationBarContrastEnforced = false

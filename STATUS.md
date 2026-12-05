@@ -4,7 +4,7 @@
 
 ## Onde estamos
 
-**v2.5.0 na branch `v2.5`** (em cima da `v2.4`), instalada no Odin 2. Por enquanto ela só muda o Início em pé e o menu de baixo (D-029), para o Victor avaliar. O app aparece como "Ports 2" (`app.ports.launcher.v2`). O robô está na branch `capas-certas` do `ports-catalogue`. Nada disso foi enviado ao GitHub, e não há APK publicado em Releases.
+**v2.5.1 na branch `v2.6`** (em cima da `v2.5`), instalada no Odin 2. A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029), para o Victor avaliar, e a 2.5.1 acrescenta a opção Orientação (D-030). O app aparece como "Ports 2" (`app.ports.launcher.v2`). O robô está na branch `capas-certas` do `ports-catalogue`. Nada disso foi enviado ao GitHub, e não há APK publicado em Releases.
 
 ## O que a v2.4 traz
 
@@ -41,14 +41,15 @@ Falta medir num celular simples.
 | Encaixe ao jogar, em pé, capas simples, 4000 eventos aleatórios | testado em emulador |
 | Entrar no SteamGridDB pelo site | a página abre; o login até a chave está `PENDENTE` (conta do Victor) |
 | Início em pé: nove, um e nenhum jogo, texto grande, girar, controle, tema claro, capas simples, jogar com um toque | testado em emulador, em 1080×2400 e 1080×1920 |
-| Início em pé no Odin | `PENDENTE`: o aparelho não gira por comando |
+| Orientação: abrir, girar (também com gaveta aberta), trocar com o app aberto, reabrir preso | testado em emulador; trocar com o app aberto, também no Odin 2 |
+| Início com o Odin em pé | testado no Odin 2, pela opção Em pé |
 | IGDB ao vivo | `PENDENTE`: precisa da chave do Victor |
 | Desinstalar no Odin | `PENDENTE`: só com um jogo que o Victor queira tirar |
 | Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
-- Ver o Início em pé e dizer se as outras telas seguem esse caminho (D-029).
+- Ver como o app fica com o aparelho em pé e dizer se as outras telas seguem esse caminho (D-029).
 - Dizer se os selos e a gaveta de desinstalar são o caminho, e conferir as escolhas da D-027.
 - Decidir quais issues fechar.
 - Autorizar o envio do app e do robô. Sem o robô na `main`, a lista publicada de manhã traz de volta as capas e galerias antigas e não tem as pastas dos jogos.
