@@ -240,7 +240,7 @@
 
 ## D-028 — Desinstalar com escolha do que sai
 
-**Status:** aceita (pedido do Victor, #10) · **Data:** 2026-12-04
+**Status:** aceita (pedido do Victor, #10) · **Data:** 2026-12-04 · aprovada por ele em 2026-12-05, depois de desinstalar um jogo de verdade no Odin
 
 **Decisão:** uma gaveta mostra cada recomp instalada do jogo e os arquivos dele, com caixa e tamanho. A recomp vem marcada; os arquivos, não. O botão diz quanto libera.
 
@@ -253,17 +253,28 @@
 
 ## D-029 — Com o aparelho em pé, o Início é de celular
 
-**Status:** proposta, esperando o Victor ver · **Data:** 2026-12-04 · pedido dele, pelo chat Odin
+**Status:** aceita (aprovada pelo Victor em 2026-12-05, pelo chat Odin) · **Data:** 2026-12-04
 
 **Decisão:** em pé, o alto é o último jogo (peça, logo, arte sem cartão em volta e um botão Jogar largo), e embaixo vêm os outros instalados, três por linha. Um toque na peça joga, com o encaixe saindo dela; segurar abre as opções. Atualizações e busca são dois botões no alto. Com menos de cinco instalados, aparecem sugestões. O menu fica preso na borda de baixo, como na Lista de jogos. Ao girar, o jogo em destaque continua em destaque.
 
-As outras telas em pé só mudam depois que o Victor aprovar este desenho.
+As outras telas em pé (Descobrir, Biblioteca, página do jogo, busca, gavetas) **não** serão redesenhadas neste app: isso fica para o app que nascer da junção com a Lista de jogos.
 
 ## D-030 — O app segue a orientação do aparelho
 
 **Status:** aceita (pedido do Victor, pelo chat Odin) · **Data:** 2026-12-04
 
 **Decisão:** o app nunca escolhe como abrir: fica como o aparelho estiver, respeitando a trava de giro dele. Em Ajustes › Aparência e sons › Orientação dá pra prender em Deitado ou Em pé; Automática é o padrão. Trocar vale na hora e não tira o jogador da tela em que está.
+
+## D-031 — O que fica para o app da junção
+
+**Status:** aceita (Victor, 2026-12-05, pelo chat Odin) · **Data:** 2026-12-05
+
+**Decisão:** antes de juntar Ports e Lista de jogos, este app zera só três pendências: refino das animações (#14), app leve em celular simples (#15) e primeiro uso mais arquivo do jogo (#7). Fica para o app da junção:
+
+- as outras telas em pé (D-029);
+- o tom da cor principal (#16), escolhido uma vez para os dois;
+- IGDB ao vivo, com a chave dele (#2, #13);
+- a versão de PC (#6), em Rust.
 
 ## Decisões da IA que o Victor precisa conferir
 

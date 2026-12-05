@@ -6,7 +6,7 @@
 
 **v2.5.1 na `main`** desde 2026-12-05, junto com o robô que conserta as capas, na `main` do `ports-catalogue`. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
 
-A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). As outras telas em pé esperam o Victor dizer se gostou.
+A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). O Victor aprovou o desenho e a gaveta de desinstalar; as outras telas em pé ficam para o app da junção (D-031).
 
 ## O que a v2.4 traz
 
@@ -41,23 +41,22 @@ Falta medir num celular simples.
 | Notas antigas viram as novas | testado em emulador e em testes automáticos |
 | Trocar capa, voltar pra Lista de jogos, chave do SteamGridDB cifrada | testado no Odin 2 (2.3) |
 | Encaixe ao jogar, em pé, capas simples, 4000 eventos aleatórios | testado em emulador |
-| Entrar no SteamGridDB pelo site | a página abre; o login até a chave está `PENDENTE` (conta do Victor) |
+| Entrar no SteamGridDB pelo site, até a chave | testado no Odin 2 pelo Victor, com a conta dele |
 | Início em pé: nove, um e nenhum jogo, texto grande, girar, controle, tema claro, capas simples, jogar com um toque | testado em emulador, em 1080×2400 e 1080×1920 |
 | Orientação: abrir, girar (também com gaveta aberta), trocar com o app aberto, reabrir preso | testado em emulador; trocar com o app aberto, também no Odin 2 |
 | Início com o Odin em pé | testado no Odin 2, pela opção Em pé |
-| IGDB ao vivo | `PENDENTE`: precisa da chave do Victor |
-| Desinstalar no Odin | `PENDENTE`: só com um jogo que o Victor queira tirar |
+| IGDB ao vivo | fica para o app da junção (D-031) |
+| Desinstalar no Odin | testado no Odin 2 pelo Victor, com um jogo dele |
 | Abrir um jogo direto no Peanuts Native | `PENDENTE`: o Odin tem 8 GB e ele pede 12 |
 
 ## Esperando o Victor
 
-- Ver como o app fica com o aparelho em pé e dizer se as outras telas seguem esse caminho (D-029).
-- Dizer se os selos e a gaveta de desinstalar são o caminho, e conferir as escolhas da D-027.
-- Decidir quais issues fechar.
+- Ok para fechar as issues já resolvidas e comentar nas que vão para a junção.
 - Assinatura definitiva antes de publicar um APK (hoje é a chave de debug deste PC).
 
-## Próximo
+## Próximo (zerar antes da junção, D-031)
 
-- Primeiro uso e "arquivo do jogo" (o que falta da #7).
-- Versão para PC (#6): o Victor quer em Rust, e fica para depois.
-- Juntar Ports e Lista de jogos, depois das pendências dos dois.
+- Refino das animações (#14).
+- App leve em celular simples (#15).
+- Primeiro uso e arquivo do jogo (o que falta da #7).
+- Depois: juntar Ports e Lista de jogos.
