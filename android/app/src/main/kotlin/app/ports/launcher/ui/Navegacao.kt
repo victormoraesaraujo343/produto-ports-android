@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -75,6 +76,8 @@ class Navegacao {
     /** Recomp cuja peça está voando pra fenda; enquanto isso, nada mais responde. */
     var encaixando by mutableStateOf<app.ports.core.Port?>(null)
     val pecas = PecasNaTela()
+    /** Quanto o Início em pé já subiu por cima da arte, de 0 a 1. */
+    var subiu by mutableFloatStateOf(0f)
     val pilha = mutableStateListOf<Tela>(Tela.DeSecao(Secao.INICIO))
     var gaveta by mutableStateOf<Gaveta?>(null)
     val tela get() = pilha.last()

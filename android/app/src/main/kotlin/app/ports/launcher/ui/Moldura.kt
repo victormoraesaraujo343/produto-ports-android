@@ -1,5 +1,6 @@
 package app.ports.launcher.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
@@ -52,7 +53,8 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, a
     val foco = LocalFocusManager.current
     // L2 e R2 andam quatro linhas de uma vez
     SideEffect { nav.pular = { n -> repeat(4) { foco.moveFocus(if (n > 0) FocusDirection.Down else FocusDirection.Up) } } }
-    Ambiente(tomDoAmbiente(nav, d), arteDoFundo(nav, d), { if (nav.tela is Tela.DoJogo) nav.rolagem(nav.tela.toString()).value / 700f else 0f }) {
+    val emPeAgora = LocalConfiguration.current.let { it.screenHeightDp > it.screenWidthDp }
+    Ambiente(tomDoAmbiente(nav, d), arteDoFundo(nav, d), { if (nav.tela is Tela.DoJogo) nav.rolagem(nav.tela.toString()).value / 700f else if (emPeAgora && nav.tela == Tela.DeSecao(Secao.INICIO)) nav.subiu else 0f }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val emPe = maxHeight > maxWidth
             val base = LocalDensity.current
@@ -68,7 +70,7 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, a
                 val recuo by animateFloatAsState(if (encaixando) .955f else if (nav.gaveta != null) .985f else 1f, spring(.9f, 260f), label = "recuo")
                 Box(Modifier.fillMaxSize().graphicsLayer { scaleX = recuo; scaleY = recuo }) {
                     CompositionLocalProvider(LocalCamadaAtiva provides (nav.gaveta == null)) {
-                        if (emPe) Column(Modifier.fillMaxSize().safeDrawingPadding()) { Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, true) }; val anel = remember { Anel() }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela), LocalAnel provides anel) { Box(Modifier.comAnel(anel)) { AbasDeBaixo(nav) } } }
+                        if (emPe) Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) { Box(Modifier.weight(1f)) { Telas(nav, estado, d, semAnimacao, true) }; val anel = remember { Anel() }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela), LocalAnel provides anel) { Box(Modifier.comAnel(anel)) { AbasDeBaixo(nav) } } }
                         else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
                             // página de jogo, app e busca usam a tela toda: têm o próprio caminho de volta
                             AnimatedVisibility(nav.tela is Tela.DeSecao, enter = slideInVertically(tween(260, easing = Sai)) { -it } + fadeIn(tween(160)) + androidx.compose.animation.expandVertically(tween(260, easing = Sai)), exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(180))) { val anel = remember { Anel() }; CompositionLocalProvider(LocalCamada provides nav.camada(nav.tela), LocalAnel provides anel) { Box(Modifier.comAnel(anel)) { BarraDeCima(nav, d) } } }
@@ -128,7 +130,7 @@ private fun Telas(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, semAnimacao
         val camada = nav.camada(t)
         // a tela que está saindo não disputa foco com a que entra
         val anel = remember { Anel() }
-        CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (LocalCamadaAtiva.current && t == nav.tela), LocalAnel provides anel) { Box(Modifier.fillMaxSize().comAnel(anel)) {
+        CompositionLocalProvider(LocalCamada provides camada, LocalCamadaAtiva provides (LocalCamadaAtiva.current && t == nav.tela), LocalAnel provides anel) { Box(Modifier.fillMaxSize().then(if (emPe && t != Tela.DeSecao(Secao.INICIO)) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier).comAnel(anel)) {
             when {
                 t == Tela.DeSecao(Secao.AJUSTES) -> if (emPe) AjustesEmPe(d) else AjustesDeitado(d)
                 d == null -> SemLista(estado)
@@ -167,17 +169,18 @@ private fun Aviso(aviso: String?, bom: Boolean, emPe: Boolean) {
     }
 }
 
-/** Em pé, as seções ficam embaixo, no alcance do polegar. */
+/** Em pé, as seções ficam embaixo, no alcance do polegar, presas na borda como na Lista de jogos. */
 @Composable
 private fun AbasDeBaixo(nav: Navegacao) {
     val c = cores
-    Box(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp)) {
-        Row(Modifier.fillMaxWidth().relevo(24.dp, cores.planoAlto, cores.plano, 8.dp).padding(6.dp)) {
+    Column {
+        FioHorizontal()
+        Row(Modifier.fillMaxWidth().height(76.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Secao.entries.forEach { s ->
                 val ativa = s == nav.secao
                 val sobe by animateFloatAsState(if (ativa) 1f else 0f, spring(.6f, 420f), label = "aba")
                 Column(
-                    Modifier.weight(1f).height(58.dp).apertavel("s-${s.name}", raio = 18.dp, folga = (-2).dp, papel = Role.Tab, selecionado = ativa, lembrar = false) { nav.ir(s) }.then(if (ativa) Modifier.relevo(18.dp, c.sobeAlto, c.sobe, 3.dp) else Modifier),
+                    Modifier.size(84.dp, 58.dp).apertavel("s-${s.name}", raio = 16.dp, folga = 0.dp, papel = Role.Tab, selecionado = ativa, lembrar = false) { nav.ir(s) }.then(if (ativa) Modifier.relevo(16.dp, c.sobeAlto, c.sobe, 5.dp) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) { Icone(if (ativa) s.iconeAtivo else s.icone, 25.dp, if (ativa) c.texto else c.texto2, Modifier.graphicsLayer { translationY = -sobe * 1.5.dp.toPx(); scaleX = 1 + .08f * sobe; scaleY = 1 + .08f * sobe }); Texto(s.nome, Tipo.trilho, cor = if (ativa) c.texto else c.texto2, linhas = 1) }
             }

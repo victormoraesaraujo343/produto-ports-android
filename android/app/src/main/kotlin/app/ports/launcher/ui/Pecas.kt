@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -117,10 +118,13 @@ fun BotaoTexto(
 }
 
 @Composable
-fun BotaoIcone(icone: Int, rotulo: String, foco: String, modifier: Modifier = Modifier, fundo: Boolean = true, inicial: Boolean = false, reserva: String? = null, aoApertar: () -> Unit) = Box(
+fun BotaoIcone(icone: Int, rotulo: String, foco: String, modifier: Modifier = Modifier, fundo: Boolean = true, inicial: Boolean = false, conta: Int = 0, reserva: String? = null, aoApertar: () -> Unit) = Box(
     modifier.size(50.dp).apertavel(foco, inicial, rotulo = rotulo, reserva = reserva, aoApertar = aoApertar).then(if (fundo) Modifier.relevo(14.dp, cores.sobeAlto, cores.sobe, 5.dp) else Modifier),
     contentAlignment = Alignment.Center,
-) { Icone(icone) }
+) {
+    Icone(icone)
+    if (conta > 0) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).heightIn(min = 17.dp).widthIn(min = 17.dp).clip(CircleShape).background(cores.prim).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) { Texto("$conta", Tipo.trilho, cor = cores.naPrim, linhas = 1) }
+}
 
 /** Linha que se aperta: ícone, texto e o que houver à direita. */
 @Composable
