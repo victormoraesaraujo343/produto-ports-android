@@ -4,7 +4,7 @@ import android.content.Context
 import app.ports.core.Plataformas
 import app.ports.core.Port
 import app.ports.core.Validade
-import app.ports.core.Vereditos
+import app.ports.core.Selos
 import app.ports.launcher.BuildConfig
 import org.json.JSONException
 import org.json.JSONObject
@@ -84,7 +84,7 @@ class CatalogoOnline(private val contexto: Context) {
             aiFlag = o.optBoolean("aiFlag", false),
             testado = o.optBoolean("tested", false) || o.optString("source") == "curated",
             atualizadoEm = o.optJSONObject("stats")?.optTexto("pushedAt"),
-            avaliacao = Vereditos.avaliacao(o.optTexto("status"), o.optTexto("source")),
+            avaliacao = Selos.avaliacao(o.optTexto("status"), o.optTexto("source")),
         )
     }
 

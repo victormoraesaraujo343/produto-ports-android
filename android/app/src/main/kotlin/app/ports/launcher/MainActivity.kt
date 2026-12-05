@@ -1,5 +1,10 @@
 package app.ports.launcher
 
+import app.ports.core.PastaDoJogo
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Box
@@ -112,7 +117,9 @@ class MainActivity : ComponentActivity(), Acoes {
             // o aviso espera o jogador voltar pra começar a contar
             LaunchedEffect(aviso, naTela) { if (aviso != null && naTela) { sons.pedir(if (avisoBom) Som.PRONTO else Som.ERRO); delay(5000); aviso = null; avisoBom = false } }
             val pronto = estado as? EstadoCatalogo.Pronto
-            val d = remember(pronto, repo.ajustes.mostrarIA, voltas) { pronto?.let(::preparar) }
+            // agrupar e ordenar os 549 jogos acontece a cada logo que chega: fora da linha que desenha a tela
+            val mostrarIA = repo.ajustes.mostrarIA
+            val d by produceState<Dados?>(null, pronto, mostrarIA, voltas) { value = pronto?.let { p -> withContext(Dispatchers.Default) { preparar(p, mostrarIA) } } }
             dados = d
             LaunchedEffect(pedido, d) { val id = pedido ?: return@LaunchedEffect; d?.jogoDe(id)?.let { pedido = null; if (nav.encaixando == null) nav.mostrarDeFora(it.chave, id) } }
             BackHandler(enabled = nav.podeVoltar) { nav.voltar() }
@@ -135,11 +142,11 @@ class MainActivity : ComponentActivity(), Acoes {
         m.isTouchExplorationEnabled || m.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any { it.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT != 0 }
     }
 
-    private fun preparar(p: EstadoCatalogo.Pronto): Dados {
+    private fun preparar(p: EstadoCatalogo.Pronto, mostrarIA: Boolean): Dados {
         // o que já está instalado nunca some da lista por causa de um filtro
-        val visiveis = p.ports.filter { repo.ajustes.mostrarIA || !it.port.aiFlag || it.versaoInstalada != null }
+        val visiveis = p.ports.filter { mostrarIA || !it.port.aiFlag || it.versaoInstalada != null }
         val jogos = Jogos.agrupar(visiveis, repo::usoDe)
-        return Dados(jogos, p.apps, jogos.filter { it.principal.versaoInstalada != null }.sortedByDescending { repo.usoDe(it.principal.port.id) }, p.atualizadoEm)
+        return Dados(jogos, p.apps, jogos.filter { it.principal.versaoInstalada != null }.sortedByDescending { repo.usoDe(it.principal.port.id) }, p.atualizadoEm).also { it.sugeridos; it.consoles }
     }
 
     override fun onResume() {
@@ -164,6 +171,8 @@ class MainActivity : ComponentActivity(), Acoes {
 
     /** O jogo já cobriu a tela: a volta encontra o launcher como ele era, e não o fim escuro do encaixe. */
     override fun onStop() { super.onStop(); nav.saiu(); if (nav.encaixando != null && aberta != null) soltarPeca() }
+
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_UI_HIDDEN) repo.imagens.aliviar() }
 
     override fun onDestroy() { super.onDestroy(); sons.soltar() }
 
@@ -200,8 +209,23 @@ class MainActivity : ComponentActivity(), Acoes {
     }
     private fun pedirPermissao(paraQue: String) { esperando = paraQue; nav.mostrar(Gaveta.Permissao) }
     override fun cancelar(id: String) = repo.cancelar(id)
-    override fun remover(id: String) = repo.remover(id)
-    override fun removerApp(id: String) = repo.removerApp(id)
+    override fun remover(id: String) {
+        val p = dados?.recomp(id) ?: return
+        if (p.port.appMulti != null) repo.tirarDaBiblioteca(id) else dados?.jogoDe(id)?.let { nav.mostrar(Gaveta.Desinstalar(it.chave, id)) }
+    }
+    override fun removerApp(id: String) = nav.mostrar(Gaveta.DesinstalarApp(id))
+
+    private var pastaPedida: Pair<PastaDoJogo, (Uri?) -> Unit>? = null
+    private val escolherPasta = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val (p, aoTerminar) = pastaPedida ?: return@registerForActivityResult
+        pastaPedida = null
+        val uri = r.data?.data
+        if (uri != null && repo.pastas.recebida(uri, p)) aoTerminar(uri) else { if (uri != null) { avisoBom = false; aviso = "Essa não é a pasta ${p.caminho}. Nada foi apagado." }; aoTerminar(null) }
+    }
+    override fun pedirPasta(p: PastaDoJogo, aoTerminar: (Uri?) -> Unit) {
+        pastaPedida = p to aoTerminar
+        try { escolherPasta.launch(repo.pastas.pedido(p)) } catch (_: ActivityNotFoundException) { pastaPedida = null; avisoBom = false; aviso = "Este aparelho não tem o seletor de pastas do Android" }
+    }
     override fun atualizarTodos() { if (repo.podeInstalar()) lifecycleScope.launch { repo.atualizarTodos() } else pedirPermissao(TODAS) }
     override fun entrarNoSteamGrid() = EntrarActivity.abrirSteamGrid(this)
     override fun recarregar() { lifecycleScope.launch { repo.atualizar(forcar = true) } }

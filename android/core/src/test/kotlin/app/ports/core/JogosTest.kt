@@ -11,7 +11,7 @@ class JogosTest {
         estrelas: Int? = null,
         testado: Boolean = false,
         atualizadoEm: String? = null,
-        nivel: Nivel? = null,
+        selo: Selo? = null,
     ) = PortNaTela(
         Port(
             id = id, titulo = titulo, nomePort = "", plataforma = "PC", repo = "",
@@ -20,7 +20,7 @@ class JogosTest {
         ),
         Estado.DISPONIVEL,
         null,
-        veredito = nivel?.let { Veredito(it, "", "") },
+        selo = selo,
     )
 
     private fun instalada(p: PortNaTela) = p.copy(estado = Estado.PRONTO, versaoInstalada = "1.0")
@@ -114,28 +114,23 @@ class JogosTest {
         assertTrue(Jogos.chave("Final Fantasy VII") != Jogos.chave("Final Fantasy VIII"))
     }
 
-    @Test fun `o melhor veredito vem antes de testado e estrelas`() {
-        val naoRoda = porta("a", estrelas = 999, testado = true, nivel = Nivel.NAO_RODA)
-        val vale = porta("b")
-        assertEquals("b", Jogos.sugerida(listOf(naoRoda, vale)).port.id)
+    private fun de(s: Situacao, q: Quem = Quem.PROJETO) = Selo(s, q)
+
+    @Test fun `o melhor selo vem antes de testado e estrelas`() {
+        val naoFunciona = porta("a", estrelas = 999, testado = true, selo = de(Situacao.NAO_FUNCIONA, Quem.APARELHO))
+        val deve = porta("b", selo = de(Situacao.DEVE_FUNCIONAR))
+        assertEquals("b", Jogos.sugerida(listOf(naoFunciona, deve)).port.id)
     }
 
-    @Test fun `a ordem de veredito e vale, ressalvas, sem avaliacao, cedo, pede mais, nao vale, nao roda`() {
-        val ordem = listOf(Nivel.VALE, Nivel.RESSALVAS, null, Nivel.CEDO, Nivel.PEDE_MAIS, Nivel.NAO_VALE, Nivel.NAO_RODA)
-        val embaralhados = ordem.reversed().mapIndexed { i, n -> porta("p$i", nivel = n) }
-        val ordenados = embaralhados.sortedWith(Jogos.ordemDeSugestao).map { it.veredito?.nivel }
+    @Test fun `a ordem dos selos, com o desconhecido no meio e a falta de memoria depois do experimental`() {
+        val ordem = listOf(de(Situacao.FUNCIONA, Quem.VOCE), de(Situacao.DEVE_FUNCIONAR), de(Situacao.EM_PARTE), null, de(Situacao.EXPERIMENTAL), de(Situacao.EM_PARTE, Quem.APARELHO), de(Situacao.NAO_FUNCIONA, Quem.APARELHO))
+        val ordenados = ordem.reversed().mapIndexed { i, s -> porta("p$i", selo = s) }.sortedWith(Jogos.ordemDeSugestao).map { it.selo }
         assertEquals(ordem, ordenados)
     }
 
-    @Test fun `sem veredito conta como sem avaliacao, antes de cedo`() {
-        val semVeredito = porta("a", titulo = "Doom")
-        val cedo = porta("b", titulo = "Doom", nivel = Nivel.CEDO, testado = true)
-        assertEquals("a", Jogos.sugerida(listOf(cedo, semVeredito)).port.id)
-    }
-
-    @Test fun `dentro do mesmo veredito continua valendo testado`() {
-        val a = porta("a", titulo = "Doom", nivel = Nivel.VALE, estrelas = 100)
-        val b = porta("b", titulo = "Doom", nivel = Nivel.VALE, testado = true)
+    @Test fun `dentro do mesmo selo continua valendo testado`() {
+        val a = porta("a", titulo = "Doom", selo = de(Situacao.DEVE_FUNCIONAR), estrelas = 100)
+        val b = porta("b", titulo = "Doom", selo = de(Situacao.DEVE_FUNCIONAR), testado = true)
         assertEquals("b", Jogos.sugerida(listOf(a, b)).port.id)
     }
 

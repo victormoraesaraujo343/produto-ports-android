@@ -227,6 +227,30 @@
 
 **Decisão:** as chaves do SteamGridDB e do IGDB ficam cifradas com o Android Keystore (`Cofre`). A que já estava salva em texto puro é trazida, conferida e só então apagada. O backup do Android leva só ajustes, notas, uso e escolhas. Dá pra conectar o SteamGridDB entrando no site: o app reconhece a chave na página e não vê o que se digita.
 
+## D-027 — Selos: funciona neste aparelho?
+
+**Status:** aceita (pedido do Victor, pelo chat Odin) · **Data:** 2026-12-04 · substitui a D-013 e a D-014 nos nomes
+
+**Decisão:** sai "Vale a pena", que parecia nota do jogo. O selo fala só do funcionamento: **Funciona** (o jogador marcou), **Deve funcionar** (o projeto diz que dá para jogar e o aparelho atende), **Em parte**, **Experimental** e **Não funciona aqui**. Sempre com quem falou: "Segundo o projeto" ou "Você marcou". Sem informação, sem selo. A pergunta ao jogador é "Funcionou aqui?", e as notas antigas continuam valendo.
+
+**Escolhas da IA, a conferir:**
+- **Falta de memória** não é selo próprio. O jogável desce para "Em parte" e o motivo aparece ("Pede 12 GB de memória, o seu tem 8"). Não impede instalar.
+- **Parado há mais de um ano** deixou de rebaixar: a data não diz que o jogo falha. Ela continua visível na ficha.
+- "Não funcionou" marcado pelo jogador não impede abrir nem instalar. Só o que o aparelho não atende impede.
+
+## D-028 — Desinstalar com escolha do que sai
+
+**Status:** aceita (pedido do Victor, #10) · **Data:** 2026-12-04
+
+**Decisão:** uma gaveta mostra cada recomp instalada do jogo e os arquivos dele, com caixa e tamanho. A recomp vem marcada; os arquivos, não. O botão diz quanto libera.
+
+- A pasta só aparece quando o projeto a declara no README. São 30 ports, em `game-folders.json` no `ports-catalogue`, escrito à mão. Nunca se adivinha.
+- O acesso é pela tela de pastas do Android: o jogador confirma, e o app só alcança aquela pasta. Se ele escolher outra, nada acontece. O app não pede acesso a todos os arquivos.
+- As pastas só são apagadas depois que o Android desinstalou tudo o que foi marcado. Dizer não em qualquer pergunta mantém tudo.
+- O aviso do progresso diz se ele fica, sai ou se o projeto não conta.
+
+**Limite:** o tamanho da recomp é o do app instalado. O que ela guardou no espaço dela sai junto, mas o Android não conta quanto é.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

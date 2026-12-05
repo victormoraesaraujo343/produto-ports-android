@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.ports.core.Nivel
+import app.ports.core.Situacao
 import app.ports.launcher.R
 import kotlin.math.cos
 import kotlin.math.sin
@@ -43,11 +43,11 @@ class Cores(
     val bom: Color, val meio: Color, val ruim: Color, val neutro: Color,
     val casca: Color, val cascaFio: Color, val sulco: Color,
 ) {
-    fun de(n: Nivel): Color = when (n) {
-        Nivel.VALE -> bom
-        Nivel.RESSALVAS, Nivel.PEDE_MAIS -> meio
-        Nivel.CEDO, Nivel.SEM_AVALIACAO -> neutro
-        Nivel.NAO_VALE, Nivel.NAO_RODA -> ruim
+    fun de(s: Situacao): Color = when (s) {
+        Situacao.FUNCIONA, Situacao.DEVE_FUNCIONAR -> bom
+        Situacao.EM_PARTE -> meio
+        Situacao.EXPERIMENTAL -> neutro
+        Situacao.NAO_FUNCIONA -> ruim
     }
 }
 

@@ -60,7 +60,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.ports.core.Estado
 import app.ports.core.JogoNaTela
-import app.ports.core.Nivel
 import app.ports.core.PortNaTela
 import app.ports.core.Tamanhos
 import app.ports.launcher.R
@@ -163,7 +162,7 @@ fun DescobrirDeitado(d: Dados) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.width(204.dp).fillMaxHeight(), nav.lista("filtros"), contentPadding = PaddingValues(MargemLado - 12.dp, 4.dp, 12.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item { ItemLateral("Todos", "f-todos", nav.filtro == FiltroLista.TODOS && nav.console == null, n = d.jogos.size) { nav.filtrar(FiltroLista.TODOS, null) } }
-                item { ItemLateral("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE, n = d.jogos.count { it.principal.veredito?.nivel == Nivel.VALE }) { nav.filtrar(FiltroLista.VALE, null) } }
+                item { ItemLateral("Deve funcionar", "f-funciona", nav.filtro == FiltroLista.FUNCIONA, n = remember(d) { d.jogos.count(::funciona) }) { nav.filtrar(FiltroLista.FUNCIONA, null) } }
                 item { ItemLateral("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS, n = d.apps.size) { nav.filtrar(FiltroLista.VARIOS, null) } }
                 item { Box(Modifier.padding(12.dp, 8.dp)) { FioHorizontal() } }
                 items(d.consoles, key = { it.first }) { (nome, n) -> ItemLateral(nome, "c-$nome", nav.console == nome, n = n) { nav.filtrar(FiltroLista.TODOS, nome) } }
@@ -176,7 +175,7 @@ fun DescobrirDeitado(d: Dados) {
         }
         // o nome inteiro de quem está em foco: na grade ele não cabe
         val foco = focoDaTela()?.takeIf { it.startsWith("j-") }?.let { d.jogo(it.removePrefix("j-")) }
-        BarraDeDicas(Botao.A to "Abrir", Botao.X to "Buscar", Botao.MENU to "Opções") { foco?.principal?.let { p -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1); p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) } } } }
+        BarraDeDicas(Botao.A to "Abrir", Botao.X to "Buscar", Botao.MENU to "Opções") { foco?.principal?.let { p -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1); p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) }; EtiquetaDoSelo(p.selo, comQuem = true) } } }
     }
 }
 
@@ -187,13 +186,13 @@ fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier) 
     val foco = "j-${j.chave}"
     val focado = emFoco(foco) && comControle
     Column(
-        modifier.fillMaxWidth().apertavel(foco, inicial, raio = 18.dp, rotulo = "${p.titulo}, ${p.veredito?.rotulo.orEmpty()}", folga = (-3).dp, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }) { nav.abrir(Tela.DoJogo(j.chave)) }.padding(8.dp, 10.dp, 8.dp, 9.dp),
+        modifier.fillMaxWidth().apertavel(foco, inicial, raio = 18.dp, rotulo = listOfNotNull(p.titulo, p.selo?.situacao?.nome).joinToString(", "), folga = (-3).dp, aoSegurar = { nav.mostrar(Gaveta.Opcoes(j.chave, p.port.id)) }) { nav.abrir(Tela.DoJogo(j.chave)) }.padding(8.dp, 10.dp, 8.dp, 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
             Objeto(p.port, 94.dp, destaque = focado)
-            // o veredito fica na peça: ícone com cor; a palavra vem no foco e na página do jogo
-            p.veredito?.let { v -> Box(Modifier.offset(6.dp, 5.dp).relevo(14.dp, cores.sobeAlto, cores.sobe, 5.dp).padding(5.dp)) { Icone(iconeDe(v.nivel), 18.dp, cores.de(v.nivel)) } }
+            // na peça, só o ícone; a palavra e quem falou vêm na barra de baixo e na página
+            p.selo?.let { v -> Box(Modifier.offset(6.dp, 5.dp).relevo(14.dp, cores.sobeAlto, cores.sobe, 5.dp).padding(5.dp)) { Icone(iconeDe(v.situacao), 18.dp, cores.de(v.situacao)) } }
             if (p.instalado) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-4).dp).relevo(12.dp, cores.primAlto, cores.prim, 5.dp).padding(4.dp)) { Icone(R.drawable.ph_check, 14.dp, cores.naPrim) }
         }
         Texto(p.titulo, Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.padding(top = 9.dp), linhas = 1)
@@ -268,7 +267,7 @@ private fun FichaDaRecomp(j: JogoNaTela, p: PortNaTela) {
             Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Texto(p.titulo, Tipo.subtitulo, linhas = 3)
                 p.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }
-                SeloVeredito(p.veredito)
+                EtiquetaDoSelo(p.selo); p.selo?.quem?.texto?.let { Texto(it, Tipo.miudo, cor = cores.texto2) }
             }
         }
         val fatos = listOfNotNull(
@@ -293,7 +292,7 @@ private fun FichaDoApp(a: AppNaTela) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(84.dp).relevo(20.dp, cores.sobeAlto, cores.sobe, 5.dp), contentAlignment = Alignment.Center) { Icone(R.drawable.ph_stack_duotone, 46.dp) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Texto(a.nome, Tipo.subtitulo, linhas = 2); Texto("${a.jogos.size} jogos, ${a.tamanho.replace('.', ',')}", Tipo.corpo, cor = cores.texto2); SeloVeredito(vereditoDoApp(a)) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Texto(a.nome, Tipo.subtitulo, linhas = 2); Texto("${a.jogos.size} jogos, ${a.tamanho.replace('.', ',')}", Tipo.corpo, cor = cores.texto2); oQueSaberDoApp(a)?.let { (cor, t) -> Texto(t, Tipo.miudo, cor = cor) } }
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

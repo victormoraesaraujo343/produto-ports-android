@@ -1,5 +1,8 @@
 package app.ports.launcher.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -9,7 +12,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.ports.core.JogoNaTela
-import app.ports.core.Nivel
+import app.ports.core.Jogos
 import app.ports.core.Plataformas
 import app.ports.core.PortNaTela
 import app.ports.launcher.R
@@ -38,6 +41,9 @@ sealed interface Gaveta {
     data object Consoles : Gaveta
     /** As recomps do mesmo jogo, pra escolher qual instalar ou jogar. */
     data class Recomps(val chave: String) : Gaveta
+    /** O que sai do aparelho: as recomps instaladas do jogo e os arquivos dele. `id` já vem marcada. */
+    data class Desinstalar(val chave: String, val id: String) : Gaveta
+    data class DesinstalarApp(val id: String) : Gaveta
     data object SteamGridDB : Gaveta
     data object ChaveCapas : Gaveta
     data object ChaveIgdb : Gaveta
@@ -48,7 +54,7 @@ sealed interface Gaveta {
     data class Imagem(val urls: List<String>, val indice: Int) : Gaveta
 }
 
-enum class FiltroLista { TODOS, VALE, VARIOS }
+enum class FiltroLista { TODOS, FUNCIONA, VARIOS }
 
 /** O que as telas mostram, já filtrado e agrupado. */
 class Dados(val jogos: List<JogoNaTela>, val apps: List<AppNaTela>, val instalados: List<JogoNaTela>, val atualizadoEm: String?) {
@@ -56,15 +62,13 @@ class Dados(val jogos: List<JogoNaTela>, val apps: List<AppNaTela>, val instalad
     fun jogo(chave: String) = porChave[chave]
     fun jogoDe(id: String) = jogos.find { j -> j.fontes.any { it.port.id == id } }
     fun recomp(id: String): PortNaTela? = jogos.firstNotNullOfOrNull { j -> j.fontes.find { it.port.id == id } }
-    /** Melhor veredito primeiro, depois o mais conhecido. */
-    val sugeridos by lazy { jogos.sortedWith(compareBy<JogoNaTela> { ordemDoNivel(it.principal.veredito?.nivel) }.thenBy { it.principal.port.plataforma in foraDoConsole }.thenByDescending { j -> j.fontes.maxOf { it.port.estrelas ?: -1 } }) }
+    /** O que funciona melhor aqui primeiro, depois o mais conhecido. */
+    val sugeridos by lazy { jogos.sortedWith(compareBy<JogoNaTela> { Jogos.ordemDoSelo(it.principal.selo) }.thenBy { it.principal.port.plataforma in foraDoConsole }.thenByDescending { j -> j.fontes.maxOf { it.port.estrelas ?: -1 } }) }
     val consoles by lazy { jogos.groupingBy { it.principal.port.plataforma }.eachCount().toList().sortedWith(compareBy<Pair<String, Int>> { it.first == Plataformas.OUTROS }.thenByDescending { it.second }) }
 }
 
-/** O app é de recomps: com o mesmo veredito, o que veio de console aparece antes do que já era de PC. */
+/** O app é de recomps: com o mesmo selo, o que veio de console aparece antes do que já era de PC. */
 private val foraDoConsole = setOf("PC", "Outros")
-
-fun ordemDoNivel(n: Nivel?) = listOf(Nivel.VALE, Nivel.RESSALVAS, Nivel.SEM_AVALIACAO, Nivel.CEDO, Nivel.PEDE_MAIS, Nivel.NAO_VALE, Nivel.NAO_RODA).indexOf(n ?: Nivel.SEM_AVALIACAO)
 
 /** Onde o jogador está. Vive na Activity, então sobrevive a abrir um jogo e voltar. */
 class Navegacao {
@@ -91,11 +95,18 @@ class Navegacao {
     val escolhas = androidx.compose.runtime.mutableStateMapOf<String, String>()
 
     private val camadas = HashMap<String, Camada>()
-    private val listas = HashMap<String, LazyListState>()
-    private val grades = HashMap<String, LazyGridState>()
+    private val lugares = HashMap<String, Lugar>()
     fun camada(t: Any) = camadas.getOrPut(t.toString()) { Camada() }
-    fun lista(nome: String) = listas.getOrPut(nome) { LazyListState() }
-    fun grade(nome: String) = grades.getOrPut(nome) { LazyGridState() }
+    /** Onde cada lista parou. O estado dela vive só enquanto está na tela: guardado, seguraria a tela fechada inteira, com as imagens. */
+    @Composable fun lista(nome: String): LazyListState {
+        val l = lugares.getOrPut(nome) { Lugar() }
+        return l.usar(remember(l) { l.agora.let { (i, folga) -> LazyListState(i, folga) } }, { it.firstVisibleItemIndex to it.firstVisibleItemScrollOffset }) { it.requestScrollToItem(0) }
+    }
+    @Composable fun grade(nome: String): LazyGridState {
+        val l = lugares.getOrPut(nome) { Lugar() }
+        return l.usar(remember(l) { l.agora.let { (i, folga) -> LazyGridState(i, folga) } }, { it.firstVisibleItemIndex to it.firstVisibleItemScrollOffset }) { it.requestScrollToItem(0) }
+    }
+    fun doTopo(nome: String) { lugares[nome]?.doTopo() }
     private val rolagens = HashMap<String, ScrollState>()
     fun rolagem(nome: String) = rolagens.getOrPut(nome) { ScrollState(0) }
 
@@ -111,8 +122,8 @@ class Navegacao {
     val camadaAtual get() = camada(if (gaveta != null) "gaveta" else tela)
 
     /** Lista nova começa do começo: sem isso ela fica presa no item que estava no topo. */
-    fun filtrar(f: FiltroLista = filtro, c: String? = console) { if (f != filtro || c != console) { filtro = f; console = c; grade("jogos").requestScrollToItem(0) } }
-    fun buscar(t: String) { if (t != busca) { busca = t; lista("busca").requestScrollToItem(0) } }
+    fun filtrar(f: FiltroLista = filtro, c: String? = console) { if (f != filtro || c != console) { filtro = f; console = c; doTopo("jogos") } }
+    fun buscar(t: String) { if (t != busca) { busca = t; doTopo("busca") } }
     var primeiraDaEstante: String? = null
 
     /* Se o Android fechar o launcher com um jogo aberto, a volta é no mesmo lugar. */
@@ -134,7 +145,7 @@ class Navegacao {
     fun vizinha(n: Int) { if (gaveta == null) Secao.entries.let { ir(it[(secao.ordinal + n + it.size) % it.size]) } }
     fun abrir(t: Tela) { gaveta = null; if (t == tela) return; som(Som.CONFIRMAR); rumo = 2; nova(t); pilha.add(t) }
     /** Entrar numa tela é começar dela: sem o foco e a rolagem da última visita. */
-    private fun nova(t: Tela) { camadas[t.toString()] = Camada(); rolagens.remove(t.toString()) }
+    private fun nova(t: Tela) { camadas[t.toString()] = Camada(); rolagens.remove(t.toString()); lugares.keys.removeAll { it.startsWith(t.toString()) } }
     fun mostrar(g: Gaveta) { som(if (g is Gaveta.NaoAbriu) Som.ERRO else Som.CONFIRMAR); camadas["gaveta"] = Camada(); gaveta = g }
     fun inicio() { gaveta = null; antesDeFora = null; if (tela != Tela.DeSecao(Secao.INICIO)) { rumo = -2; pilha.clear(); pilha.add(Tela.DeSecao(Secao.INICIO)); camada(tela).refocar() } }
     /** O que estava aberto antes de outro app pedir uma página. Enquanto ela está na frente, voltar sai pro outro app. */
@@ -164,6 +175,22 @@ class Navegacao {
     }
 }
 
+/** Onde uma lista parou: o primeiro item à vista e quanto dele já passou. Enquanto ela está na tela, pergunta a ela. */
+class Lugar(private var parado: Pair<Int, Int> = 0 to 0) {
+    private var vivo: (() -> Pair<Int, Int>)? = null
+    private var subir: (() -> Unit)? = null
+    val agora get() = vivo?.invoke() ?: parado
+    /** Lista nova começa do começo, esteja ela na tela ou não. */
+    fun doTopo() { parado = 0 to 0; subir?.invoke() }
+    @Composable fun <E> usar(e: E, ler: (E) -> Pair<Int, Int>, topo: (E) -> Unit): E {
+        DisposableEffect(this, e) {
+            val f = { ler(e) }; val t = { topo(e) }; vivo = f; subir = t
+            onDispose { parado = f(); if (vivo === f) { vivo = null; subir = null } }
+        }
+        return e
+    }
+}
+
 /** O que as telas pedem; quem faz é a Activity. */
 interface Acoes {
     fun jogar(id: String)
@@ -173,8 +200,11 @@ interface Acoes {
     /** Instala ou atualiza o app de vários jogos inteiro, sem pôr jogo nenhum na biblioteca. */
     fun instalarApp(a: AppNaTela)
     fun cancelar(id: String)
+    /** Abre a gaveta que pergunta o que sai. Um jogo de app de vários jogos só sai da biblioteca. */
     fun remover(id: String)
     fun removerApp(id: String)
+    /** Pede ao Android o acesso à pasta; `aoTerminar` só recebe a que é mesmo a do jogo. */
+    fun pedirPasta(p: app.ports.core.PastaDoJogo, aoTerminar: (android.net.Uri?) -> Unit)
     fun pagina(url: String)
     fun atualizarTodos()
     fun recarregar()

@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import app.ports.core.Avaliacao
 import app.ports.core.Estado
 import app.ports.core.JogoNaTela
-import app.ports.core.Nivel
 import app.ports.core.PortNaTela
 import app.ports.core.Quando
 import app.ports.launcher.R
@@ -140,7 +139,7 @@ private fun Fatos(p: PortNaTela) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         p.port.ano?.let { Texto("$it", Tipo.corpo.copy(fontWeight = Tipo.forte.fontWeight)) }
         p.console?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }
-        SeloVeredito(p.veredito)
+        EtiquetaDoSelo(p.selo, comQuem = true)
     }
 }
 
@@ -185,7 +184,8 @@ private fun Quadro(url: String, alto: Dp, foco: String, rotulo: String, aoRecusa
     LaunchedEffect(url) {
         if (img == null) img = repo.imagens.grande(url, LARGURA_DO_QUADRO)
         val i = img
-        if (i == null) { falhou = true; for (espera in longArrayOf(2_000, 8_000, 30_000)) { delay(espera); img = repo.imagens.grande(url, LARGURA_DO_QUADRO); if (img != null) break }; falhou = img == null } else if (minOf(i.width, i.height) < 120) aoRecusar()
+        if (i == null && repo.imagens.morta(url)) aoRecusar()
+        else if (i == null) { falhou = true; for (espera in longArrayOf(2_000, 8_000, 30_000)) { delay(espera); img = repo.imagens.grande(url, LARGURA_DO_QUADRO); if (img != null) break }; falhou = img == null } else if (minOf(i.width, i.height) < 120) aoRecusar()
     }
     val larga = img?.let { (it.width.toFloat() / it.height).coerceIn(.62f, 1.9f) } ?: (16f / 9f)
     Box(
@@ -214,8 +214,8 @@ private fun CardDaRecomp(j: JogoNaTela, p: PortNaTela, modifier: Modifier) {
             Texto(p.port.appMulti?.nome ?: p.port.nomePort, Tipo.secao, linhas = 2)
             val sub = deQuem(p)
             if (sub.isNotEmpty()) Texto(sub, Tipo.corpo, cor = cores.texto2)
-            // estado e data já estão na ficha: o motivo só entra quando diz outra coisa (D-014)
-            p.veredito?.takeIf { it.nivel == Nivel.PEDE_MAIS || it.nivel == Nivel.NAO_RODA || LocalRepositorio.current.notaDe(p.port.id) != null }?.let { Texto(it.motivo, Tipo.corpo, cor = cores.de(it.nivel)) }
+            // o que o aparelho não atende: vale ler antes de instalar
+            (p.selo?.takeIf { it.impede }?.motivo?.let { it to cores.ruim } ?: p.aviso?.let { it to cores.meio })?.let { (t, cor) -> Texto(t, Tipo.corpo, cor = cor) }
         }
         Column {
             Linha("Página do projeto", "pagina", icone = R.drawable.ph_github_logo, corIcone = cores.texto2, aoApertar = { acoes.pagina(paginaDe(p)) }) { Icone(R.drawable.ph_arrow_square_out, 18.dp, cores.texto2) }

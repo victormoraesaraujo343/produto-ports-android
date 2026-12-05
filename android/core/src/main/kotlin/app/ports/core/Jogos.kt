@@ -31,24 +31,23 @@ object Jogos {
     }
 
     /**
-     * Ordem de sugestão: melhor veredito primeiro (sem veredito conta como sem
-     * avaliação); depois testado, estrelas, data mais nova e id. O veredito vem
-     * antes do testado porque o jogador decide pelo que roda no aparelho dele.
+     * Ordem de sugestão: o que funciona melhor aqui primeiro; depois testado, estrelas, data mais
+     * nova e id. O selo vem antes do testado porque o jogador decide pelo que roda no aparelho dele.
      */
-    internal val ordemDeSugestao: Comparator<PortNaTela> = compareBy<PortNaTela> { rankVeredito(it.veredito?.nivel) }
+    internal val ordemDeSugestao: Comparator<PortNaTela> = compareBy<PortNaTela> { ordemDoSelo(it.selo) }
         .thenByDescending { it.port.testado }
         .thenByDescending { it.port.estrelas ?: -1 }
         .thenComparator { a, b -> dataMaisNovaPrimeiro(a.port.atualizadoEm, b.port.atualizadoEm) }
         .thenBy { it.port.id }
 
-    private fun rankVeredito(nivel: Nivel?): Int = when (nivel ?: Nivel.SEM_AVALIACAO) {
-        Nivel.VALE -> 0
-        Nivel.RESSALVAS -> 1
-        Nivel.SEM_AVALIACAO -> 2
-        Nivel.CEDO -> 3
-        Nivel.PEDE_MAIS -> 4
-        Nivel.NAO_VALE -> 5
-        Nivel.NAO_RODA -> 6
+    /** Sem selo fica no meio: não se sabe. Faltar memória vale menos do que ser experimental. */
+    fun ordemDoSelo(s: Selo?): Int = when (s?.situacao) {
+        Situacao.FUNCIONA -> 0
+        Situacao.DEVE_FUNCIONAR -> 1
+        Situacao.EM_PARTE -> if (s.quem == Quem.APARELHO) 5 else 2
+        null -> 3
+        Situacao.EXPERIMENTAL -> 4
+        Situacao.NAO_FUNCIONA -> 6
     }
 
     /** Data ISO mais nova primeiro; sem data vai pro fim. */

@@ -34,8 +34,8 @@ const ANDROID_NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 const COR = '#FFFFFFFF';
 
 const PHOSPHOR_ICONES = {
-  regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'thumbs-up', 'thumbs-down', 'hand-palm', 'swap', 'info', 'backspace', 'warning-circle', 'sign-out', 'key', 'user-circle', 'paint-brush', 'images', 'image', 'moon', 'vibrate', 'circle', 'stack', 'clock'],
-  fill: ['house', 'compass', 'books', 'gear-six', 'play', 'seal-check', 'warning-circle', 'hourglass-medium', 'prohibit', 'thumbs-up', 'thumbs-down', 'hand-palm', 'question', 'memory', 'check-circle'],
+  regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'swap', 'info', 'backspace', 'warning-circle', 'sign-out', 'key', 'user-circle', 'paint-brush', 'images', 'image', 'moon', 'vibrate', 'circle', 'stack', 'clock', 'check-circle', 'prohibit', 'square', 'folder', 'folder-open'],
+  fill: ['house', 'compass', 'books', 'gear-six', 'play', 'seal-check', 'warning-circle', 'prohibit', 'check-circle', 'flask', 'check-square'],
   duotone: ['speaker-high', 'image', 'arrows-clockwise', 'game-controller', 'pulse', 'stack', 'wrench', 'package', 'wifi-slash', 'magnifying-glass', 'image-broken'],
 };
 const SUFIXO = { regular: '', fill: '-fill', duotone: '-duotone' };

@@ -14,14 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.ports.core.JogoNaTela
-import app.ports.core.Nivel
-import app.ports.core.Veredito
+import app.ports.core.Situacao
 import app.ports.launcher.R
 import app.ports.launcher.dados.AppNaTela
 
-fun filtrados(d: Dados, nav: Navegacao) = d.sugeridos.filter { j -> (nav.filtro != FiltroLista.VALE || j.principal.veredito?.nivel == Nivel.VALE) && (nav.console == null || j.fontes.any { it.port.plataforma == nav.console }) }
+/** O que o projeto diz que dá pra jogar e o que o jogador já viu funcionar. */
+fun funciona(j: JogoNaTela) = j.principal.selo?.situacao.let { it == Situacao.FUNCIONA || it == Situacao.DEVE_FUNCIONAR }
+
+fun filtrados(d: Dados, nav: Navegacao) = d.sugeridos.filter { j -> (nav.filtro != FiltroLista.FUNCIONA || funciona(j)) && (nav.console == null || j.fontes.any { it.port.plataforma == nav.console }) }
 
 /** Em pé: filtros em linha e uma coluna de cartões. Deitado é `DescobrirDeitado`. */
 @Composable
@@ -33,7 +36,7 @@ fun DescobrirEmPe(d: Dados) {
         Busca(Modifier.fillMaxWidth().padding(horizontal = 18.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(18.dp, 8.dp, 18.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Filtro("Todos", "f-todos", nav.filtro == FiltroLista.TODOS) { nav.filtrar(FiltroLista.TODOS) }
-            Filtro("Vale a pena", "f-vale", nav.filtro == FiltroLista.VALE) { nav.filtrar(FiltroLista.VALE) }
+            Filtro("Deve funcionar", "f-funciona", nav.filtro == FiltroLista.FUNCIONA) { nav.filtrar(FiltroLista.FUNCIONA) }
             Filtro("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS) { nav.filtrar(FiltroLista.VARIOS) }
             Filtro(nav.console ?: "Console", "f-console", nav.console != null, R.drawable.ph_caret_down) { nav.mostrar(Gaveta.Consoles) }
         }
@@ -64,15 +67,16 @@ fun CartaoJogo(j: JogoNaTela, foco: String, inicial: Boolean = false) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Texto(p.titulo, Tipo.forte, linhas = 1)
             p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) }
-            SeloVeredito(p.veredito)
+            EtiquetaDoSelo(p.selo)
         }
         if (p.progresso != null) Texto("${p.progresso}%", Tipo.miudo, cor = cores.texto2)
         else if (p.instalado) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Icone(R.drawable.ph_check, 16.dp, cores.texto2); Texto("Instalado", Tipo.miudo, cor = cores.texto2) }
     }
 }
 
-/** O veredito de um app de vários jogos é o do aparelho: cada jogo tem o seu lá dentro. */
-fun vereditoDoApp(a: AppNaTela): Veredito? = a.jogos.firstOrNull()?.veredito?.takeIf { it.nivel == Nivel.PEDE_MAIS || it.nivel == Nivel.NAO_RODA }
+/** O que pesa pra todos os jogos de um app de vários jogos: o aparelho não atende, ou falta memória. Cada jogo tem o próprio selo lá dentro. */
+@Composable
+fun oQueSaberDoApp(a: AppNaTela): Pair<Color, String>? = a.jogos.firstOrNull()?.let { p -> p.selo?.takeIf { it.impede }?.motivo?.let { cores.ruim to it } ?: p.aviso?.let { cores.meio to it } }
 
 @Composable
 fun CartaoApp(a: AppNaTela, inicial: Boolean) {
@@ -85,7 +89,7 @@ fun CartaoApp(a: AppNaTela, inicial: Boolean) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Texto(a.nome, Tipo.forte, linhas = 1)
             Texto("${a.jogos.size} jogos de ${a.plataforma.removePrefix("Nintendo ")}", Tipo.miudo, cor = cores.texto2, linhas = 1)
-            SeloVeredito(vereditoDoApp(a))
+            oQueSaberDoApp(a)?.let { (cor, t) -> Texto(t, Tipo.miudo, cor = cor, linhas = 2) }
         }
         if (a.instalado) Icone(R.drawable.ph_check, 18.dp, cores.texto2)
     }
@@ -107,7 +111,7 @@ fun TelaApp(a: AppNaTela, d: Dados) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
-                        Column(Modifier.weight(1f)) { Texto(a.nome, Tipo.titulo, linhas = 1); vereditoDoApp(a)?.let { Texto(it.motivo, Tipo.corpo, cor = cores.de(it.nivel)) } }
+                        Column(Modifier.weight(1f)) { Texto(a.nome, Tipo.titulo, linhas = 1); oQueSaberDoApp(a)?.let { (cor, t) -> Texto(t, Tipo.corpo, cor = cor) } }
                         if (!emPe) BotoesDoApp(a, primeiro, acoes)
                     }
                     if (emPe) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BotoesDoApp(a, primeiro, acoes) }

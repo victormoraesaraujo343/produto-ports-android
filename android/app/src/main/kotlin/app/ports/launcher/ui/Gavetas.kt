@@ -93,6 +93,8 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
                 is Gaveta.Opcoes -> Opcoes(g, d)
                 Gaveta.Consoles -> Consoles(d)
                 is Gaveta.Recomps -> Recomps(g, d)
+                is Gaveta.Desinstalar -> Desinstalar(g, d)
+                is Gaveta.DesinstalarApp -> DesinstalarApp(g, d)
                 Gaveta.SteamGridDB -> SteamGridDB()
                 Gaveta.ChaveCapas -> ChaveCapas()
                 Gaveta.ChaveIgdb -> ChaveIgdb()
@@ -107,7 +109,7 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
 }
 
 @Composable
-private fun Cabecalho(titulo: String, sub: String? = null, antes: (@Composable () -> Unit)? = null) {
+internal fun Cabecalho(titulo: String, sub: String? = null, antes: (@Composable () -> Unit)? = null) {
     val nav = LocalNav.current
     Row(Modifier.padding(6.dp, 2.dp, 2.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         antes?.invoke()
@@ -127,10 +129,10 @@ private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
     val m = p.port.appMulti
     Cabecalho(p.titulo, (m?.nome ?: p.port.nomePort).takeIf { !it.equals(p.titulo, ignoreCase = true) }) { Objeto(p.port, 46.dp) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp)) {
-        Texto("Sua nota", Tipo.secao, Modifier.padding(6.dp, 0.dp, 0.dp, 8.dp), cor = cores.texto2)
+        Texto("Funcionou aqui?", Tipo.secao, Modifier.padding(6.dp, 0.dp, 0.dp, 8.dp))
         val nota = repo.notaDe(g.id)
         Segmentos(
-            "nota", listOf(Opcao(Nota.VALE, "Vale", R.drawable.ph_thumbs_up, R.drawable.ph_thumbs_up_fill), Opcao(Nota.MEIO, "Médio", R.drawable.ph_hand_palm, R.drawable.ph_hand_palm_fill), Opcao(Nota.NAO, "Não vale", R.drawable.ph_thumbs_down, R.drawable.ph_thumbs_down_fill)),
+            "nota", listOf(Opcao(Nota.FUNCIONOU, "Funcionou", R.drawable.ph_check_circle, R.drawable.ph_seal_check_fill), Opcao(Nota.EM_PARTE, "Em parte", R.drawable.ph_warning_circle, R.drawable.ph_warning_circle_fill), Opcao(Nota.NAO_FUNCIONOU, "Não funcionou", R.drawable.ph_prohibit, R.drawable.ph_prohibit_fill)),
             nota, Modifier.fillMaxWidth().padding(bottom = 10.dp),
         ) { repo.anotar(g.id, if (it == nota) null else it) } // apertar de novo tira a nota
         val naTela = nav.tela == Tela.DoJogo(g.chave)
@@ -141,7 +143,7 @@ private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
         if (j.fontes.size > 1) Linha("Trocar de recomp", "o-trocar", icone = R.drawable.ph_swap, corIcone = quieta, aoApertar = { nav.mostrar(Gaveta.Recomps(g.chave)) }) { Texto("${j.fontes.size}", Tipo.corpo, cor = quieta) }
         Linha("Trocar capa", "o-capa", icone = R.drawable.ph_image, corIcone = quieta, inicial = naTela && !atualizar, aoApertar = { nav.nomeDaCapa = null; nav.abrir(Tela.Capas(g.chave, g.id)) })
         Linha("Página do projeto", "o-pagina", icone = R.drawable.ph_github_logo, corIcone = quieta, aoApertar = { acoes.pagina(paginaDe(p)) })
-        if (p.instalado) Linha(if (m == null) "Desinstalar" else "Tirar da biblioteca", "o-remover", icone = R.drawable.ph_trash, cor = cores.ruim, aoApertar = { nav.voltar(); acoes.remover(g.id) })
+        if (p.instalado) Linha(if (m == null) "Desinstalar" else "Tirar da biblioteca", "o-remover", icone = R.drawable.ph_trash, cor = cores.ruim, aoApertar = { if (m != null) nav.voltar(); acoes.remover(g.id) })
     }
 }
 
@@ -149,6 +151,7 @@ private fun Opcoes(g: Gaveta.Opcoes, d: Dados?) {
 @Composable
 private fun Recomps(g: Gaveta.Recomps, d: Dados?) {
     val nav = LocalNav.current
+    val acoes = LocalAcoes.current
     val j = d?.jogo(g.chave)
     if (j == null) { LaunchedEffect(Unit) { nav.voltar() }; return }
     val atual = nav.escolhas[g.chave] ?: j.principal.port.id
@@ -157,17 +160,21 @@ private fun Recomps(g: Gaveta.Recomps, d: Dados?) {
     LazyColumn(contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         itemsIndexed(j.fontes, key = { _, f -> f.port.id }) { i, f ->
             val esta = f.port.id == atual
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).apertavel("r-${f.port.id}", inicial = esta, raio = 16.dp, folga = (-1).dp, papel = Role.RadioButton, selecionado = esta) { nav.escolhas[g.chave] = f.port.id; if (naTela) { nav.camada(nav.tela).refocar("principal"); nav.voltar() } else nav.abrir(Tela.DoJogo(g.chave)) }.padding(14.dp, 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icone(if (esta) R.drawable.ph_check_circle_fill else R.drawable.ph_circle, 24.dp, if (esta) cores.bom else cores.texto2.copy(alpha = .55f))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Texto(f.port.appMulti?.nome ?: f.port.nomePort, Tipo.forte, linhas = 2)
-                    val sub = listOfNotNull("Indicada".takeIf { i == 0 }, deQuem(f).takeIf { it.isNotEmpty() }).joinToString(", ")
-                    if (sub.isNotEmpty()) Texto(sub, Tipo.miudo, cor = cores.texto2, linhas = 2)
-                    if (f.instalado) Texto("Instalada", Tipo.miudoForte, cor = cores.texto) else SeloVeredito(f.veredito)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).heightIn(min = 64.dp).apertavel("r-${f.port.id}", inicial = esta, raio = 16.dp, folga = (-1).dp, papel = Role.RadioButton, selecionado = esta) { nav.escolhas[g.chave] = f.port.id; if (naTela) { nav.camada(nav.tela).refocar("principal"); nav.voltar() } else nav.abrir(Tela.DoJogo(g.chave)) }.padding(14.dp, 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icone(if (esta) R.drawable.ph_check_circle_fill else R.drawable.ph_circle, 24.dp, if (esta) cores.bom else cores.texto2.copy(alpha = .55f))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Texto(f.port.appMulti?.nome ?: f.port.nomePort, Tipo.forte, linhas = 2)
+                        val sub = listOfNotNull("Indicada".takeIf { i == 0 }, deQuem(f).takeIf { it.isNotEmpty() }).joinToString(", ")
+                        if (sub.isNotEmpty()) Texto(sub, Tipo.miudo, cor = cores.texto2, linhas = 2)
+                        if (f.instalado) Texto("Instalada", Tipo.miudoForte, cor = cores.texto) else EtiquetaDoSelo(f.selo, comQuem = true)
+                    }
                 }
+                // ver o projeto antes de escolher (#9)
+                BotaoIcone(R.drawable.ph_github_logo, "GitHub de ${f.port.nomePort}", "g-${f.port.id}", fundo = false) { acoes.pagina(paginaDe(f)) }
             }
         }
     }

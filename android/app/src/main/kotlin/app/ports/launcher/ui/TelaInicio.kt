@@ -70,7 +70,7 @@ private fun glifoNoDestaque(): Botao? = Botao.A.takeIf { focoDaTela().let { it =
 private fun Cabeca(p: PortNaTela, modifier: Modifier = Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
     Texto(p.titulo, Tipo.titulo, linhas = 2)
     p.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }
-    if (!p.instalado) SeloVeredito(p.veredito)
+    if (!p.instalado) EtiquetaDoSelo(p.selo)
 }
 
 @Composable
@@ -91,9 +91,9 @@ private fun Estante(lista: List<JogoNaTela>, destaque: JogoNaTela?, instalados: 
     val acoes = LocalAcoes.current
     val controle = comControle
     // jogou outro: a ordem muda e a estante volta pro começo, onde ele está agora
-    LaunchedEffect(lista.firstOrNull()?.chave) { lista.firstOrNull()?.chave.let { if (nav.primeiraDaEstante != null && it != nav.primeiraDaEstante) nav.lista("estante").requestScrollToItem(0); nav.primeiraDaEstante = it } }
+    LaunchedEffect(lista.firstOrNull()?.chave) { lista.firstOrNull()?.chave.let { if (nav.primeiraDaEstante != null && it != nav.primeiraDaEstante) nav.doTopo("estante"); nav.primeiraDaEstante = it } }
     Column {
-        Texto(if (instalados) "Instalados" else "Valem a pena", Tipo.secao, cor = cores.texto2)
+        Texto(if (instalados) "Instalados" else "Para começar", Tipo.secao, cor = cores.texto2)
         LazyRow(state = nav.lista("estante"), contentPadding = PaddingValues(start = 6.dp, end = 26.dp, top = 10.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.offset(x = (-6).dp)) {
             items(lista, key = { it.chave }) { j ->
                 val p = j.principal

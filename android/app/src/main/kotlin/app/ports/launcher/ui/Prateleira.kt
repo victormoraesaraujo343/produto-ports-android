@@ -79,7 +79,7 @@ fun InicioDeitado(d: Dados) {
     val principal = remember { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            if (!temInstalado) Texto("Valem a pena", Tipo.secao, Modifier.padding(MargemLado, 2.dp), cor = cores.texto2)
+            if (!temInstalado) Texto("Para começar", Tipo.secao, Modifier.padding(MargemLado, 2.dp), cor = cores.texto2)
             Prateleira(lista, alvo, escolhida, principal)
         }
         Legenda(lista.getOrNull(alvo), d, escolhida, principal)
@@ -196,7 +196,7 @@ private fun Legenda(j: JogoNaTela?, d: Dados, escolhida: FocusRequester, princip
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (q == null) Texto("${d.jogos.size} jogos", Tipo.corpo, cor = cores.texto2) else {
                         q.origem?.let { Texto(it, Tipo.corpo, cor = cores.texto2, linhas = 1) }
-                        if (!q.instalado) SeloVeredito(q.veredito) else if (q.estado == Estado.ATUALIZAR) Texto("Versão ${q.port.versaoMaisNova} disponível", Tipo.corpo, cor = cores.bom, linhas = 1)
+                        if (!q.instalado) EtiquetaDoSelo(q.selo, comQuem = true) else if (q.estado == Estado.ATUALIZAR) Texto("Versão ${q.port.versaoMaisNova} disponível", Tipo.corpo, cor = cores.bom, linhas = 1)
                     }
                 }
             }

@@ -5,6 +5,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** O endereço não leva a nada, e não adianta insistir. */
+class NaoExiste : IOException("não existe")
+
 /** HTTP mínimo com HttpURLConnection: timeout de 15 s e User-Agent do app. */
 internal object Rede {
     private const val TIMEOUT_MS = 15_000
@@ -43,6 +46,7 @@ internal object Rede {
         val con = abrir(url, emptyMap())
         try {
             val codigo = con.responseCode
+            if (codigo == 404 || codigo == 410) throw NaoExiste()
             if (codigo !in 200..299) throw IOException("HTTP $codigo")
             val total = con.contentLengthLong
             var lido = 0L

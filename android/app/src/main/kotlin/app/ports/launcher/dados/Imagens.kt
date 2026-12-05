@@ -52,11 +52,14 @@ class Imagens(contexto: Context) {
         val b = travas.getOrPut(url) { Mutex() }.withLock { naGpu.get(chave) ?: abrir(url, larguraMax, null)?.let { b -> (b.copy(Bitmap.Config.HARDWARE, false) ?: b).also { naGpu.put(chave, it) } } }
         b?.asImageBitmap()
     }
+    /** O launcher saiu da tela, quase sempre pra dar lugar a um jogo: só fica na memória o que a tela ainda usa. */
+    fun aliviar() { memoria.evictAll(); naGpu.evictAll() }
+
     fun grandePronta(url: String, larguraMax: Int): ImageBitmap? = naGpu.get("$url@$larguraMax")?.asImageBitmap()
 
     /** Insiste um pouco: a rede pode estar voltando (aparelho acabou de acordar, Wi-Fi trocando). */
     suspend fun carregarInsistindo(url: String, larguraMax: Int): ImageBitmap? {
-        for (espera in longArrayOf(0, 2_000, 8_000, 30_000)) { kotlinx.coroutines.delay(espera); carregar(url, larguraMax)?.let { return it } }
+        for (espera in longArrayOf(0, 2_000, 8_000, 30_000)) { kotlinx.coroutines.delay(espera); carregar(url, larguraMax)?.let { return it }; if (morta(url)) break }
         return null
     }
 
@@ -86,16 +89,24 @@ class Imagens(contexto: Context) {
         val bitmap = decodificar(arquivo, larguraMax) ?: run {
             // arquivo que não é imagem: apaga pra tentar de novo depois
             arquivo.delete()
+            mortas += url
             return null
         }
         if (chave != null) memoria.put(chave, bitmap)
         return bitmap
     }
 
+    /** Endereços que não existem mais ou não são imagem. Esquecidos ao fechar o app: um link pode voltar. */
+    private val mortas = ConcurrentHashMap.newKeySet<String>()
+    fun morta(url: String) = url in mortas
+
     private fun baixar(url: String, destino: File): Boolean = try {
         val parcial = File(destino.path + ".parcial")
         Rede.baixar(url, parcial)
         parcial.renameTo(destino)
+    } catch (_: NaoExiste) {
+        mortas += url
+        false
     } catch (_: IOException) {
         false
     }

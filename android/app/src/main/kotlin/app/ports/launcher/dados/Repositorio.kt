@@ -1,5 +1,8 @@
 package app.ports.launcher.dados
 
+import kotlinx.coroutines.CompletableDeferred
+import app.ports.core.PastaDoJogo
+import android.net.Uri
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -18,7 +21,6 @@ import app.ports.core.Emulador
 import app.ports.core.Estado
 import app.ports.core.Fatos
 import app.ports.core.Galeria
-import app.ports.core.Nivel
 import app.ports.core.Nota
 import app.ports.core.OrdemDaCapa
 import app.ports.core.Plataformas
@@ -28,7 +30,7 @@ import app.ports.core.Prontidao
 import app.ports.core.Tamanhos
 import app.ports.core.Titulo
 import app.ports.core.Validade
-import app.ports.core.Vereditos
+import app.ports.core.Selos
 import app.ports.core.Versoes
 import app.ports.core.Vr
 import kotlinx.coroutines.CancellationException
@@ -55,7 +57,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * A porta de entrada da tela: catálogo, veredito e estado de cada recomp,
+ * A porta de entrada da tela: catálogo, selo e estado de cada recomp,
  * instalação, abertura, remoção e capas. Uma instância por processo.
  *
  * Duas chaves: o `id` é da recomp (um jogo numa recomp); a `unidade` é do APK
@@ -70,6 +72,7 @@ class Repositorio(contexto: Context) {
     private val releases = GitHubReleases(app)
     private val pacotes = Pacotes(app)
     private val instalador = Instalador(app)
+    val pastas = Pastas(app)
     private val cofre = Cofre(app).apply { trazerDe(app.getSharedPreferences("ajustes", Context.MODE_PRIVATE), listOf(Cofre.STEAMGRID, Cofre.IGDB_ID, Cofre.IGDB_SEGREDO)) }
     private val capasSgdb = Capas(app, cofre)
     private val igdb = Igdb(app, cofre)
@@ -86,7 +89,7 @@ class Repositorio(contexto: Context) {
     val aparelho: Aparelho = run {
         val mem = ActivityManager.MemoryInfo()
         (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mem)
-        Aparelho(Build.MODEL, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(), Vereditos.ramNominal(mem.totalMem))
+        Aparelho(Build.MODEL, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(), Selos.ramNominal(mem.totalMem))
     }
 
     private val _estado = MutableStateFlow<EstadoCatalogo>(EstadoCatalogo.Carregando)
@@ -97,7 +100,7 @@ class Repositorio(contexto: Context) {
     val avisos: SharedFlow<String> = _avisos.asSharedFlow()
     private val _instalados = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
     private val _conectados = MutableSharedFlow<String>(extraBufferCapacity = 2)
-    /** Uma fonte de capas foi conectada: o que dizer. */
+    /** Deu certo, e vale dizer (fonte de capas conectada, arquivos apagados). */
     val conectados: SharedFlow<String> = _conectados.asSharedFlow()
     /** Uma instalação acabou bem. */
     val instalados: SharedFlow<Unit> = _instalados.asSharedFlow()
@@ -194,7 +197,7 @@ class Repositorio(contexto: Context) {
 
     private fun enriquecer(p: Port, i: InfoAndroid?): Port = if (i == null) p else p.copy(
         titulo = i.titulo ?: p.titulo, plataforma = i.plataforma?.let(Plataformas::nome) ?: p.plataforma,
-        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).distinct(), capaUrl = i.capa ?: p.capaUrl, ano = i.ano, mesmoNome = i.mesmoNome,
+        pacote = i.pacote, requisitos = i.requisitos, capturas = (i.gameplay + i.capturas).distinct(), capaUrl = i.capa ?: p.capaUrl, pasta = i.pasta, ano = i.ano, mesmoNome = i.mesmoNome,
         atualizadoEm = i.release?.publicadoEm ?: p.atualizadoEm,
     )
 
@@ -205,7 +208,7 @@ class Repositorio(contexto: Context) {
             id = id, titulo = j.nome, nomePort = a.nome, plataforma = Plataformas.nome(a.plataforma),
             repo = a.repo.orEmpty(), descricao = "", tamanho = "", versaoMaisNova = null, pacote = a.info.pacote,
             atualizadoEm = a.info.release?.publicadoEm, requisitos = a.info.requisitos,
-            avaliacao = Vereditos.avaliacao(j.avaliacao, if (j.avaliacao == null) "github-app" else "curated"),
+            avaliacao = Selos.avaliacao(j.avaliacao, if (j.avaliacao == null) "github-app" else "curated"),
             capaUrl = j.capa, ano = j.ano, mesmoNome = j.mesmoNome, appMulti = AppMulti(a.id, a.nome, a.pagina, j.id, a.classe, a.extra),
         )
     }
@@ -344,15 +347,34 @@ class Repositorio(contexto: Context) {
 
     /* ------------------------------------------------------------ desinstalar (#10) */
 
-    /** Remove a recomp. Num app de vários jogos, só tira o jogo da biblioteca: o app serve a outros. */
-    fun remover(id: String) {
-        val p = port(id) ?: return
-        if (p.appMulti != null) { meus.edit().remove(id).apply(); escopo.launch { republicar() } } else pacoteDe(p)?.let(instalador::desinstalar)
+    /** Num app de vários jogos, só tira o jogo da biblioteca: o app serve a outros. */
+    fun tirarDaBiblioteca(id: String) { meus.edit().remove(id).apply(); escopo.launch { republicar() } }
+
+    /** Bytes do APK instalado. O que o app guardou no espaço dele sai junto, mas só o Android sabe quanto é. */
+    fun bytesDe(id: String): Long = port(id)?.let(::instaladoDe)?.bytes ?: 0L
+    fun bytesDoApp(appId: String): Long = dados.apps.find { it.id == appId }?.info?.pacote?.let(pacotes::instalado)?.bytes ?: 0L
+
+    private val remocoes = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
+
+    /**
+     * Desinstala um por vez (o Android pergunta em cada um) e só então apaga as pastas. Se o jogador
+     * disser não em algum, as pastas ficam: ele mudou de ideia.
+     */
+    fun desinstalar(ids: List<String>, arquivos: List<Pair<Uri, PastaDoJogo>>) = escopo.launch {
+        for (pacote in ids.mapNotNull { port(it)?.let(::pacoteDe) }.distinct()) if (!remover(pacote)) return@launch
+        var livres = 0L
+        for ((arvore, p) in arquivos) { val n = pastas.tamanho(arvore) ?: 0L; if (pastas.apagar(arvore, p)) livres += n else _avisos.emit("A pasta ${p.caminho} não foi apagada inteira.") }
+        if (livres > 0) _conectados.emit("${Tamanhos.formatar(livres).replace('.', ',')} de arquivos apagados")
+    }
+    fun desinstalarApp(appId: String) { escopo.launch { dados.apps.find { it.id == appId }?.info?.pacote?.let { remover(it) } } }
+
+    private suspend fun remover(pacote: String): Boolean {
+        val resposta = CompletableDeferred<Boolean>().also { remocoes.put(pacote, it)?.cancel() }
+        instalador.desinstalar(pacote)
+        return try { resposta.await() } catch (e: CancellationException) { if (resposta.isCancelled) false else throw e }
     }
 
-    fun removerApp(appId: String) { dados.apps.find { it.id == appId }?.info?.pacote?.let(instalador::desinstalar) }
-
-    internal fun aoTerminarRemocao(pacote: String, ok: Boolean) { if (ok) pacotes.esquecer(pacote); pacotes.mudou(); escopo.launch { republicar() } }
+    internal fun aoTerminarRemocao(pacote: String, ok: Boolean) { if (ok) pacotes.esquecer(pacote); pacotes.mudou(); remocoes.remove(pacote)?.complete(ok); escopo.launch { republicar() } }
 
     /* ------------------------------------------------------------ abrir, nota, uso */
 
@@ -376,7 +398,7 @@ class Repositorio(contexto: Context) {
     fun jogadoEm(id: String): Long = uso.getLong(id, 0L)
     fun usoDe(id: String): Long = maxOf(uso.getLong(id, 0L), uso.getLong("instalado:$id", 0L))
 
-    fun notaDe(id: String): Nota? = notas.getString(id, null)?.let { n -> Nota.entries.find { it.name == n } }
+    fun notaDe(id: String): Nota? = Nota.de(notas.getString(id, null))
     fun anotar(id: String, nota: Nota?) { notas.edit().apply { if (nota == null) remove(id) else putString(id, nota.name) }.apply(); escopo.launch { republicar() } }
 
     /* ------------------------------------------------------------ imagens */
@@ -548,7 +570,7 @@ class Repositorio(contexto: Context) {
     private fun temAtualizacao(pacote: String?, i: Pacotes.Instalado, r: Release?): Boolean =
         r != null && pacote?.let(pacotes::releaseDe).let { feita -> Atualizacao.existe(i.codigo, r.codigo, feita?.first, r.tag, feita?.second, r.publicadoEm) }
 
-    /** Estado e veredito de uma recomp a partir dos fatos. Chamado com o lock. */
+    /** Estado e selo de uma recomp a partir dos fatos. Chamado com o lock. */
     private fun montar(p0: Port, i: Pacotes.Instalado?, agora: Long): PortNaTela {
         val r = releaseDe(p0)
         val pacote = pacoteDe(p0)
@@ -566,14 +588,14 @@ class Repositorio(contexto: Context) {
             fundo = Galeria.fundo(artes, larga, daSteam?.fundo, p0.capturas), fundoOficial = artes.isNotEmpty() || larga != null || daSteam != null, logo = artesDe[p0.id]?.logo ?: daSteam?.logo,
             atualizadoEm = r?.publicadoEm ?: p0.atualizadoEm,
         )
-        val v = Vereditos.calcular(p.avaliacao, p.atualizadoEm, p.requisitos, aparelho, notaDe(p.id), agora)
+        val v = Selos.calcular(p.avaliacao, p.requisitos, aparelho, notaDe(p.id))
         val progresso = baixando[p.unidade]
         val estado = when {
             progresso != null -> Estado.BAIXANDO
             // a versão só entra na conta quando há mesmo atualização
-            else -> Prontidao.calcular(Fatos(meu, i?.versao, if (atualizar) "nova" else i?.versao, Arquivo.CONFERIDO, v.nivel != Nivel.NAO_RODA || meu))
+            else -> Prontidao.calcular(Fatos(meu, i?.versao, if (atualizar) "nova" else i?.versao, Arquivo.CONFERIDO, v?.impede != true || meu))
         }
-        return PortNaTela(p, estado, if (meu) i?.versao else null, progresso, v)
+        return PortNaTela(p, estado, if (meu) i?.versao else null, progresso, v, Selos.avisoDeMemoria(p.requisitos, aparelho))
     }
 
     /** Wi-Fi ou outra rede sem limite de dados. */

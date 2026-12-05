@@ -46,8 +46,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.ports.core.Nivel
-import app.ports.core.Veredito
+import app.ports.core.Selo
+import app.ports.core.Situacao
 import app.ports.launcher.R
 
 /* ------------------------------------------------------------ botões do controle (Kenney, CC0) */
@@ -98,13 +98,13 @@ enum class Estilo { PRIMARIO, COMUM, PERIGO }
 @Composable
 fun BotaoTexto(
     texto: String, foco: String, modifier: Modifier = Modifier, estilo: Estilo = Estilo.COMUM, icone: Int? = null,
-    tecla: Botao? = null, inicial: Boolean = false, acima: FocusRequester? = null, reserva: String? = null, aoApertar: () -> Unit,
+    tecla: Botao? = null, inicial: Boolean = false, acima: FocusRequester? = null, reserva: String? = null, ligado: Boolean = true, aoApertar: () -> Unit,
 ) {
     val c = cores
     val prim = estilo == Estilo.PRIMARIO
     val tinta = when (estilo) { Estilo.PRIMARIO -> c.naPrim; Estilo.PERIGO -> c.ruim; Estilo.COMUM -> c.texto }
     Row(
-        modifier.heightIn(min = 50.dp).apertavel(foco, inicial, acima = acima, reserva = reserva, aoApertar = aoApertar).relevo(14.dp, if (prim) c.primAlto else c.sobeAlto, if (prim) c.prim else c.sobe, if (prim) 10.dp else 5.dp)
+        modifier.heightIn(min = 50.dp).graphicsLayer { alpha = if (ligado) 1f else .45f }.apertavel(foco, inicial, ligado = ligado, acima = acima, reserva = reserva, aoApertar = aoApertar).relevo(14.dp, if (prim) c.primAlto else c.sobeAlto, if (prim) c.prim else c.sobe, if (prim) 10.dp else 5.dp)
             // o pé mais escuro dá corpo ao botão principal
             .drawBehind { if (prim) drawRect(c.primPe, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx())) }
             .padding(horizontal = 18.dp),
@@ -187,24 +187,24 @@ fun Filtro(nome: String, foco: String, ativo: Boolean, fim: Int? = null, aoApert
     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
 ) { Texto(nome, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = if (ativo) cores.texto else cores.texto2, linhas = 1); if (fim != null) Icone(fim, 16.dp, cores.texto2) }
 
-/* ------------------------------------------------------------ veredito: ícone e palavra, nunca só cor (P-42) */
-fun iconeDe(n: Nivel): Int = when (n) {
-    Nivel.VALE -> R.drawable.ph_seal_check_fill
-    Nivel.RESSALVAS -> R.drawable.ph_warning_circle_fill
-    Nivel.PEDE_MAIS -> R.drawable.ph_memory_fill
-    Nivel.CEDO -> R.drawable.ph_hourglass_medium_fill
-    Nivel.SEM_AVALIACAO -> R.drawable.ph_question_fill
-    Nivel.NAO_VALE -> R.drawable.ph_thumbs_down_fill
-    Nivel.NAO_RODA -> R.drawable.ph_prohibit_fill
+/* ------------------------------------------------------------ selo: funciona neste aparelho? Ícone e palavra, nunca só cor (P-42) */
+fun iconeDe(s: Situacao): Int = when (s) {
+    Situacao.FUNCIONA -> R.drawable.ph_seal_check_fill
+    Situacao.DEVE_FUNCIONAR -> R.drawable.ph_check_circle
+    Situacao.EM_PARTE -> R.drawable.ph_warning_circle_fill
+    Situacao.EXPERIMENTAL -> R.drawable.ph_flask_fill
+    Situacao.NAO_FUNCIONA -> R.drawable.ph_prohibit_fill
 }
 
+/** `comQuem`: diz também quem falou. Sem informação, não há selo. */
 @Composable
-fun SeloVeredito(v: Veredito?, modifier: Modifier = Modifier, grande: Boolean = false) {
-    if (v == null) return
-    val cor = cores.de(v.nivel)
+fun EtiquetaDoSelo(s: Selo?, modifier: Modifier = Modifier, comQuem: Boolean = false) {
+    if (s == null) return
+    val cor = cores.de(s.situacao)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icone(iconeDe(v.nivel), if (grande) 24.dp else 18.dp, cor)
-        Texto(v.rotulo, if (grande) Tipo.forte.copy(fontSize = Tipo.forte.fontSize * 1.06f) else Tipo.miudoForte, cor = cor, linhas = 1)
+        Icone(iconeDe(s.situacao), 18.dp, cor)
+        Texto(s.situacao.nome, Tipo.miudoForte, cor = cor, linhas = 1)
+        if (comQuem) s.quem.texto?.let { Texto(it, Tipo.miudo, Modifier.padding(start = 5.dp), cor = cores.texto2, linhas = 1) }
     }
 }
 

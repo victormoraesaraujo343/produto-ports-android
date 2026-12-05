@@ -26,7 +26,7 @@ data class Port(
     val atualizadoEm: String? = null,
     /** O que a recomp pede (`minSdk`, ABIs, memória conferida); vazio quando o APK ainda não foi lido. */
     val requisitos: Requisitos = Requisitos(),
-    /** Quanto a jogabilidade foi verificada (vira o veredito, ver `Vereditos`). */
+    /** Quanto a jogabilidade foi verificada (vira o selo, ver `Selos`). */
     val avaliacao: Avaliacao = Avaliacao.NENHUMA,
     /** Preenchido quando a recomp roda dentro de um app de vários jogos (ex.: Peanuts Native). */
     val appMulti: AppMulti? = null,
@@ -42,18 +42,21 @@ data class Port(
     val fundoOficial: Boolean = false,
     /** O nome do jogo como ele é desenhado, em fundo transparente (Steam ou SteamGridDB). */
     val logo: String? = null,
+    /** Onde ficam os arquivos do jogo, quando o projeto diz. */
+    val pasta: PastaDoJogo? = null,
 )
 
 /** Jogo que roda dentro de um app de vários jogos. `jogoId` é o `title_id` que o app recebe pra abrir o jogo. */
 data class AppMulti(val id: String, val nome: String, val pagina: String, val jogoId: String, val classe: String?, val extra: String?)
 
-/** O que se lista na tela: o port e o estado já calculado. `veredito` é nulo quando ainda não foi calculado. */
+/** O que se lista na tela: o port e o estado já calculado. `selo` é nulo quando ninguém disse se funciona; `aviso` é o que convém saber antes. */
 data class PortNaTela(
     val port: Port,
     val estado: Estado,
     val versaoInstalada: String?,
     val progresso: Int? = null,
-    val veredito: Veredito? = null,
+    val selo: Selo? = null,
+    val aviso: String? = null,
 )
 
 /** Ports de VR (Meta Quest) não rodam num portátil: ficam de fora de todas as listas. */

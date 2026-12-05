@@ -7,7 +7,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
-import app.ports.core.Nivel
 import app.ports.core.PortNaTela
 import app.ports.launcher.R
 import app.ports.launcher.dados.AppNaTela
@@ -25,7 +24,7 @@ fun AcaoPrincipal(p: PortNaTela, foco: String, modifier: Modifier = Modifier, gl
         }
         p.instalado || app?.instalado == true -> BotaoTexto("Jogar", foco, modifier, Estilo.PRIMARIO, R.drawable.ph_play_fill, glifo, inicial, acima) { acoes.jogar(id) }
         // fora do GitHub, ou Android antigo demais: não há o que instalar daqui
-        (m != null && app?.instalavel != true) || p.veredito?.nivel == Nivel.NAO_RODA ->
+        (m != null && app?.instalavel != true) || p.selo?.impede == true ->
             BotaoTexto("Página do projeto", foco, modifier, Estilo.PRIMARIO, R.drawable.ph_arrow_square_out, glifo, inicial, acima) { acoes.pagina(paginaDe(p)) }
         else -> BotaoTexto(listOfNotNull("Instalar" + (m?.let { " ${it.nome}" } ?: ""), p.port.tamanho.takeIf { it.isNotEmpty() }?.replace('.', ',')).joinToString(", "), foco, modifier, Estilo.PRIMARIO, R.drawable.ph_download_simple, glifo, inicial, acima) { acoes.instalar(id) }
     }

@@ -1,5 +1,12 @@
 package app.ports.launcher.ui
 
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
@@ -41,7 +48,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
@@ -75,22 +81,25 @@ fun Ambiente(tomDoJogo: Float?, arte: Fundo?, rolou: () -> Float, conteudo: @Com
     // com arte, a luz é da cor dela; sem arte, a do jogo
     val daArte by produceState<Float?>(null, arte) { value = arte?.let { a -> repo.imagens.carregar(a.url, 24)?.let { tomDe(it) } } }
     val tom = daArte ?: tomDoJogo
-    val x by animateFloatAsState(tom?.let { kotlin.math.cos(Math.toRadians(it.toDouble())).toFloat() } ?: 0f, tween(900), label = "tomX")
-    val y by animateFloatAsState(tom?.let { kotlin.math.sin(Math.toRadians(it.toDouble())).toFloat() } ?: 0f, tween(900), label = "tomY")
-    val forca = kotlin.math.hypot(x, y).coerceAtMost(1f)
-    val matiz = Math.toDegrees(kotlin.math.atan2(y, x).toDouble()).toFloat()
-    val luz = if (c.escuro) oklch(.40f, .03f + .045f * forca, if (forca > .05f) matiz else 205f) else oklch(.99f, .004f + .02f * forca, if (forca > .05f) matiz else 205f)
+    // a cor anda por 900 ms: lida só no desenho desta camada, ela não remonta nem redesenha o resto da tela
+    val x = animateFloatAsState(tom?.let { kotlin.math.cos(Math.toRadians(it.toDouble())).toFloat() } ?: 0f, tween(900), label = "tomX")
+    val y = animateFloatAsState(tom?.let { kotlin.math.sin(Math.toRadians(it.toDouble())).toFloat() } ?: 0f, tween(900), label = "tomY")
     Box(Modifier.fillMaxSize().background(c.fundo)) {
-    Arte(arte, rolou)
-    Box(
-        Modifier.fillMaxSize().drawBehind {
-            drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .62f else .95f), Color.Transparent), Offset(size.width * .26f, -size.height * .12f), size.maxDimension * .78f))
-            drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .20f else .4f), Color.Transparent), Offset(size.width * 1.02f, size.height * .5f), size.maxDimension * .5f))
+        Arte(arte, rolou)
+        Box(
+            Modifier.fillMaxSize().graphicsLayer().drawBehind {
+                val forca = kotlin.math.hypot(x.value, y.value).coerceAtMost(1f)
+                val matiz = if (forca > .05f) Math.toDegrees(kotlin.math.atan2(y.value, x.value).toDouble()).toFloat() else 205f
+                val luz = if (c.escuro) oklch(.40f, .03f + .045f * forca, matiz) else oklch(.99f, .004f + .02f * forca, matiz)
+                drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .62f else .95f), Color.Transparent), Offset(size.width * .26f, -size.height * .12f), size.maxDimension * .78f))
+                drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .20f else .4f), Color.Transparent), Offset(size.width * 1.02f, size.height * .5f), size.maxDimension * .5f))
+            },
+        )
+        Box(Modifier.fillMaxSize().graphicsLayer().drawBehind {
             drawRect(Brush.verticalGradient(0f to Color.Transparent, .55f to Color.Transparent, 1f to Color.Black.copy(alpha = if (c.escuro) .34f else .05f)))
             drawRect(grao)
-        },
-        content = conteudo,
-    )
+        })
+        Box(Modifier.fillMaxSize().graphicsLayer(), content = conteudo)
     }
 }
 
@@ -102,28 +111,49 @@ private suspend fun tomDe(img: ImageBitmap): Float? = withContext(Dispatchers.De
     if (kotlin.math.hypot(x, y) / (b.width * b.height) < .0006f) null else Math.toDegrees(kotlin.math.atan2(y, x).toDouble()).toFloat()
 }
 
-/** A arte do jogo: acesa à direita, apagada onde há texto, e some aos poucos quando a página sobe por cima dela. */
+/** Uma imagem do fundo, e quanto ela aparece. Gameplay (`clima`) entra desfocado: placar, menu e botão brigariam com o texto. */
+private class Quadro(val img: ImageBitmap, val clima: Boolean)
+
+/**
+ * A arte do jogo: acesa à direita, apagada onde há texto, e some aos poucos quando a página sobe por
+ * cima dela. A passagem de uma pra outra é conta de transparência num desenho só: com o Crossfade do
+ * Compose, cada uma era uma tela inteira pintada à parte, e a prateleira engasgava (#15, medido no Odin 2).
+ */
 @Composable
 private fun Arte(f: Fundo?, rolou: () -> Float) {
     val repo = LocalRepositorio.current
     val c = cores
     val emPe = LocalConfiguration.current.let { it.screenHeightDp > it.screenWidthDp }
-    // a imagem nova só troca depois de pronta: o fundo não pisca vazio no meio
-    val img by produceState<Pair<ImageBitmap, Boolean>?>(null, f) {
-        value = f?.let { a -> if (a.oficial) repo.imagens.grande(a.url, 1600)?.let { it to false } else repo.imagens.carregar(a.url, 24)?.let { it to true } }
+    var antes by remember { mutableStateOf<Quadro?>(null) }
+    var agora by remember { mutableStateOf<Quadro?>(null) }
+    val passou = remember { Animatable(1f) }
+    LaunchedEffect(f) {
+        // só troca com a imagem pronta: o fundo não pisca vazio no meio
+        val nova = f?.let { a -> if (a.oficial) repo.imagens.grande(a.url, 1600)?.let { Quadro(it, false) } else repo.imagens.carregar(a.url, 24)?.let { Quadro(it, true) } }
+        if (nova == null && agora == null) return@LaunchedEffect
+        // interrompida no meio, a passagem segue de quem mais aparece
+        if (passou.value > .5f) antes = agora
+        agora = nova; passou.snapTo(0f); passou.animateTo(1f, tween(620)); antes = null
     }
-    Crossfade(img, animationSpec = tween(620), label = "arte") { par ->
-        val (i, clima) = par ?: return@Crossfade
-        Box(Modifier.fillMaxSize()) {
-            // gameplay tem placar, menu e botão, que brigam com o texto: dele fica só a cor
-            Image(i, null, Modifier.fillMaxWidth().fillMaxHeight(if (emPe) .46f else 1f).graphicsLayer { alpha = (if (c.escuro) .78f else .5f) * (if (clima) .6f else 1f) }, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, filterQuality = if (clima) FilterQuality.High else FilterQuality.Medium)
-            Box(Modifier.fillMaxWidth().fillMaxHeight(if (emPe) .462f else 1f).drawBehind {
-                val v = c.fundo; val k = rolou().coerceIn(0f, 1f)
-                if (!emPe) drawRect(Brush.horizontalGradient(0f to v.copy(alpha = .9f), .5f to v.copy(alpha = .6f), 1f to v.copy(alpha = .12f)))
-                drawRect(Brush.verticalGradient(0f to v.copy(alpha = .1f + .75f * k), (if (emPe) .55f else .42f) to v.copy(alpha = .26f + .64f * k), 1f to v.copy(alpha = if (emPe) 1f else .97f)))
-            })
-        }
-    }
+    Box(Modifier.fillMaxWidth().fillMaxHeight(if (emPe) .462f else 1f).graphicsLayer().drawBehind {
+        val velha = antes; val nova = agora; val k = passou.value
+        if (velha == null && nova == null) return@drawBehind
+        fun forca(q: Quadro?) = if (q == null) 0f else (if (c.escuro) .78f else .5f) * (if (q.clima) .6f else 1f)
+        val an = forca(nova) * k
+        // a velha por baixo, na medida em que as duas somadas dão a mistura certa sobre o fundo
+        if (velha != null && k < 1f) imagemNoAlto(velha, (forca(velha) * (1 - k) / (1 - an)).coerceIn(0f, 1f))
+        if (nova != null) imagemNoAlto(nova, an)
+        val v = c.fundo; val r = rolou().coerceIn(0f, 1f)
+        if (!emPe) drawRect(Brush.horizontalGradient(0f to v.copy(alpha = .9f), .5f to v.copy(alpha = .6f), 1f to v.copy(alpha = .12f)))
+        drawRect(Brush.verticalGradient(0f to v.copy(alpha = .1f + .75f * r), (if (emPe) .55f else .42f) to v.copy(alpha = .26f + .64f * r), 1f to v.copy(alpha = if (emPe) 1f else .97f)))
+    })
+}
+
+/** Cobre a área, cortando o que sobra dos lados e embaixo. */
+private fun DrawScope.imagemNoAlto(q: Quadro, alfa: Float) {
+    val i = q.img; val escala = maxOf(size.width / i.width, size.height / i.height)
+    val l = (size.width / escala).toInt().coerceIn(1, i.width); val a = (size.height / escala).toInt().coerceIn(1, i.height)
+    drawImage(i, IntOffset((i.width - l) / 2, 0), IntSize(l, a), IntOffset.Zero, IntSize(size.width.toInt(), size.height.toInt()), alfa, filterQuality = if (q.clima) FilterQuality.High else FilterQuality.Medium)
 }
 
 /** A prateleira em que as peças ficam de pé: tampo com luz na quina e sombra por baixo. */
