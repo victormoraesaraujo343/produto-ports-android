@@ -193,7 +193,7 @@ private fun Quadro(url: String, alto: Dp, foco: String, rotulo: String, aoRecusa
     val larga = img?.let { (it.width.toFloat() / it.height).coerceIn(.62f, 1.9f) } ?: (16f / 9f)
     Box(
         Modifier.height(alto).width(alto * larga).apertavel(foco, raio = 14.dp, rotulo = rotulo, aoApertar = aoApertar)
-            .shadow(9.dp, forma, ambientColor = c.sombra, spotColor = c.sombra).clip(forma).background(c.sobe).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .03f))), forma),
+            .then(if (repo.ajustes.leve) Modifier else Modifier.shadow(9.dp, forma, ambientColor = c.sombra, spotColor = c.sombra)).clip(forma).background(c.sobe).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .03f))), forma),
         contentAlignment = Alignment.Center,
     ) {
         if (falhou) Icone(R.drawable.ph_image_broken_duotone, 36.dp, c.texto2)

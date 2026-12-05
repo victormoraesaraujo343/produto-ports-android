@@ -95,9 +95,10 @@ fun Ambiente(tomDoJogo: Float?, arte: Fundo?, rolou: () -> Float, conteudo: @Com
                 drawRect(Brush.radialGradient(listOf(luz.copy(alpha = if (c.escuro) .20f else .4f), Color.Transparent), Offset(size.width * 1.02f, size.height * .5f), size.maxDimension * .5f))
             },
         )
+        val leve = repo.ajustes.leve
         Box(Modifier.fillMaxSize().graphicsLayer().drawBehind {
             drawRect(Brush.verticalGradient(0f to Color.Transparent, .55f to Color.Transparent, 1f to Color.Black.copy(alpha = if (c.escuro) .34f else .05f)))
-            drawRect(grao)
+            if (!leve) drawRect(grao)
         })
         Box(Modifier.fillMaxSize().graphicsLayer(), content = conteudo)
     }

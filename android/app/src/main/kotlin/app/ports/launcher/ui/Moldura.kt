@@ -83,7 +83,7 @@ fun Moldura(nav: Navegacao, estado: EstadoCatalogo, d: Dados?, aviso: String?, a
                     val acoes = LocalAcoes.current
                     val de = remember(p.id) { nav.pecas.lugarDe(p.id) ?: androidx.compose.ui.geometry.Rect.Zero }
                     val comecar = { nav.pecas.voando = p.id }; val abrir = { acoes.abrirAgora(p.id) }
-                    if (LocalRepositorio.current.ajustes.capasSimples) AberturaSimples(p, de, comecar, abrir) else Encaixe(p, de, comecar, abrir)
+                    if (LocalRepositorio.current.ajustes.let { it.capasSimples || it.leve }) AberturaSimples(p, de, comecar, abrir) else Encaixe(p, de, comecar, abrir)
                 }
                 Aviso(aviso, avisoBom, emPe)
             }

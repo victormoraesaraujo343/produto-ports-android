@@ -58,5 +58,16 @@ class Ajustes(contexto: Context) {
     private var _boasVindas by mutableStateOf(prefs.getBoolean("boasVindas", false))
     var boasVindas: Boolean get() = _boasVindas; set(v) { _boasVindas = v; gravar("boasVindas", v) }
 
+    /** Aparelho simples (#15): até 4 GB de memória, ou até 4 núcleos, ou o Android diz que tem pouca memória. */
+    val fraco: Boolean = run {
+        val am = contexto.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mem = android.app.ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
+        am.isLowRamDevice || mem <= 4_600_000_000L || Runtime.getRuntime().availableProcessors() <= 4
+    }
+
+    /** Modo leve: sem sombras borradas, sem grão no fundo e abertura simples ao jogar. Começa ligado no aparelho simples. */
+    private var _leve by mutableStateOf(prefs.getBoolean("leve", fraco))
+    var leve: Boolean get() = _leve; set(v) { _leve = v; gravar("leve", v) }
+
     private fun gravar(chave: String, v: Boolean) = prefs.edit().putBoolean(chave, v).apply()
 }

@@ -84,7 +84,8 @@ fun Dicas(vararg itens: Pair<Botao, String>, modifier: Modifier = Modifier) {
 fun Modifier.relevo(raio: Dp = 20.dp, alto: Color = cores.planoAlto, baixo: Color = cores.plano, sombra: Dp = 8.dp): Modifier {
     val c = cores
     val forma = RoundedCornerShape(raio)
-    return then(if (sombra == 0.dp) Modifier else Modifier.shadow(sombra, forma, clip = false, ambientColor = c.sombra, spotColor = c.sombra))
+    // no modo leve, sem sombra borrada: o relevo fica no degradê e no fio de luz (#15)
+    return then(if (sombra == 0.dp || LocalRepositorio.current.ajustes.leve) Modifier else Modifier.shadow(sombra, forma, clip = false, ambientColor = c.sombra, spotColor = c.sombra))
         .clip(forma).background(Brush.verticalGradient(listOf(alto, baixo))).border(1.dp, Brush.verticalGradient(listOf(c.brilho, Color.Transparent)), forma)
 }
 

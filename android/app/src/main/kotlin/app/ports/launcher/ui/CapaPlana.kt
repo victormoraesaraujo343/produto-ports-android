@@ -49,7 +49,7 @@ fun CapaPlana(p: Port, titulo: String, tom: Float, img: ImageBitmap?, url: Strin
     val raio = (altura * .053f).coerceIn(4.dp, 18.dp)
     val forma = RoundedCornerShape(raio)
     Box(
-        modifier.size(altura * PROPORCAO, altura).shadow((altura * .04f).coerceIn(2.dp, 10.dp), forma, clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(forma).background(c.sobe)
+        modifier.size(altura * PROPORCAO, altura).then(if (LocalRepositorio.current.ajustes.leve) Modifier else Modifier.shadow((altura * .04f).coerceIn(2.dp, 10.dp), forma, clip = false, ambientColor = Color.Black, spotColor = Color.Black)).clip(forma).background(c.sobe)
             .drawWithContent {
                 drawContent()
                 drawRect(Brush.linearGradient(0f to Color.White.copy(alpha = .12f), .28f to Color.White.copy(alpha = .03f), .3f to Color.Transparent, end = Offset(size.width, size.height * .8f)))

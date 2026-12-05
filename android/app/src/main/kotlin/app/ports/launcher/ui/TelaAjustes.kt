@@ -36,6 +36,7 @@ fun gruposDeAjustes(d: Dados?): List<GrupoDeAjustes> {
             Escolha("Sons") { Segmentos("sons", ConjuntoDeSons.entries.map { o -> Opcao(o, o.nome) }, a.sons, it) { v -> a.sons = v; sons?.usar(v); sons?.pedir(Som.CONFIRMAR) } }
             Escolha("Botões na tela") { Segmentos("botoes", listOf(Opcao(BotoesNaTela.AUTOMATICO, "Auto"), Opcao(BotoesNaTela.XBOX, "Xbox"), Opcao(BotoesNaTela.PLAYSTATION, "PlayStation"), Opcao(BotoesNaTela.NINTENDO, "Nintendo")), a.botoes, it) { v -> a.botoes = v } }
             Chave("Animação ao jogar", "encaixe", a.encaixe, R.drawable.ph_play) { a.encaixe = it }
+            Chave("Modo leve", "leve", a.leve, R.drawable.ph_pulse_duotone) { a.leve = it }
             Chave("Vibrar ao apertar", "vibrar", a.vibrar, R.drawable.ph_vibrate) { a.vibrar = it }
         },
         GrupoDeAjustes("Capas", R.drawable.ph_image, "chave") {
