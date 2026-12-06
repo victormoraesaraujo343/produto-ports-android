@@ -8,7 +8,7 @@
  * Entradas:
  *   - Phosphor: node_modules/@phosphor-icons/core/assets/{regular,fill,duotone}/
  *     viewBox 256, fill="currentColor". opacity="0.2" vira android:fillAlpha="0.2".
- *   - Botões do controle: laboratorio/v2/botoes/{xbox,playstation,nintendo}/{a,b,x,y,menu,l,r}.svg
+ *   - Botões do controle: laboratorio/v2/botoes/{xbox,playstation,nintendo}/{a,b,x,y,menu,select,l,r}.svg
  *     64x64 sem viewBox. Recorte igual ao de laboratorio/v2/icones.js: "7 7 50 50"
  *     (l e r: "6 6 52 52"). O VectorDrawable não tem deslocamento de viewBox, então o
  *     recorte vira viewport 50/52 mais um <group> com translate -7/-6.
@@ -34,13 +34,13 @@ const ANDROID_NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 const COR = '#FFFFFFFF';
 
 const PHOSPHOR_ICONES = {
-  regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'swap', 'info', 'backspace', 'warning-circle', 'sign-out', 'key', 'user-circle', 'paint-brush', 'images', 'image', 'moon', 'vibrate', 'circle', 'stack', 'clock', 'check-circle', 'prohibit', 'square', 'folder', 'folder-open'],
+  regular: ['house', 'compass', 'books', 'gear-six', 'magnifying-glass', 'play', 'download-simple', 'arrows-clockwise', 'trash', 'github-logo', 'dots-three', 'x', 'check', 'caret-right', 'caret-down', 'arrow-left', 'arrow-square-out', 'swap', 'info', 'backspace', 'warning-circle', 'sign-out', 'key', 'user-circle', 'paint-brush', 'images', 'image', 'moon', 'vibrate', 'circle', 'stack', 'clock', 'check-circle', 'prohibit', 'square', 'folder', 'folder-open', 'funnel-simple'],
   fill: ['house', 'compass', 'books', 'gear-six', 'play', 'seal-check', 'warning-circle', 'prohibit', 'check-circle', 'flask', 'check-square'],
   duotone: ['speaker-high', 'image', 'arrows-clockwise', 'game-controller', 'pulse', 'stack', 'wrench', 'package', 'wifi-slash', 'magnifying-glass', 'image-broken'],
 };
 const SUFIXO = { regular: '', fill: '-fill', duotone: '-duotone' };
 const CONTROLES = ['xbox', 'playstation', 'nintendo'];
-const BOTOES_LISTA = ['a', 'b', 'x', 'y', 'menu', 'l', 'r'];
+const BOTOES_LISTA = ['a', 'b', 'x', 'y', 'menu', 'select', 'l', 'r'];
 
 const COMANDOS = 'MmLlHhVvCcSsQqTtAaZz';
 const ARGUMENTOS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };

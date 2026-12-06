@@ -159,28 +159,27 @@ fun DescobrirDeitado(d: Dados) {
     val nav = LocalNav.current
     val lista = remember(d, nav.filtro, nav.console) { filtrados(d, nav) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.width(204.dp).fillMaxHeight(), nav.lista("filtros"), contentPadding = PaddingValues(MargemLado - 12.dp, 4.dp, 12.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                item { ItemLateral("Todos", "f-todos", nav.filtro == FiltroLista.TODOS && nav.console == null, n = d.jogos.size) { nav.filtrar(FiltroLista.TODOS, null) } }
-                item { ItemLateral("Deve funcionar", "f-funciona", nav.filtro == FiltroLista.FUNCIONA, n = remember(d) { d.jogos.count(::funciona) }) { nav.filtrar(FiltroLista.FUNCIONA, null) } }
-                item { ItemLateral("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS, n = d.apps.size) { nav.filtrar(FiltroLista.VARIOS, null) } }
-                item { Box(Modifier.padding(12.dp, 8.dp)) { FioHorizontal() } }
-                items(d.consoles, key = { it.first }) { (nome, n) -> ItemLateral(nome, "c-$nome", nav.console == nome, n = n) { nav.filtrar(FiltroLista.TODOS, nome) } }
-            }
-            if (nav.filtro == FiltroLista.VARIOS) LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f), nav.grade("varios"), PaddingValues(8.dp, 8.dp, MargemLado, 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
-            else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.weight(1f).fillMaxHeight())
-            else LazyVerticalGrid(GridCells.Fixed(5), Modifier.weight(1f), nav.grade("jogos"), PaddingValues(4.dp, 4.dp, MargemLado - 8.dp, 24.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // os filtros ficam atrás do botão e do Select (D-035): a largura toda é das capas
+        Row(Modifier.fillMaxWidth().padding(MargemLado - 4.dp, 2.dp, MargemLado, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            BotaoFiltros()
+            Spacer(Modifier.weight(1f))
+            Texto(if (nav.filtro == FiltroLista.VARIOS) "${d.apps.size} apps" else "${lista.size} jogos", Tipo.corpo, cor = cores.texto2)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (nav.filtro == FiltroLista.VARIOS) LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), nav.grade("varios"), PaddingValues(MargemLado, 8.dp, MargemLado, 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
+            else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.fillMaxSize()) { BotaoTexto("Limpar filtros", "limpar", inicial = true) { nav.filtrar(FiltroLista.TODOS, null) } }
+            else LazyVerticalGrid(GridCells.Fixed(6), Modifier.fillMaxSize(), nav.grade("jogos"), PaddingValues(MargemLado - 8.dp, 4.dp, MargemLado - 8.dp, 24.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(lista, key = { it.chave }) { j -> PecaNaGrade(j, j == lista.first(), Modifier.animateItem()) }
             }
         }
         // o nome inteiro de quem está em foco: na grade ele não cabe
         val foco = focoDaTela()?.takeIf { it.startsWith("j-") }?.let { d.jogo(it.removePrefix("j-")) }
-        BarraDeDicas(Botao.A to "Abrir", Botao.X to "Buscar", Botao.MENU to "Opções") { foco?.principal?.let { p -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1); p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) }; EtiquetaDoSelo(p.selo, comQuem = true) } } }
+        BarraDeDicas(Botao.A to "Abrir", Botao.SELECT to "Filtros", Botao.X to "Buscar", Botao.MENU to "Opções") { foco?.principal?.let { p -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1); p.origem?.let { Texto(it, Tipo.miudo, cor = cores.texto2, linhas = 1) }; EtiquetaDoSelo(p.selo, comQuem = true) } } }
     }
 }
 
 @Composable
-fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier) {
+fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier, comConsole: Boolean = true) {
     val nav = LocalNav.current
     val p = j.principal
     val foco = "j-${j.chave}"
@@ -196,7 +195,7 @@ fun PecaNaGrade(j: JogoNaTela, inicial: Boolean, modifier: Modifier = Modifier) 
             if (p.instalado) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-4).dp).relevo(12.dp, cores.primAlto, cores.prim, 5.dp).padding(4.dp)) { Icone(R.drawable.ph_check, 14.dp, cores.naPrim) }
         }
         Texto(p.titulo, Tipo.miudo.copy(fontWeight = Tipo.forte.fontWeight), Modifier.padding(top = 9.dp), linhas = 1)
-        Texto(p.console ?: p.port.ano?.toString().orEmpty(), Tipo.trilho.copy(fontWeight = Tipo.miudo.fontWeight), cor = cores.texto2, linhas = 1)
+        Texto((if (comConsole) p.console else null) ?: p.port.ano?.toString().orEmpty(), Tipo.trilho.copy(fontWeight = Tipo.miudo.fontWeight), cor = cores.texto2, linhas = 1)
     }
 }
 

@@ -306,6 +306,28 @@ Na página do jogo, quando o projeto diz a pasta (29 ports, `game-folders.json`)
 - "Escolher a pasta que a recomp usa" associa outra pasta, para a recomp que o app não conhece.
 - A gaveta de desinstalar (D-028) oferece apagar a recomp e a pasta associada juntas. A Ports nunca sai.
 
+## D-035 — Os filtros do Descobrir ficam atrás de um botão
+
+**Status:** aceita (pedido do Victor, 2026-12-06) · **Data:** 2026-12-06
+
+**Decisão:** a coluna de filtros da esquerda sai, e as capas ocupam a largura toda (deitado, 6 por fileira).
+
+- No topo da grade fica o botão "Filtros". Com filtro ligado, ele mostra qual é (ex.: "Deve funcionar · Switch") e ganha um ✕ ao lado, que limpa tudo. À direita fica a contagem.
+- O botão, ou o **Select** do controle (View no Xbox, − no Nintendo, Create no PlayStation), abre uma gaveta com dois grupos: "Mostrar" (Todos / Deve funcionar / Vários jogos) e "Console". Escolher já aplica o filtro, e a gaveta fica aberta. B ou Select fecham.
+- Em pé, um botão só com o funil fica ao lado da busca, e a fileira de chips sai.
+- O jeito foi combinado com a Lista (Catálogo) para valer igual nos dois apps e depois no Camel. O Select foi escolhido porque estava livre nos dois; na Lista, o Y já é "quero jogar".
+
+## D-036 — A lista de um app de vários jogos é uma grade de peças
+
+**Status:** aceita (aprovada pelo Victor, 2026-12-06) · **Data:** 2026-12-06
+
+**Decisão:** em Peanuts Native, Swap2-Native e Banana Native, os jogos aparecem como peças com capa, iguais às do Descobrir, e não em cartões compridos.
+
+- Os jogos ficam agrupados pelo selo: primeiro o que funciona, depois "Em parte", "Experimental" e "Não funciona aqui". Cada grupo mostra quantos jogos tem.
+- Embaixo de cada peça vai só o ano, porque o console é o mesmo em todos.
+- No topo ficam o nome do app, quantos jogos ele tem, o aviso que vale para todos e o botão de instalar.
+- Na barra de baixo aparece o nome inteiro do jogo em foco, com o selo.
+
 ## Decisões da IA que o Victor precisa conferir
 
 - **Q-a:** "Ports" substitui Catálogo e Biblioteca, com filtros Instalados, Disponíveis e Atualizações.

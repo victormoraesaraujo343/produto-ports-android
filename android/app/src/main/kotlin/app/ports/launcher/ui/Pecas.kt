@@ -54,12 +54,12 @@ import app.ports.core.Situacao
 import app.ports.launcher.R
 
 /* ------------------------------------------------------------ botões do controle (Kenney, CC0) */
-enum class Botao { A, B, X, Y, L, R, MENU }
+enum class Botao { A, B, X, Y, L, R, MENU, SELECT }
 
 private fun desenho(b: Botao, e: Entrada): Int = when (e) {
-    Entrada.PLAYSTATION -> when (b) { Botao.A -> R.drawable.bt_playstation_a; Botao.B -> R.drawable.bt_playstation_b; Botao.X -> R.drawable.bt_playstation_x; Botao.Y -> R.drawable.bt_playstation_y; Botao.L -> R.drawable.bt_playstation_l; Botao.R -> R.drawable.bt_playstation_r; Botao.MENU -> R.drawable.bt_playstation_menu }
-    Entrada.NINTENDO -> when (b) { Botao.A -> R.drawable.bt_nintendo_a; Botao.B -> R.drawable.bt_nintendo_b; Botao.X -> R.drawable.bt_nintendo_x; Botao.Y -> R.drawable.bt_nintendo_y; Botao.L -> R.drawable.bt_nintendo_l; Botao.R -> R.drawable.bt_nintendo_r; Botao.MENU -> R.drawable.bt_nintendo_menu }
-    else -> when (b) { Botao.A -> R.drawable.bt_xbox_a; Botao.B -> R.drawable.bt_xbox_b; Botao.X -> R.drawable.bt_xbox_x; Botao.Y -> R.drawable.bt_xbox_y; Botao.L -> R.drawable.bt_xbox_l; Botao.R -> R.drawable.bt_xbox_r; Botao.MENU -> R.drawable.bt_xbox_menu }
+    Entrada.PLAYSTATION -> when (b) { Botao.A -> R.drawable.bt_playstation_a; Botao.B -> R.drawable.bt_playstation_b; Botao.X -> R.drawable.bt_playstation_x; Botao.Y -> R.drawable.bt_playstation_y; Botao.L -> R.drawable.bt_playstation_l; Botao.R -> R.drawable.bt_playstation_r; Botao.MENU -> R.drawable.bt_playstation_menu; Botao.SELECT -> R.drawable.bt_playstation_select }
+    Entrada.NINTENDO -> when (b) { Botao.A -> R.drawable.bt_nintendo_a; Botao.B -> R.drawable.bt_nintendo_b; Botao.X -> R.drawable.bt_nintendo_x; Botao.Y -> R.drawable.bt_nintendo_y; Botao.L -> R.drawable.bt_nintendo_l; Botao.R -> R.drawable.bt_nintendo_r; Botao.MENU -> R.drawable.bt_nintendo_menu; Botao.SELECT -> R.drawable.bt_nintendo_select }
+    else -> when (b) { Botao.A -> R.drawable.bt_xbox_a; Botao.B -> R.drawable.bt_xbox_b; Botao.X -> R.drawable.bt_xbox_x; Botao.Y -> R.drawable.bt_xbox_y; Botao.L -> R.drawable.bt_xbox_l; Botao.R -> R.drawable.bt_xbox_r; Botao.MENU -> R.drawable.bt_xbox_menu; Botao.SELECT -> R.drawable.bt_xbox_select }
 }
 
 /** Some quando o jogador está tocando a tela (P-23). */

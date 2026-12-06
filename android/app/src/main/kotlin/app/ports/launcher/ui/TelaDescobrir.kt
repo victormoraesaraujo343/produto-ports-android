@@ -33,16 +33,38 @@ fun DescobrirEmPe(d: Dados) {
     val lista = remember(d, nav.filtro, nav.console) { filtrados(d, nav) }
     val folga = PaddingValues(18.dp, 12.dp, 18.dp, 30.dp)
     Column(Modifier.fillMaxSize().padding(top = 20.dp)) {
-        Busca(Modifier.fillMaxWidth().padding(horizontal = 18.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(18.dp, 8.dp, 18.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Filtro("Todos", "f-todos", nav.filtro == FiltroLista.TODOS) { nav.filtrar(FiltroLista.TODOS) }
-            Filtro("Deve funcionar", "f-funciona", nav.filtro == FiltroLista.FUNCIONA) { nav.filtrar(FiltroLista.FUNCIONA) }
-            Filtro("Vários jogos", "f-varios", nav.filtro == FiltroLista.VARIOS) { nav.filtrar(FiltroLista.VARIOS) }
-            Filtro(nav.console ?: "Console", "f-console", nav.console != null, R.drawable.ph_caret_down) { nav.mostrar(Gaveta.Consoles) }
+        Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Busca(Modifier.weight(1f))
+            BotaoFiltros(compacto = true)
         }
+        if (filtrando(nav)) Row(Modifier.padding(18.dp, 8.dp, 18.dp, 0.dp)) { BotaoFiltros(glifo = false) }
         if (nav.filtro == FiltroLista.VARIOS) LazyVerticalGrid(GridCells.Fixed(1), state = nav.grade("varios"), contentPadding = folga, verticalArrangement = Arrangement.spacedBy(12.dp)) { items(d.apps, key = { it.id }) { a -> CartaoApp(a, a == d.apps.first()) } }
         else if (lista.isEmpty()) Vazio(R.drawable.ph_magnifying_glass_duotone, "Nada com esses filtros", Modifier.fillMaxSize()) { BotaoTexto("Limpar filtros", "limpar", inicial = true) { nav.filtrar(FiltroLista.TODOS, null) } }
         else LazyVerticalGrid(GridCells.Fixed(1), state = nav.grade("jogos"), contentPadding = folga, verticalArrangement = Arrangement.spacedBy(12.dp)) { items(lista, key = { it.chave }) { j -> CartaoJogo(j, "j-${j.chave}", j == lista.first()) } }
+    }
+}
+
+fun filtrando(nav: Navegacao) = nav.filtro != FiltroLista.TODOS || nav.console != null
+
+/**
+ * Os filtros ficam atrás deste botão e do Select (D-035), e a tela fica com as capas. Mostra o que está
+ * ligado, com um X ao lado que limpa. `compacto`: só o funil, ao lado da busca, em pé.
+ */
+@Composable
+fun BotaoFiltros(modifier: Modifier = Modifier, compacto: Boolean = false, glifo: Boolean = true) {
+    val nav = LocalNav.current
+    val ativo = filtrando(nav)
+    val resumo = listOfNotNull(when (nav.filtro) { FiltroLista.FUNCIONA -> "Deve funcionar"; FiltroLista.VARIOS -> "Vários jogos"; else -> null }, nav.console).joinToString(" · ")
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.height(52.dp).apertavel(if (compacto) "f-funil" else "f-filtros", selecionado = ativo, rotulo = "Filtros") { nav.mostrar(Gaveta.Filtros) }.relevo(14.dp, cores.sobeAlto, cores.sobe, 3.dp).padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icone(R.drawable.ph_funnel_simple, 21.dp, if (ativo) cores.prim else cores.texto2)
+            if (!compacto) Texto(resumo.ifEmpty { "Filtros" }, Tipo.forte.copy(fontSize = Tipo.corpo.fontSize), cor = if (ativo) cores.texto else cores.texto2, linhas = 1)
+            if (glifo && comControle) Glifo(Botao.SELECT, 22.dp, cores.texto2)
+        }
+        if (ativo && !compacto) BotaoIcone(R.drawable.ph_x, "Limpar filtros", "f-limpar", reserva = "f-filtros") { nav.filtrar(FiltroLista.TODOS, null) }
     }
 }
 
@@ -102,24 +124,42 @@ fun TelaApp(a: AppNaTela, d: Dados) {
     val emPe = LocalEmPe.current
     val primeiro = a.jogos.firstOrNull() ?: return
     val jogos = remember(a, d) { a.jogos.mapNotNull { d.jogoDe(it.port.id) }.distinctBy { it.chave } }
-    Box(Modifier.fillMaxSize()) {
+    // os jogos em peças, como no Descobrir, juntos pelo que se sabe de cada um: primeiro o que funciona (D-036)
+    val grupos = remember(jogos) { (Situacao.entries.map { s -> s as Situacao? } + null).map { s -> s to jogos.filter { it.principal.selo?.situacao == s } }.filter { it.second.isNotEmpty() } }
+    val inicial = grupos.first().second.first()
+    Column(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            GridCells.Fixed(if (emPe) 1 else 2), state = nav.grade("app-${a.id}"), contentPadding = PaddingValues(if (emPe) 18.dp else MargemLado, 22.dp, if (emPe) 18.dp else MargemLado, 60.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            GridCells.Fixed(if (emPe) 3 else 6), Modifier.weight(1f), nav.grade("app-${a.id}"), PaddingValues(if (emPe) 12.dp else MargemLado - 8.dp, 22.dp, if (emPe) 12.dp else MargemLado - 8.dp, 30.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         BotaoIcone(R.drawable.ph_arrow_left, "Voltar", "voltar") { nav.voltar() }
-                        Column(Modifier.weight(1f)) { Texto(a.nome, Tipo.titulo, linhas = 1); oQueSaberDoApp(a)?.let { (cor, t) -> Texto(t, Tipo.corpo, cor = cor) } }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Texto(a.nome, Tipo.titulo, linhas = 1)
+                            Texto("${jogos.size} jogos de ${a.plataforma.removePrefix("Nintendo ")}, num app só", Tipo.corpo, cor = cores.texto2, linhas = 1)
+                            oQueSaberDoApp(a)?.let { (cor, t) -> Texto(t, Tipo.corpo, cor = cor) }
+                        }
                         if (!emPe) BotoesDoApp(a, primeiro, acoes)
                     }
                     if (emPe) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BotoesDoApp(a, primeiro, acoes) }
                 }
             }
-            items(jogos, key = { it.chave }) { j -> CartaoJogo(j, "j-${j.chave}", j == jogos.first()) }
+            grupos.forEach { (s, js) ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "g-${s?.name}") {
+                    Row(Modifier.padding(16.dp, 18.dp, 16.dp, 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (s != null) Icone(iconeDe(s), 18.dp, cores.de(s))
+                        Texto(s?.nome ?: "Sem informação", Tipo.forte, cor = if (s != null) cores.de(s) else cores.texto2)
+                        Texto("${js.size}", Tipo.miudo, cor = cores.texto2)
+                    }
+                }
+                // o console é o mesmo em todas: embaixo da peça, só o ano
+                items(js, key = { it.chave }) { j -> PecaNaGrade(j, j == inicial, comConsole = false) }
+            }
         }
-        RodapeDicas(Botao.A to "Abrir", Botao.B to "Voltar")
+        val foco = focoDaTela()?.takeIf { it.startsWith("j-") }?.let { d.jogo(it.removePrefix("j-")) }
+        BarraDeDicas(Botao.A to "Abrir", Botao.MENU to "Opções", Botao.B to "Voltar") { foco?.principal?.let { p -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Texto(p.titulo, Tipo.forte, Modifier.weight(1f, fill = false), linhas = 1); EtiquetaDoSelo(p.selo, comQuem = true) } } }
     }
 }
 

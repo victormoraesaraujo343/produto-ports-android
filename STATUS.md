@@ -1,12 +1,17 @@
 # Status
 
-*Atualizado em 2026-12-05.*
+*Atualizado em 2026-12-06.*
 
 ## Onde estamos
 
-**v2.6.0 na `main`** desde 2026-12-05. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
+**v2.7.0 na `main`** desde 2026-12-06. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
 
 A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). O Victor aprovou o desenho e a gaveta de desinstalar; as outras telas em pé ficam para o app da junção (D-031).
+
+## O que a v2.7 traz
+
+- **Filtros atrás de um botão** (D-035): o Descobrir fica só com as capas. "Filtros" ou o Select do controle abrem a gaveta. É o mesmo jeito do Catálogo da Lista.
+- **Apps de vários jogos** (D-036): os jogos do Peanuts Native, do Swap2-Native e do Banana Native viram peças com capa, agrupadas pelo selo.
 
 ## O que a v2.6 traz (as três pendências antes da junção, D-031)
 

@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity(), Acoes {
 
     /* ------------------------------------------------------------ controle
        A vira confirmar e B vira voltar. Teclado, pra testar: Enter, Esc, Q e E
-       trocam de seção, X busca, Y detalhes, O opções. */
+       trocam de seção, X busca, Y detalhes, O opções, F filtros. */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         if (nav.encaixando != null && e.keyCode != KeyEvent.KEYCODE_VOLUME_UP && e.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return true
         val controle = e.isFromSource(InputDevice.SOURCE_GAMEPAD) || e.isFromSource(InputDevice.SOURCE_JOYSTICK)
@@ -270,11 +270,13 @@ class MainActivity : ComponentActivity(), Acoes {
             KeyEvent.KEYCODE_BUTTON_X -> ::teclaX
             KeyEvent.KEYCODE_BUTTON_Y -> ::teclaY
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> ::teclaMenu
+            KeyEvent.KEYCODE_BUTTON_SELECT -> ::teclaSelect
             KeyEvent.KEYCODE_Q -> if (letra) ({ nav.vizinha(-1) }) else null
             KeyEvent.KEYCODE_E -> if (letra) ({ nav.vizinha(1) }) else null
             KeyEvent.KEYCODE_X -> if (letra) ::teclaX else null
             KeyEvent.KEYCODE_Y -> if (letra) ::teclaY else null
             KeyEvent.KEYCODE_O -> if (letra) ::teclaMenu else null
+            KeyEvent.KEYCODE_F -> if (letra) ::teclaSelect else null
             else -> null
         }
         if (atalho != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) atalho(); return true }
@@ -319,6 +321,11 @@ class MainActivity : ComponentActivity(), Acoes {
         if (nav.gaveta != null) return
         if (nav.tela == Tela.Busca) { sons.pedir(Som.MOVER); nav.buscar(nav.busca + " "); return }
         jogoEmFoco()?.let { nav.abrir(Tela.DoJogo(it)) }
+    }
+    /** Select abre os filtros do Descobrir (D-035), o mesmo botão que a Lista usa no Catálogo. */
+    private fun teclaSelect() {
+        if (nav.gaveta == Gaveta.Filtros) return nav.voltar()
+        if (nav.gaveta == null && nav.tela == Tela.DeSecao(Secao.DESCOBRIR)) nav.mostrar(Gaveta.Filtros)
     }
     private fun teclaMenu() {
         if (nav.gaveta != null) return nav.voltar()

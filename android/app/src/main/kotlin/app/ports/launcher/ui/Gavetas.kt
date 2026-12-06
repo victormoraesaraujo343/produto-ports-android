@@ -92,7 +92,7 @@ private fun GavetaAberta(g: Gaveta, d: Dados?, abre: Float) {
             if (emPe) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(cores.texto2.copy(alpha = .5f)))
             when (g) {
                 is Gaveta.Opcoes -> Opcoes(g, d)
-                Gaveta.Consoles -> Consoles(d)
+                Gaveta.Filtros -> Filtros(d)
                 is Gaveta.Recomps -> Recomps(g, d)
                 is Gaveta.Desinstalar -> Desinstalar(g, d)
                 is Gaveta.DesinstalarApp -> DesinstalarApp(g, d)
@@ -181,16 +181,30 @@ private fun Recomps(g: Gaveta.Recomps, d: Dados?) {
     }
 }
 
+/** Os filtros do Descobrir, atrás do Select (D-035): o que mostrar e de que console. Escolher já filtra; B fecha. */
 @Composable
-private fun Consoles(d: Dados?) {
+private fun Filtros(d: Dados?) {
     val nav = LocalNav.current
-    Cabecalho("Console")
-    val itens = listOf<Pair<String?, Int>>(null to (d?.jogos?.size ?: 0)) + d?.consoles.orEmpty()
-    // o console escolhido já abre à vista, senão não haveria onde pôr o foco
-    LazyColumn(state = rememberLazyListState((itens.indexOfFirst { it.first == nav.console } - 2).coerceAtLeast(0)), contentPadding = PaddingValues(4.dp)) {
-        items(itens, key = { it.first ?: "todos" }) { (nome, n) ->
-            Linha(nome ?: "Todos", "c-${nome ?: "todos"}", inicial = nome == nav.console, selecionado = nome == nav.console, aoApertar = { nav.filtrar(if (nav.filtro == FiltroLista.VARIOS) FiltroLista.TODOS else nav.filtro, nome); nav.voltar() }) {
-                if (nome == nav.console) Icone(R.drawable.ph_check, 18.dp); Texto("$n", Tipo.corpo, cor = cores.texto2)
+    Cabecalho("Filtros")
+    val mostrar = listOf(
+        Triple(FiltroLista.TODOS, "Todos", d?.jogos?.size ?: 0),
+        Triple(FiltroLista.FUNCIONA, "Deve funcionar", remember(d) { d?.jogos?.count(::funciona) ?: 0 }),
+        Triple(FiltroLista.VARIOS, "Vários jogos", d?.apps?.size ?: 0),
+    )
+    val consoles = listOf<Pair<String?, Int>>(null to (d?.jogos?.size ?: 0)) + d?.consoles.orEmpty()
+    val varios = nav.filtro == FiltroLista.VARIOS
+    LazyColumn(contentPadding = PaddingValues(4.dp)) {
+        item(key = "t-mostrar") { Texto("Mostrar", Tipo.miudoForte, Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), cor = cores.texto2) }
+        items(mostrar, key = { "m-${it.first}" }) { (f, nome, n) ->
+            Linha(nome, "m-${f.name}", inicial = f == nav.filtro, selecionado = f == nav.filtro, aoApertar = { nav.filtrar(f, if (f == FiltroLista.VARIOS) null else nav.console) }) {
+                if (f == nav.filtro) Icone(R.drawable.ph_check, 18.dp); Texto("$n", Tipo.corpo, cor = cores.texto2)
+            }
+        }
+        item(key = "t-console") { Texto("Console", Tipo.miudoForte, Modifier.padding(12.dp, 18.dp, 12.dp, 6.dp), cor = cores.texto2) }
+        items(consoles, key = { "c-${it.first ?: "todos"}" }) { (nome, n) ->
+            val sel = !varios && nome == nav.console
+            Linha(nome ?: "Todos os consoles", "c-${nome ?: "todos"}", selecionado = sel, aoApertar = { nav.filtrar(if (varios) FiltroLista.TODOS else nav.filtro, nome) }) {
+                if (sel) Icone(R.drawable.ph_check, 18.dp); Texto("$n", Tipo.corpo, cor = cores.texto2)
             }
         }
     }

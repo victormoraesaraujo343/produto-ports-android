@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/icones.mjs a partir de laboratorio/v2/botoes/xbox/select.svg. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50">
+    <group
+        android:translateX="-7"
+        android:translateY="-7">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="nonZero"
+            android:pathData="M56 32 Q56 42 48.95 48.95 Q42 56 32 56 Q22.05 56 15 48.95 Q8 42 8 32 Q8 22.05 15 15 Q22.05 8 32 8 Q42 8 48.95 15 Q56 22.05 56 32 M27 28 L27 44 L45 44 L45 28 L27 28 M30 31 L42 31 L42 41 L30 41 L30 31 M19 20 L19 23 L37 23 L37 20 L19 20 M19 23 L19 36 L22 36 L22 23 L19 23 M34 23 L34 25 L37 25 L37 23 L34 23 M22 33 L22 36 L24 36 L24 33 L22 33" />
+    </group>
+</vector>

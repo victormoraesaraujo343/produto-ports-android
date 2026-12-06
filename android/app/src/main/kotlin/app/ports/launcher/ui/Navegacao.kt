@@ -39,7 +39,7 @@ sealed interface Tela {
 sealed interface Gaveta {
     /** `id` é da recomp que as ações alcançam. */
     data class Opcoes(val chave: String, val id: String) : Gaveta
-    data object Consoles : Gaveta
+    data object Filtros : Gaveta
     /** As recomps do mesmo jogo, pra escolher qual instalar ou jogar. */
     data class Recomps(val chave: String) : Gaveta
     /** O que sai do aparelho: as recomps instaladas do jogo e os arquivos dele. `id` já vem marcada. */
