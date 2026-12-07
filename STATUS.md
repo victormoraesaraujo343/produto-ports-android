@@ -4,7 +4,7 @@
 
 ## Onde estamos
 
-**v2.7.0 na `main`** desde 2026-12-06. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Ainda não há APK publicado em Releases: o último é o 0.2.0.
+**v2.7.0 na `main`** desde 2026-12-06. Instalada no Odin 2 como "Ports 2" (`app.ports.launcher.v2`). Publicada em Releases como `v2.7.0` (variante normal, `app.ports.launcher`); a chave é outra, então quem tem a 0.2.0 desinstala antes.
 
 A 2.5 refaz o Início e o menu para quando o aparelho está em pé (D-029). O Victor aprovou o desenho e a gaveta de desinstalar; as outras telas em pé ficam para o app da junção (D-031).
 
